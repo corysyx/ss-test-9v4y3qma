@@ -4114,7 +4114,7 @@ function brawlHUD(g){const R=G.brawl,F=R.F,bw=81,L=[2,85],Rt=[W-2-bw,W-2-bw-83],
     g.fillStyle='#2a0a14';g.fillRect(x+4,by,w2,5);g.fillStyle='#c02a3a';g.fillRect(x+4,by,Math.round(w2*rk),5);g.fillStyle=k>0.3?'#ffd23f':'#ff8a3a';g.fillRect(x+4,by,Math.round(w2*k),5);
     const m=clamp(f.meter/100,0,1),kos=R.rule==='time'&&(!R.teams||F.filter(q=>q.team===f.team)[0]===f)?'KO '+R.score[f.team]:'',mw=R.rule==='time'?w2:w2-np*7-2;g.fillStyle='#14143a';g.fillRect(x+4,by+8,mw,3);g.fillStyle=m>=1?(G.tick%10<5?'#ffffff':'#7fd8ff'):'#3a7aff';g.fillRect(x+4,by+8,Math.round(mw*m),3);
     if(R.rule==='stock'){const lv=f.lives;for(let j=0;j<np;j++){g.fillStyle=j<lv?'#ff5a8a':'#3a2a40';g.fillRect(x+bw-8-j*7,by+7,5,5)}}
-    else if(R.rule==='time'){if(kos)txt(g,kos,x+bw-3,by+13,8,'#ffd23f','right')}
+    else if(R.rule==='time'){if(kos){txt(g,"KO'S",x+3,by+13,8,'#ffd23f','left');txt(g,String(R.score[f.team]),x+bw-3,by+13,8,'#ffd23f','right')}}
     else{const wn=R.wins[f.team]||0;for(let j=0;j<np;j++){g.fillStyle=j<wn?'#ffd23f':'#3a2a40';g.fillRect(x+bw-8-j*7,by+7,5,5)}}
     if(dead){g.fillStyle='rgba(0,0,0,0.5)';g.fillRect(x,2,bw,bh);txt(g,f.respT>0?'BACK IN '+Math.ceil(f.respT/60):R.rule==='stock'?'OUT':'K.O.',x+bw/2,bh/2-1,8,'#ff5a6a','center')}});
   /* the same framed timer box as the other modes; stock/timed matches show minutes, so their box is a little wider */
