@@ -5400,8 +5400,8 @@ function renderB4Lobby(g){const B=G.b4;if(!B)return;menuBg(g);const L=B.L;
     let nx=88;if(rmDuo(L.kind)&&L.champ===id&&L.streak){g.fillStyle='#ffd23f';g.fillRect(nx,y+6,9,4);g.fillRect(nx,y+3,2,3);g.fillRect(nx+3.5,y+3,2,3);g.fillRect(nx+7,y+3,2,3);nx+=12}
     txt(g,(m.name||'PLAYER').slice(0,18),nx,y+3,8,mine?'#9dffcf':'#fff');
     if(rmDuo(L.kind)&&L.champ===id&&L.streak)txt(g,L.streak+' WIN'+(L.streak>1?'S':''),W-118,y+3,8,'#ffd23f','right');
-    txt(g,m.id==='H'?'HOST':m.ready?'READY':'...',W-78,y+3,8,m.id==='H'?'#9dffcf':m.ready?'#5aff8a':'#ffd23f');
-    if(m.id!=='H'&&m.ping)txt(g,Math.min(999,m.ping)+'MS',W-13,y+3,8,m.ping<60?'#5aff8a':m.ping<120?'#ffd23f':'#ff5a4a','right')}
+    txt(g,m.id==='H'?'HOST':m.ready?'READY':'...',W-13,y+3,8,m.id==='H'?'#9dffcf':m.ready?'#5aff8a':'#ffd23f','right');
+    if(m.id!=='H'&&m.ping)sigBars(g,W-82,y+2,m.ping)}
   const R=rmDuo(L.kind)?[['ROUNDS',L.rounds,()=>{L.rounds={1:3,3:5,5:1}[L.rounds]}],['STAGE',L.stage<0?'RANDOM':(STAGES[L.stage]||{name:'?'}).name,()=>{L.stage=L.stage+1>=STAGES.length?-1:L.stage+1}],
       ['ROTATION',L.rot==='all'?'ALL ROTATE':'WINNER STAYS',()=>{L.rot=L.rot==='all'?'stay':'all'}],['CPU FILL',L.cpuFill?'ON':'OFF',()=>{L.cpuFill=!L.cpuFill}],['CPU',['EASY','NORMAL','HARD'][L.diff],()=>{L.diff=(L.diff+1)%3}]]
     :[['MODE',L.teams?'TEAMS':'FREE FOR ALL',()=>{L.teams=!L.teams}],['WIN BY',{lms:'LAST STANDING',stock:'STOCKS',time:'TIMED KOS'}[L.rule],()=>{L.rule={lms:'stock',stock:'time',time:'lms'}[L.rule]}],
@@ -5419,6 +5419,9 @@ function renderB4Lobby(g){const B=G.b4;if(!B)return;menuBg(g);const L=B.L;
   if(B.host){button(g,8,H-20,100,18,NATIVE||navigator.share?'SHARE CODE':'COPY CODE',()=>{NU.code=B.code;shareCode()},{col:'#9dffcf'});button(g,W-108,H-20,100,18,'START',()=>{if(!rmWhy(L))rmToSelect()},{col:why?'#5a5080':'#5aff8a',def:!why})}
   else button(g,W-108,H-20,100,18,me.ready?'NOT READY':'READY',()=>{me.ready=!me.ready;NX.ctrlSend({t:'lready',v:me.ready});SFX.sel()},{col:me.ready?'#ff8a3a':'#5aff8a',def:!me.ready});
   if(NU.err)txt(g,NU.err,W/2,H-30,8,'#ff6a6a','center')}
+/* connection strength: 5 bars, green = strong, yellow = medium, red = weak (from the ping to the host) */
+function sigBars(g,x,y,ms){const n=ms<45?5:ms<80?4:ms<130?3:ms<200?2:1,c=n>=4?'#5aff8a':n===3?'#ffd23f':'#ff5a4a';
+  for(let i=0;i<5;i++){const h=2+i*2;g.fillStyle='#120a20';g.fillRect(x+i*4,y+10-h,4,h+1);g.fillStyle=i<n?c:'#3a2a5a';g.fillRect(x+i*4,y+10-h,3,h)}}
 /* ---------- CHARACTER SELECT (everyone together; only your own pick is yours) ---------- */
 const RM_COL=['#4aa0ff','#ff4a4a','#5aff8a','#ffd23f','#c08aff','#ff8a3a'];
 function rmSendPick(){const B=G.b4,p=B.L&&B.L.picks[B.id];if(!p)return;if(B.host){b4Push();return}NX.ctrlSend({t:'spick',c:p.c,ci:p.ci,c2:p.c2||null,ci2:p.ci2|0,lock:p.lock})}
