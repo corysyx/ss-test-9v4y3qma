@@ -2871,7 +2871,7 @@ function startTagMatch(keep){const s=G.sel;if(!keep||!s.p2||!s.p2b){const pool=C
 function startMatch(){if(G.selMode==='tag'&&G.sel&&G.sel.p1b)return startTagMatch(true);G.tag=null;G.brawl=null;G.resUsed=false;const a=(DBG.me==='archon'&&G.selMode!=='bonus')?CH[BOSS_ID]:CH[G.sel.p1],b=(DBG.opp==='archon'&&G.selMode!=='bonus')?CH[BOSS_ID]:CH[G.sel.p2];let c1=G.sel.c1||0,c2=G.sel.c2||0;if(a===b&&c1===c2)c2=altCi(c2);G.p1=new Fighter(a,0,c1);G.p2=new Fighter(b,1,c2);G.me=G.p1;G.net=null;G.demo=false;G.wins=[0,0];G.round=1;
   const lv=G.training?1:(b.boss?2:clamp(G.diff+(G.ladderIdx>=4?1:0),0,2));G.ai=makeAI(lv);G.mode='vs';G.vsT=0;G.paused=false;G.result=null;SFX.ok()}
 /* round/time rules: the Settings choice applies to Arcade, VS CPU and Tag Battle; online, Training, Bonus and the menu demo keep best of 3 / 99s */
-function matchRules(){if(G.b4&&G.b4.cfg&&G.brawl){const r=G.b4.cfg.rounds||3;return{need:(r+1)/2,max:r+2,time:G.b4.cfg.time||99}}const custom=!G.net&&!G.training&&!G.demo&&G.selMode!=='bonus'&&G.mode!=='bonus'&&G.mode!=='title'&&G.mode!=='splash';const r=G.net?(G.net.rounds||3):custom?SET.rounds:3,t=custom?SET.time:99;return{need:(r+1)/2,max:r+2,time:t}}
+function matchRules(){if(G.b4&&G.b4.cfg){const r=G.b4.cfg.rounds||3;return{need:(r+1)/2,max:r+2,time:G.b4.cfg.time||99}}const custom=!G.net&&!G.training&&!G.demo&&G.selMode!=='bonus'&&G.mode!=='bonus'&&G.mode!=='title'&&G.mode!=='splash';const r=G.net?(G.net.rounds||3):custom?SET.rounds:3,t=custom?SET.time:99;return{need:(r+1)/2,max:r+2,time:t}}
 function drawInf(g,x,y,col){g.save();g.strokeStyle='#120a16';g.lineWidth=4;for(const d of[-1,1]){g.beginPath();g.ellipse(x+d*5,y,5,3.5,0,0,7);g.stroke()}g.strokeStyle=col;g.lineWidth=2;for(const d of[-1,1]){g.beginPath();g.ellipse(x+d*5,y,5,3.5,0,0,7);g.stroke()}g.restore()}
 /* TRAINING SETTINGS (saved): life refill/inf/off and super bar refill/full/normal/empty for each side */
 const TS_DEF={life:['refill','refill'],meter:['refill','normal'],tbreak:'off',block:'off'};
@@ -3289,7 +3289,7 @@ function brSep(a,b){const minD=11*a.S*(a.ch.thick?1.15:1)+11*b.S*(b.ch.thick?1.1
   if(Math.abs(a.y-b.y)<vth){const d=b.x-a.x;if(Math.abs(d)<minD){const push=(minD-Math.abs(d))/2,s=Math.sign(d)||a.facing;a.x-=s*push;b.x+=s*push}}}
 function brAlive(){return G.brawl.F.filter(f=>!f.ko)}
 /* outside the sim, G.p1/G.p2 are: the pair in a throw/super cinematic (so its drawing code finds them), else you and your target */
-function brFix(){const R=G.brawl;if(!R)return;if(R.pair){G.p1=R.pair[0];G.p2=R.pair[1]}else{G.p1=G.me;G.p2=(G.me&&G.me.tgt)||R.F.find(f=>f!==G.me&&!f.ko)||R.F.find(f=>f!==G.me)}}
+function brFix(){const R=G.brawl;if(!R)return;if(R.pair){G.p1=R.pair[0];G.p2=R.pair[1]}else{const me=G.me||R.F[0];G.p1=me;G.p2=me.tgt||R.F.find(f=>f!==me&&!f.ko)||R.F.find(f=>f!==me)}}/* spectators: follow the first fighter */
 function brawlCore(netIn){const R=G.brawl,F=R.F;R.fr=(R.fr||0)+1;
   /* super flash: everyone still freezes (so all players see it coming) but for half as long as in 1v1 */
   if(G.superFlash&&!G.superFlash.br){G.superFlash.br=1;G.superFlash.t=Math.ceil(G.superFlash.t/2)}
@@ -3364,7 +3364,7 @@ function brawlKO(B,A,dir){const R=G.brawl;if(B.ko||G.phase!=='fight')return;
   else{G.slow=12;banner(B.respT>0?(B===G.me?'YOU ARE DOWN!':B.ch.name+' DOWN!'):(B===G.me?'YOU ARE OUT!':B.ch.name+' IS OUT!'),80,16);if(!G.resim){SFX.hit(3);if(B===G.me)vib(80)}G.excite=Math.min(1,G.excite+0.5)}}
 function brEndRound(w){const R=G.brawl,t=w?w.team:-1;if(t>=0)R.wins[t]++;R.final=t;G.phase='roundover';G.phaseT=0;
   if(w){for(const f of R.F)if(!f.ko&&f.team===t){f.state='win';f.t=0;f.vx=0}
-    const mine=!!G.me&&G.me.team===t;banner(mine?(R.teams?'YOUR TEAM WINS':'YOU WIN'):(R.teams?BR_TEAMN[t]+' TEAM WINS':w.ch.name+' WINS'),130,16);SFX.ann(mine?'ann_youwin':'ann_youlose')}
+    const mine=!!G.me&&G.me.team===t;banner(mine?(R.teams?'YOUR TEAM WINS':'YOU WIN'):(R.teams?BR_TEAMN[t]+' TEAM WINS':w.ch.name+' WINS'),130,16);if(G.me)SFX.ann(mine?'ann_youwin':'ann_youlose')}
   else{banner('DRAW GAME',130,16);SFX.ann('ann_draw')}}
 function brMatchOver(){const R=G.brawl,nd=matchRules().need,wt=R.rule==='lms'?R.wins.findIndex(x=>x>=nd):R.final;R.winTeam=wt;G.result={won:!!G.me&&G.me.team===wt,draw:wt<0,t:0,brawl:true};ADS.matches++}
 /* drop a KO'd fighter back in (STOCKS / TIMED KOS): from above, at the spot furthest from the other side, briefly invincible */
@@ -3767,7 +3767,7 @@ function renderHUD(g){if(G.brawl)return brawlHUD(g);
     else if(NDIAG.oppAway)txt(g,'RIVAL SWITCHED APPS',W/2,50,8,'#ffd23f','center');else if(NDIAG.weakSince&&G.tick%40<28)txt(g,'WEAK CONNECTION...',W/2,50,8,'#ff8a3a','center');
     else if(N.stalls&&G.tick%60<30&&N.frame-N.rconf>MAXRB)txt(g,'WAITING FOR RIVAL',W/2,50,8,'#ffd23f','center');
     const me=G.me;if(G.tag){const o=me.ch.name.length*8+8;txt(g,'YOU',me.side?W-12-o:12+o,25,8,'#4aa0ff',me.side?'right':'left')}else txt(g,'YOU',me.side?W-12:12,32,8,'#4aa0ff',me.side?'right':'left')}
-  drawBanner(g);
+  if(G.b4)renderB4Overlay(g);drawBanner(g);
 }
 /* PHOTOSENSITIVITY WARNING: shown every launch before the splash. Black, nothing flashing; taps ignored for the
    first second, a tap after that (or 6 seconds) goes on to the splash. Sounds/music load behind it. */
@@ -4111,7 +4111,7 @@ function brawlHUD(g){const R=G.brawl,F=R.F,bw=81,L=[2,85],Rt=[W-2-bw,W-2-bw-83],
   g.fillStyle='rgba(255,255,255,0.45)';g.fillRect(W/2-4,29,3,6);g.fillRect(W/2+1,29,3,6);
   if(G.comboDisp){const c=G.comboDisp,right=c.side===1,x=right?W-10:10,cy=G.superFlash?106:64;g.globalAlpha=Math.min(1,c.t/20);bigTxt(g,c.n+' HITS',right?x-36:x+36,cy,8,'#ffffff','#ff5a5a');if(c.d)bigTxt(g,c.d+' DMG',right?x-36:x+36,cy+12,8,'#fff6a0','#ffb020');g.globalAlpha=1}
   if(G.me&&G.me.ko&&!(G.me.respT>0)&&G.brawl.rule!=='time'&&G.phase==='fight'&&G.tick%60<40)txt(g,'YOU ARE OUT - WATCH THE REST!',W/2,44,8,'#ffb070','center');
-  drawBanner(g);
+  if(G.b4)renderB4Overlay(g);drawBanner(g);
 }
 /* ---------- STAGE SELECT: after fighters are picked (Arcade: sets the first stage; online keeps the host's lobby button) ---------- */
 let SS_THEN=null;const SS_THUMB=[];let SS_PV=null;
@@ -4311,10 +4311,13 @@ function buildLadder(p1,first){const pool=CHARS.map(q=>q.id).filter(id=>id!==p1&
 function arcadeAgain(){const s=G.sel;s.p2=pick(CHARS.filter(q=>q.id!==s.p1)).id;s.c2=0;G.ladder=buildLadder(s.p1,s.p2);G.ladderIdx=0;G.stage=randFightStage();G.lastFightStage=G.stage;G.selMode='arcade';startMatch()}
 function renderResult(g){
   const r=G.result;r.t++;g.fillStyle=`rgba(6,3,16,${Math.min(0.75,r.t/40)})`;g.fillRect(0,0,W,H);if(r.t<30)return;
-  const champ=!G.net&&G.selMode==='arcade'&&r.won&&G.ladderIdx>=G.ladder.length;const opp=G.me===G.p2?G.p1:G.p2,w=r.brawl&&G.brawl?(r.won?G.me:G.brawl.F.find(f=>f.team===G.brawl.winTeam)||opp):r.won?(G.me||G.p1):opp;
+  const champ=!G.net&&G.selMode==='arcade'&&r.won&&G.ladderIdx>=G.ladder.length;const opp=G.me===G.p2?G.p1:G.p2,w0=r.brawl&&G.brawl?(r.won?G.me:G.brawl.F.find(f=>f.team===G.brawl.winTeam)||opp):r.won?(G.me||G.p1):opp;
+  let wB=null;if(G.b4&&G.b4.F){const B=G.b4;if(r.brawl&&G.brawl)wB=G.brawl.F.find(f=>f.team===G.brawl.winTeam)||null;else{const need=matchRules().need,wi=B.forfeitW!=null?B.forfeitW:G.wins[0]>=need?0:G.wins[1]>=need?1:-1;if(wi>=0)wB=B.F[wi]}}
+  const w=wB||w0||G.p1,spec=G.b4&&G.b4.spec;
   /* beating Archon: no CHAMPION screen first; the fight just fades to black and the story starts (it ends on the black YOU WIN / GAME OVER screen) */
   if(champ&&!r.endSeen){g.fillStyle=`rgba(0,0,0,${clamp((r.t-30)/30,0,1)})`;g.fillRect(0,0,W,H);if(r.t>=60){r.endSeen=true;if(ENDINGS[G.sel.p1])startEnding(G.sel.p1,()=>{G.goT=0;G.mode='gameover'});else{G.goT=0;G.mode='gameover'}/* a fighter with no story (Archon) goes straight to it */}return}
   if(champ){bigTxt(g,'CHAMPION!',W/2,40,24,'#fff6a0','#ffd23f')}
+  else if(spec)bigTxt(g,r.draw||!wB?'DRAW':((wB.nick&&wB.nick!=='CPU'?wB.nick:wB.ch.name)+' WINS').slice(0,22),W/2,40,wB&&(wB.nick||'').length>12?14:20,'#fff6a0','#ff7a1a');
   else bigTxt(g,r.draw?'DRAW':r.won?'YOU WIN!':'YOU LOSE',W/2,40,24,r.won||r.draw?'#fff6a0':'#ffd0d0',r.won||r.draw?'#ff7a1a':'#c02040');
   if(r.brawl&&G.brawl)brStats(g);else{
   const q=wrap(g,'"'+w.ch.quote+'"',300);q.forEach((l,i)=>txt(g,l,W/2,78+i*10,8,'#d8d0ff','center'));txt(g,'- '+w.ch.name,W/2,80+q.length*10,8,w.ch.archCol,'center');}
@@ -4322,8 +4325,9 @@ function renderResult(g){
   if(G.net){const N=G.net;if(N){txt(g,'ROLLBACKS MAX '+N.rbMax+'F  DESYNC FIXES '+N.resyncs,W/2,H-10,8,'#5a5080','center');
       b('REMATCH',()=>{N.ready=false;G.result=null;N.live=false;G.mode='netsel';netSelBeat(true)},{def:true});b('LEAVE',()=>{NX.ctrlSend({t:'bye'});netLost('')},{col:'#ff4a4a'})}return}
   if(G.training){b('AGAIN',()=>startMatch(),{def:true})}
-  else if(r.brawl&&G.b4){y=134;if(G.b4.host){b('BACK TO LOBBY',()=>b4ToLobby(),{def:true});b('CLOSE ROOM',()=>b4Lost(''),{col:'#ff4a4a'})}
-    else{txt(g,'WAITING FOR THE HOST'+'.'.repeat((G.tick>>4)%4),W/2,y+4,8,'#9a8fc8','center');y+=22;b('LEAVE ROOM',()=>b4Lost(''),{col:'#ff4a4a'})}return}
+  else if(G.b4){y=134;const B=G.b4,left=B.host&&B.endT?Math.max(0,Math.ceil((RM_RES_MS-(performance.now()-B.endT))/1000)):null;txt(g,'NEXT MATCH'+(left!=null?' IN '+left:' SOON'),W/2,y-10,8,'#ffd23f','center');
+    if(B.host){b('NEXT MATCH NOW',()=>rmAfter(),{def:true});b('BACK TO LOBBY',()=>b4ToLobby(),{col:'#7fd8ff'});b('CLOSE ROOM',()=>b4Lost(''),{col:'#ff4a4a'})}
+    else b('LEAVE ROOM',()=>b4Lost(''),{col:'#ff4a4a'});return}
   else if(r.brawl){y=134;b('REMATCH',()=>ADS.gate(()=>startBrawl()),{def:true});b('NEW FIGHTERS',()=>ADS.gate(()=>{brSelReset();go('select')}),{col:'#ff8a3a'});b('MAIN MENU',()=>ADS.gate(()=>{newDemo();go('title')}),{col:'#ff4a4a'});return}
   else if(G.selMode==='vs'){y=126;b('REMATCH',()=>ADS.gate(()=>startMatch()),{def:true});b('NEW FIGHTERS',()=>ADS.gate(()=>{G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')}),{col:'#ff8a3a'});b('MAIN MENU',()=>ADS.gate(()=>{newDemo();go('title')}),{col:'#ff4a4a'});return}
   else if(G.selMode==='tag'){y=126;b('REMATCH',()=>ADS.gate(()=>startTagMatch(true)),{def:true});b('NEW TEAMS',()=>ADS.gate(()=>{G.sel={p1:null,p1b:null,p2:null,p2b:null,c1:0,c1b:0,c2:0,c2b:0,info:0};go('select')}),{col:'#7fd8ff'});b('MAIN MENU',()=>ADS.gate(()=>{newDemo();go('title')}),{col:'#ff4a4a'});return}
@@ -4392,6 +4396,7 @@ function render(){
     case'netsel':renderNetSel(cx);break;
     case'mfound':renderMFound(cx);break;
     case'b4lobby':renderB4Lobby(cx);break;
+    case'b4sel':renderB4Sel(cx);break;
     case'select':renderSelect(cx);break;
     case'brawlopt':renderBrawlOpt(cx);break;
     case'rules':renderRules(cx);break;
@@ -4413,8 +4418,8 @@ function step(){
   if(!keepSong)setTrack(G.mode==='ending'||G.mode==='gameover'?(G.end&&G.end.mus||'ending'):G.mode==='fight'?'s'+G.stage:G.mode==='bonus'?'bonus':(G.mode==='stagesel'&&G.stageSel>=0)?'s'+G.stageSel:'menu');
   if(G.mode==='splash'||G.mode==='title'||G.mode==='shop'||G.mode==='costumes'){stepFight()}
   else if(G.mode==='vs'){G.vsT++;if(G.vsT>=110){G.mode='fight';G.hint=IN.touch?G.hint:0;startRound();if(G.net)G.net.live=true}}
-  else if(G.mode==='fight'&&G.b4&&G.b4.N){b4Pump();if(G.b4)b4Tick();G.hint++}
-  else if(G.b4&&(G.mode==='b4lobby'||G.mode==='fight'))b4Pump();
+  else if(G.mode==='fight'&&G.b4&&(G.b4.N||G.b4.S)){b4Pump();if(G.b4)b4Tick();G.hint++}
+  else if(G.b4&&(G.mode==='b4lobby'||G.mode==='b4sel'||G.mode==='fight'))b4Pump();
   else if(G.mode==='fight'&&G.net&&G.net.live){netTick();G.hint++}
   else if(G.mode==='fight'&&!G.paused&&!G.result){stepFight();G.hint++}
   else if(G.mode==='bonus'&&G.bonus&&!G.bonus.res&&!G.paused){stepBonus();G.hint++}
@@ -5112,7 +5117,7 @@ function onNet(o){if(G.b4&&!G.b4.host)return b4GuestMsg(o);const N=G.net;if(!N||
     case'stageback':if(N.side===1){N.ready=false;N.rready=false;G.mode='netsel'}break;
     case'rounds':if(N.side===1&&[1,3,5,7].includes(o.v))N.rounds=o.v;break;
     case'start':if(N.side===1){if([1,3,5,7].includes(o.rounds))N.rounds=o.rounds;}if(N.side===1)startNetMatch(o.p1,o.p2,o.stage,o.mid,o.c1|0,o.c2|0,o.tg||null);break;
-    case'room':if(o.kind==='brawl'&&N.side===1)b4GuestEnter(o);break;
+    case'room':if((o.kind==='brawl'||o.kind==='1v1')&&N.side===1)b4GuestEnter(o);break;
     case'bye':NDIAG.bye=true;netLost('OPPONENT LEFT');break;
     case'away':NDIAG.oppAway=true;break;
     case'back':NDIAG.oppAway=false;break;
@@ -5191,87 +5196,117 @@ function netTick(){const N=G.net;if(!N||!N.connected)return;
   if(N.frame%120===0){const lim=N.frame-RING-90;for(const m of[N.local,N.remote,N.used])for(const k in m)if(k<lim)delete m[k];for(const m of[N.hash,N.rhash])for(const k in m)if(k<lim-600)delete m[k]}
 }
 
-/* ============================ BRAWL ONLINE (3-4 players) ============================
-   The host's phone is the hub: each friend connects to the host (same kind of connection as 1v1), and the host passes
-   everyone's moves on to the others. Every phone runs the whole match with rollback, exactly like 1v1: missing moves are
-   guessed, and when the real ones arrive the game rewinds and replays. CPUs run on the host's phone and their moves are
-   sent out like a player's. If a friend drops mid-match a CPU takes over their fighter; if the host leaves, the match ends. */
-const B4K={open:'OPEN',cpu:'CPU',closed:'CLOSED'};
-function b4NewLobby(){return{slots:[{k:'host',name:myNick(),pick:LS.get('b4pick','kaito'),ready:true,ping:0},{k:'open'},{k:'open'},{k:'cpu',pick:null}],
-  teams:false,tm:[0,0,1,1],ff:false,rule:'lms',stocks:3,mins:2,rounds:3,stage:-1,diff:1}}
-const b4Active=L=>L.slots.map((s,i)=>i).filter(i=>['host','guest','cpu'].includes(L.slots[i].k));
-function b4CanStart(L){const a=b4Active(L);if(a.length<3)return 'NEED 3 OR 4 FIGHTERS';if(a.some(i=>L.slots[i].k==='guest'&&!L.slots[i].ready))return 'WAITING FOR PLAYERS TO BE READY';
-  if(L.teams){const t=a.map(i=>L.tm[i]);if(!t.includes(0)||!t.includes(1))return 'BOTH TEAMS NEED A FIGHTER'}return ''}
+/* ============================ ONLINE ROOMS (1v1 or Brawl, up to 6 people) ============================
+   The host's phone is the hub: everyone connects to it, it keeps the room (people, queue, rules, picks) and passes moves on.
+   Flow: LOBBY (people + rules + READY) -> everyone on CHARACTER SELECT (players pick fighter/colour/skin, the rest pick ahead)
+   -> MATCH (players: rollback like 1v1; everyone else watches confirmed moves, a few frames behind, so it never jumps)
+   -> RESULT -> ROTATION (winner stays / everyone rotates) -> back to CHARACTER SELECT with the winner's pick kept.
+   CPUs only fill places when there aren't enough people. Host leaves = room closes. */
+const RM_MAX=6,RM_SEL_MS=30000,RM_RES_MS=7000;
+const isCpuId=id=>typeof id==='string'&&id.startsWith('CPU');
+function rmNew(kind){return{kind,members:[{id:'H',name:myNick(),ready:true,ping:0}],order:['H'],picks:{H:{c:LS.get('b4pick',null),ci:0,lock:false}},tm:{H:0},
+  teams:false,ff:false,rule:'lms',stocks:3,mins:2,rounds:3,stage:-1,diff:1,size:4,cpuFill:true,rot:'stay',pub:false,phase:'lobby',champ:null,streak:0,selLeft:0}}
+const rmMem=(L,id)=>L.members.find(m=>m.id===id);
+/* who plays next: the front of the queue; CPUs fill the rest when CPU FILL is on */
+function rmWho(L){const n=L.kind==='1v1'?2:L.size,who=L.order.slice(0,n);if(L.cpuFill)for(let i=1;who.length<n;i++)who.push('CPU'+i);return who}
+function rmWhy(L){if(!L.members.every(m=>m.ready))return 'WAITING FOR PLAYERS TO BE READY';const who=rmWho(L);
+  if(who.length<(L.kind==='1v1'?2:3))return L.kind==='1v1'?'NEED 2 PLAYERS (OR CPU FILL ON)':'NEED 3 FIGHTERS (OR CPU FILL ON)';
+  if(L.kind==='brawl'&&L.teams){const t=who.map((id,i)=>rmTeam(L,id,i));if(!t.includes(0)||!t.includes(1))return 'BOTH TEAMS NEED A FIGHTER'}return ''}
+function rmTeam(L,id,i){return isCpuId(id)?(i%2):(L.tm[id]|0)}
 /* ---------- host ---------- */
-function b4HostStart(){if(!window.Peer||!netOK()){NU.err='ONLINE NOT AVAILABLE HERE';return}
+function b4HostStart(kind){if(!window.Peer||!netOK()){NU.err='ONLINE NOT AVAILABLE HERE';return}
   qmStop(true);NX.close();NU.err='';NU.tip='';SFX.ok();
-  G.b4={host:true,slot:0,L:b4NewLobby(),guests:[],code:genCode(),tok:(NU.tok=(NU.tok||0)+1),open:false};G.mode='b4lobby';
+  G.b4={host:true,id:'H',L:rmNew(kind||'brawl'),guests:[],code:genCode(),tok:(NU.tok=(NU.tok||0)+1),open:false};G.mode='b4lobby';
   const tok=G.b4.tok;fetchIce().then(ice=>{if(!G.b4||G.b4.tok!==tok)return;G.b4.ice=ice;b4HostPeer(tok)})}
 function b4HostPeer(tok){const B=G.b4;if(!B||B.tok!==tok)return;let peer;try{peer=new Peer('swst-'+B.code.toLowerCase(),{debug:0,config:iceCfg(B.ice)})}catch(e){NU.err='WEBRTC BLOCKED IN THIS VIEW';return}
   B.peer=peer;peer.on('open',()=>{B.open=true});
   peer.on('error',e=>{if(G.b4!==B)return;if(e.type==='unavailable-id'&&!B.open){B.code=genCode();try{peer.destroy()}catch(_){}b4HostPeer(tok);return}
     if(NET_FATAL.includes(e.type))NU.err=('NET ERROR: '+e.type).toUpperCase().slice(0,40)});
   peer.on('disconnected',()=>{if(G.b4===B&&!peer.destroyed)setTimeout(()=>{try{if(peer.disconnected&&!peer.destroyed)peer.reconnect()}catch(_){}},1000)});
-  peer.on('connection',c=>{c.on('open',()=>{if(G.b4!==B){try{c.close()}catch(_){}return}const rid=(c.metadata&&c.metadata.rid)||'?';
-    let g=B.guests.find(x=>x.rid===rid);if(!g){g={rid,ack:[-1,-1,-1,-1],f:0,adv:0,last:performance.now(),slot:-1,ping:0};B.guests.push(g)}
+  peer.on('connection',c=>{c.on('open',()=>{if(G.b4!==B){try{c.close()}catch(_){}return}const rid=String((c.metadata&&c.metadata.rid)||'?').replace(/[^a-z0-9]/gi,'').slice(0,12)||'x';
+    let g=B.guests.find(x=>x.rid===rid);if(!g){g={rid,id:null,ack:[],f:0,adv:0,last:performance.now(),ping:0,sf:null};B.guests.push(g)}
     g[c.label==='ctrl'?'ctrl':'inp']=c;c.on('data',o=>b4HostMsg(o,g));c.on('close',()=>{if(g.ctrl===c||g.inp===c)b4GuestGone(g)})})})}
 function b4Send(g,o,lossy){NX.send(lossy?(g.inp||g.ctrl):g.ctrl,o,lossy)}
-function b4Bcast(o,lossy){for(const g of G.b4.guests)if(g.slot>=0)b4Send(g,o,lossy)}
+function b4Bcast(o,lossy){for(const g of G.b4.guests)if(g.id&&!g.dead)b4Send(g,o,lossy)}
 function b4Kick(g,why){b4Send(g,{t:'bkick',why});setTimeout(()=>{try{g.ctrl&&g.ctrl.close()}catch(_){}try{g.inp&&g.inp.close()}catch(_){}},400);g.dead=true}
-function b4Push(){const B=G.b4;if(!B||!B.host)return;B.L.slots[0].name=myNick();for(const g of B.guests)if(g.slot>=0)B.L.slots[g.slot].ping=g.ping;b4Bcast({t:'blob',L:B.L});B.pushT=performance.now()}
-function b4HostMsg(o,g){const B=G.b4;if(!B||!o||g.dead)return;g.last=performance.now();
+function b4Push(){const B=G.b4;if(!B||!B.host)return;const L=B.L,m0=rmMem(L,'H');if(m0)m0.name=myNick();for(const g of B.guests){const m=g.id&&rmMem(L,g.id);if(m)m.ping=g.ping}
+  if(L.phase==='select')L.selLeft=Math.max(0,Math.ceil((B.selEnd-performance.now())/1000));b4Bcast({t:'blob',L});B.pushT=performance.now()}
+function b4HostMsg(o,g){const B=G.b4;if(!B||!o||g.dead)return;g.last=performance.now();const L=B.L;
   switch(o.t){
     case'hello':{if(o.ver!==NET_VER()){b4Kick(g,'DIFFERENT GAME VERSION - BOTH NEED THE LATEST UPDATE');return}
-      if(B.N){b4Kick(g,'MATCH IN PROGRESS - TRY AGAIN SOON');return}
-      const i=B.L.slots.findIndex(s=>s.k==='open');if(i<0){b4Kick(g,'ROOM FULL');return}
-      g.slot=i;g.name=typeof o.nm==='string'?o.nm.replace(/[^A-Za-z0-9 _.-]/g,'').slice(0,24):'PLAYER';
-      B.L.slots[i]={k:'guest',name:g.name,pick:null,ready:false,ping:0,rid:g.rid};b4Send(g,{t:'room',kind:'brawl',slot:i,code:B.code});b4Push();if(!G.resim)SFX.sel();break}
-    case'lpick':if(g.slot>=0&&!B.N&&CH[o.id]){B.L.slots[g.slot].pick=o.id;b4Push()}break;
-    case'lready':if(g.slot>=0&&!B.N){B.L.slots[g.slot].ready=!!o.v;b4Push()}break;
+      if(g.id)return;if(L.members.length>=RM_MAX){b4Kick(g,'ROOM FULL');return}
+      g.id=g.rid;while(rmMem(L,g.id))g.id+='x';const nm=typeof o.nm==='string'?o.nm.replace(/[^A-Za-z0-9 _.-]/g,'').slice(0,24):'PLAYER';
+      L.members.push({id:g.id,name:nm||'PLAYER',ready:L.phase!=='lobby',ping:0});L.order.push(g.id);L.picks[g.id]={c:null,ci:0,lock:false};L.tm[g.id]=L.members.length%2;
+      b4Send(g,{t:'room',kind:L.kind,id:g.id,code:B.code});if(L.phase==='match'&&B.cfg)g.sf=null;/* watches from the next snapshot */b4Push();if(!G.resim)SFX.sel();break}
+    case'lready':{const m=g.id&&rmMem(L,g.id);if(m&&L.phase==='lobby'){m.ready=!!o.v;b4Push()}break}
+    case'spick':{const p=g.id&&L.picks[g.id];if(!p)return;if(o.c===null||CH[o.c]){p.c=o.c;p.ci=Math.max(0,Math.min(11,o.ci|0));p.lock=!!o.lock&&L.phase==='select'}b4Push();break}
     case'bpong':g.ping=Math.round(performance.now()-o.ts);break;
-    case'bi':{const N=B.N;if(!N||o.m!==N.mid||g.slot<0)return;const k=N.fx.indexOf(g.slot);if(k<0||N.local[k])return;
+    case'bi':{const N=B.N;if(!N||o.m!==N.mid||!g.id)return;const k=B.cfg.who.indexOf(g.id);if(k<0||N.local[k])return;
       b4Store(N,k,o.s,o.a);if(Array.isArray(o.ack))g.ack=o.ack;g.f=o.f|0;g.adv=+o.adv||0;break}
     case'brq':{const N=B.N;if(N&&o.m===N.mid&&N.snaps[o.f])b4Send(g,{t:'bsnap',m:N.mid,f:o.f,s:N.snaps[o.f]});break}
     case'bye':b4GuestGone(g);break}}
 function b4GuestGone(g){const B=G.b4;if(!B||!B.host||g.gone)return;g.gone=true;g.dead=true;try{g.ctrl&&g.ctrl.close()}catch(_){}try{g.inp&&g.inp.close()}catch(_){}
-  B.guests=B.guests.filter(x=>x!==g);if(g.slot<0)return;
-  if(B.N){/* mid-match: a CPU takes over their fighter from the last move we got from them */const N=B.N,k=N.fx.indexOf(g.slot);
-    if(k>=0&&!N.local[k]){for(let fr=N.conf[k]+1;fr<=N.frame+N.delay;fr++)N.inp[k][fr]=N.used[k][fr]!==undefined?N.used[k][fr]:b4Predict(N,k,fr);N.conf[k]=N.frame+N.delay;N.ctop[k]=N.conf[k];N.local[k]=true;
-      const f=G.brawl.F[k];f.ai=makeAI(B.L.diff);f.dropped=true;banner((f.nick||'PLAYER')+' LEFT - CPU TAKES OVER',90,12)}
-    B.L.slots[g.slot]={k:'cpu',pick:B.L.slots[g.slot].pick,name:'CPU'}}
-  else B.L.slots[g.slot]={k:'open'};b4Push()}
-/* host taps START: resolve random fighters/colours/stage, then everyone builds the same match */
-function b4HostGo(){const B=G.b4,L=B.L;if(b4CanStart(L))return;const fx=b4Active(L);
-  const used={},ids=[],cols=[];for(const i of fx){const s=L.slots[i];let id=s.pick&&CH[s.pick]?s.pick:pick(CHARS.filter(c=>!ids.includes(c.id))).id;const ch=CH[id];let ci=0;if(used[id]!=null&&used[id]===ci)ci=nextCi(ch,ci);used[id]=ci;ids.push(id);cols.push(ci)}
-  const cfg={mid:(Math.random()*1e9)|0,fx,ids,cols,cpu:fx.map(i=>L.slots[i].k==='cpu'),names:fx.map(i=>L.slots[i].k==='cpu'?'CPU':(L.slots[i].name||'PLAYER')),
-    teams:L.teams,tm:fx.map(i=>L.tm[i]),ff:L.teams&&L.ff,rule:L.rule,stocks:L.stocks,mins:L.mins,rounds:L.rounds,time:99,stage:L.stage<0?randFightStage():L.stage,diff:L.diff};
-  b4Bcast({t:'bstart',cfg});b4Build(cfg)}
+  B.guests=B.guests.filter(x=>x!==g);if(!g.id)return;const L=B.L,id=g.id;
+  L.members=L.members.filter(m=>m.id!==id);L.order=L.order.filter(x=>x!==id);delete L.picks[id];
+  if(B.N&&!G.result){const N=B.N,k=B.cfg.who.indexOf(id);
+    if(k>=0&&!N.local[k]){if(B.cfg.kind==='1v1'){b4Bcast({t:'bend',w:1-k});rmForfeit(1-k)}
+      else{/* Brawl: a CPU takes over their fighter from the last move we got from them */for(let fr=N.conf[k]+1;fr<=N.frame+N.delay;fr++)N.inp[k][fr]=N.used[k][fr]!==undefined?N.used[k][fr]:b4Predict(N,k,fr);
+        N.conf[k]=N.frame+N.delay;N.ctop[k]=N.conf[k];N.local[k]=true;const f=B.F[k];f.ai=makeAI(L.diff);f.dropped=true;banner((f.nick||'PLAYER')+' LEFT - CPU TAKES OVER',90,12)}}}
+  b4Push()}
+/* LOBBY -> CHARACTER SELECT (also used after every match) */
+function rmToSelect(){const B=G.b4,L=B.L;L.phase='select';B.selEnd=performance.now()+RM_SEL_MS;const who=rmWho(L);
+  for(const id in L.picks)L.picks[id].lock=false;B.N=null;B.cfg=null;B.S=null;B.endT=0;G.result=null;G.brawl=null;b4Bcast({t:'bsel'});b4Push();rmEnterSel()}
+function rmEnterSel(){const B=G.b4;G.brNet=false;G.paused=false;G.result=null;G.brawl=null;newDemo();G.mode='b4sel';SFX.ok()}
+function rmGo(){const B=G.b4,L=B.L,who=rmWho(L),used={},ids=[],cols=[];
+  for(const id of who){const p=L.picks[id]||{};let c=p.c&&CH[p.c]?p.c:pick(CHARS.filter(x=>!ids.includes(x.id))).id;const ch=CH[c];let ci=isCpuId(id)?0:(p.ci|0);
+    if(!colOpts(ch).includes(ci)&&ci>=10){/* skin only on the phone that owns it: everyone else still draws it */}
+    const key=c+':'+ci;if(used[key]){ci=nextCi(ch,ci);}used[c+':'+ci]=1;ids.push(c);cols.push(ci);if(!isCpuId(id))p.c=c}
+  const cfg={mid:(Math.random()*1e9)|0,kind:L.kind,who,ids,cols,cpu:who.map(isCpuId),names:who.map(id=>isCpuId(id)?'CPU':((rmMem(L,id)||{}).name||'PLAYER')),
+    teams:L.kind==='brawl'&&L.teams,tm:who.map((id,i)=>rmTeam(L,id,i)),ff:L.teams&&L.ff,rule:L.rule,stocks:L.stocks,mins:L.mins,rounds:L.rounds,time:99,stage:L.stage<0?randFightStage():L.stage,diff:L.diff};
+  L.phase='match';for(const g of B.guests)g.sf=cfg.who.includes(g.id)?undefined:NDELAY-1;b4Bcast({t:'bstart',cfg});b4Push();b4Build(cfg)}
+/* after a match: winner stays on (or everyone rotates); the losers go to the back of the queue */
+function rmAfter(){const B=G.b4,L=B.L,cfg=B.cfg;if(!cfg)return rmToSelect();const who=cfg.who,F=B.F;let win=[];
+  if(cfg.kind==='1v1'){const need=matchRules().need,w=B.forfeitW!=null?B.forfeitW:G.wins[0]>=need?0:G.wins[1]>=need?1:-1;if(w>=0)win=[who[w]]}
+  else{const R=G.brawl;if(R&&R.winTeam>=0)win=who.filter((id,i)=>F[i]&&F[i].team===R.winTeam)}
+  const hw=win.filter(id=>!isCpuId(id)&&rmMem(L,id)),played=who.filter(id=>!isCpuId(id)&&rmMem(L,id));
+  const rank=played.slice().sort((a,b)=>{const fa=F[who.indexOf(a)],fb=F[who.indexOf(b)];return((fb.st&&fb.st.kos)||0)-((fa.st&&fa.st.kos)||0)||((fb.st&&fb.st.dmg)||0)-((fa.st&&fa.st.dmg)||0)});
+  const losers=rank.filter(id=>!hw.includes(id)),waiting=L.order.filter(id=>!played.includes(id));
+  L.order=L.rot==='all'?[...waiting,...hw,...losers]:[...hw,...waiting,...losers];
+  if(cfg.kind==='1v1'&&hw.length){if(L.champ===hw[0])L.streak++;else{L.champ=hw[0];L.streak=1}}else if(cfg.kind==='1v1'){L.champ=null;L.streak=0}
+  rmToSelect()}
+function rmForfeit(w){const B=G.b4;if(!B||!B.F||G.result)return;B.forfeitW=w;const me=B.cfg?B.cfg.who.indexOf(B.id):-1;G.result={won:me===w,t:0,forfeit:true};banner(((B.F[w]&&B.F[w].nick)||'PLAYER')+' WINS - OPPONENT LEFT',120,12);if(B.host)B.endT=performance.now()}
 /* ---------- guest ---------- */
-function b4GuestEnter(o){/* we joined with JOIN ONLINE; the host told us this is a brawl room */
-  if(NX._pingT)clearInterval(NX._pingT);G.net=null;G.b4={host:false,slot:o.slot|0,code:o.code||'',L:null,last:performance.now()};G.mode='b4lobby';SFX.ok()}
+function b4GuestEnter(o){if(NX._pingT)clearInterval(NX._pingT);G.net=null;G.b4={host:false,id:String(o.id||''),code:o.code||'',L:null,last:performance.now()};G.mode='b4lobby';SFX.ok()}
 function b4GuestMsg(o){const B=G.b4;if(!B||!o)return;B.last=performance.now();
   switch(o.t){
-    case'blob':B.L=o.L;break;
+    case'blob':B.L=o.L;if(o.L.phase==='select'&&G.mode==='b4lobby')rmEnterSel();if(o.L.phase==='lobby'&&G.mode!=='b4lobby'&&!B.N&&!B.S)G.mode='b4lobby';break;
     case'bping':NX.ctrlSend({t:'bpong',ts:o.ts});break;
-    case'bstart':b4Build(o.cfg);break;
+    case'bsel':B.N=null;B.S=null;B.cfg=null;B.forfeitW=null;rmEnterSel();break;
     case'blobby':b4ToLobby();break;
+    case'bstart':b4Build(o.cfg);break;
+    case'bspec':if(o.cfg){b4Build(o.cfg);try{loadState(o.snap)}catch(e){}if(B.S){B.S.frame=o.snap.frame;B.S.ins={};B.S.top=o.snap.frame-1;B.S.started=false}}break;
+    case'bsi':{const S=B.S;if(!S||o.m!==S.mid)return;for(let j=0;j<o.a.length;j++){S.ins[o.s+j]=o.a[j]}S.top=Math.max(S.top,o.s+o.a.length-1);break}
+    case'bend':rmForfeit(o.w);break;
     case'bkick':b4Lost(o.why||'REMOVED FROM ROOM');break;
     case'bi':{const N=B.N;if(!N||o.m!==N.mid)return;for(const k in o.ins){const kk=+k;if(N.local[kk])continue;b4Store(N,kk,o.ins[k][0],o.ins[k][1])}
       if(o.ack>N.hack)N.hack=o.ack;if(o.f>N.hf)N.hf=o.f;N.hadv=+o.adv||0;break}
     case'bh':{const N=B.N;if(!N||o.m!==N.mid)return;N.rhash[o.f]=o.h;b4CheckHash(N,o.f);break}
-    case'bsnap':{const N=B.N;if(!N||o.m!==N.mid)return;const fr=o.s.frame;if(window.__dbg){const mine=N.states[fr%RING];if(mine&&mine.frame===fr){const d=[];const walk=(x,y,p)=>{if(typeof x!=='object'||x===null||typeof y!=='object'||y===null){if(JSON.stringify(x)!==JSON.stringify(y))d.push(p+': mine='+JSON.stringify(x)+' host='+JSON.stringify(y));return}for(const k of new Set([...Object.keys(x),...Object.keys(y)]))walk(x[k],y[k],p+'.'+k)};walk(JSON.parse(JSON.stringify(mine)),o.s,'');(window.__diffs=window.__diffs||[]).push(fr+' '+d.slice(0,10).join(' | '))}}if(N.frame-fr<RING-1&&fr<=N.frame){N.states[fr%RING]=o.s;N.rbFrom=Math.min(N.rbFrom??1e9,fr);N.resyncs++}break}}}
+    case'bsnap':{const N=B.N;if(!N||o.m!==N.mid)return;const fr=o.s.frame;if(N.frame-fr<RING-1&&fr<=N.frame){N.states[fr%RING]=o.s;N.rbFrom=Math.min(N.rbFrom??1e9,fr);N.resyncs++}break}}}
 function b4Lost(msg){const B=G.b4;if(!B)return;if(B.host)roomUnlist();try{if(B.host){for(const g of B.guests)b4Kick(g,'HOST CLOSED THE ROOM');setTimeout(()=>{try{B.peer&&B.peer.destroy()}catch(_){}},500)}else{NX.ctrlSend({t:'bye'});setTimeout(()=>NX.close(),300)}}catch(_){}
   G.b4=null;G.brNet=false;G.brawl=null;G.result=null;G.paused=false;newDemo();G.mode='net';NU.view='main';NU.status='';NU.err=msg||'';SFX.back&&SFX.back()}
-/* ---------- the match ---------- */
-function b4Build(cfg){const B=G.b4;if(!B)return;const myIx=cfg.fx.indexOf(B.slot);
-  G.tag=null;G.demo=false;G.training=false;G.rec=null;G.selMode='brawl';G.stage=cfg.stage;G.net=null;
-  const F=cfg.ids.map((id,i)=>{const f=new Fighter(CH[id],i%2,cfg.cols[i]);f.slot=i;f.team=cfg.teams?cfg.tm[i]:i;f.cpu=!!cfg.cpu[i];f.nick=cfg.names[i];f.st={kos:0,dmg:0,falls:0};
-    f.ai=B.host&&cfg.cpu[i]?makeAI(cfg.diff):null;return f});
-  G.brawl={F,teams:cfg.teams,ff:cfg.ff,rule:cfg.rule,stocks:cfg.stocks,mins:cfg.mins,wins:cfg.teams?[0,0]:F.map(()=>0),pair:null,winTeam:-1,fr:0};
-  G.me=F[myIx]||F[0];G.p1=F[0];G.p2=F[1];G.ai=null;G.ai1=null;G.wins=[0,0];G.round=1;G.paused=false;G.result=null;G.brNet=true;B.cfg=cfg;
-  const n=F.length,N={mid:cfg.mid,n,fx:cfg.fx,me:myIx,frame:0,delay:NDELAY,inp:F.map(()=>({})),used:F.map(()=>({})),conf:F.map(()=>NDELAY-1),ctop:F.map(()=>NDELAY-1),
-    local:F.map((f,i)=>i===myIx||(B.host&&cfg.cpu[i])),states:new Array(RING),rbFrom:null,hash:{},rhash:{},snaps:{},hnext:30,desyncs:0,resyncs:0,rbMax:0,hack:-1,hf:-1,hadv:0,advA:null,tk:0,stalls:0};
-  for(let k=0;k<n;k++)for(let f=0;f<NDELAY;f++)N.inp[k][f]=encI(EMPTY());B.N=N;
+/* ---------- the match (players: rollback; watchers: confirmed moves only) ---------- */
+function b4Build(cfg){const B=G.b4;if(!B)return;const myIx=cfg.who.indexOf(B.id);
+  G.tag=null;G.demo=false;G.training=false;G.rec=null;G.stage=cfg.stage;G.net=null;G.bonusReward=false;G.brNet=true;G.wins=[0,0];G.round=1;G.paused=false;G.result=null;G.ai=null;G.ai1=null;B.forfeitW=null;
+  let F;if(cfg.kind==='1v1'){G.selMode='online';G.brawl=null;F=cfg.ids.map((id,i)=>new Fighter(CH[id],i,cfg.cols[i]));G.p1=F[0];G.p2=F[1]}
+  else{G.selMode='brawl';F=cfg.ids.map((id,i)=>{const f=new Fighter(CH[id],i%2,cfg.cols[i]);f.slot=i;f.team=cfg.teams?cfg.tm[i]:i;return f});
+    G.brawl={F,teams:cfg.teams,ff:cfg.ff,rule:cfg.rule,stocks:cfg.stocks,mins:cfg.mins,wins:cfg.teams?[0,0]:F.map(()=>0),pair:null,winTeam:-1,fr:0};G.p1=F[0];G.p2=F[1]}
+  F.forEach((f,i)=>{f.cpu=!!cfg.cpu[i];f.nick=cfg.names[i];f.st={kos:0,dmg:0,falls:0};f.ai=B.host&&cfg.cpu[i]?makeAI(cfg.diff):null});
+  G.me=myIx>=0?F[myIx]:null;B.cfg=cfg;B.F=F;B.spec=myIx<0;
+  const n=F.length;B.N=null;B.S=null;
+  if(B.host||myIx>=0){const N={mid:cfg.mid,n,me:myIx,frame:0,delay:NDELAY,inp:F.map(()=>({})),used:F.map(()=>({})),conf:F.map(()=>NDELAY-1),ctop:F.map(()=>NDELAY-1),
+      local:F.map((f,i)=>i===myIx||(B.host&&cfg.cpu[i])),states:new Array(RING),rbFrom:null,hash:{},rhash:{},snaps:{},hnext:30,desyncs:0,resyncs:0,rbMax:0,hack:-1,hf:-1,hadv:0,advA:null,tk:0,stalls:0};
+    for(let k=0;k<n;k++)for(let f=0;f<NDELAY;f++)N.inp[k][f]=encI(EMPTY());B.N=N}
+  else{const S={mid:cfg.mid,frame:0,ins:{},top:NDELAY-1,started:false};for(let f=0;f<NDELAY;f++)S.ins[f]=F.map(()=>encI(EMPTY()));B.S=S}
   IN.q.length=0;startRound();G.mode='fight';SFX.ok()}
 function b4Predict(N,k,f){for(let j=f-1;j>=Math.max(0,f-60);j--){const v=N.inp[k][j];if(v!==undefined)return v&PREDICT_MASK|(1<<6)}return encI(EMPTY())}
 function b4Store(N,k,s,a){if(!Array.isArray(a))return;for(let j=0;j<a.length;j++){const fr=s+j,v=a[j];if(N.inp[k][fr]!==undefined)continue;N.inp[k][fr]=v;
@@ -5284,68 +5319,111 @@ const b4MinConf=N=>{let m=1e9;for(let k=0;k<N.n;k++)if(!N.local[k])m=Math.min(m,
 function b4CheckHash(N,f){if(N.hash[f]===undefined||N.rhash[f]===undefined)return;if(N.hash[f]!==N.rhash[f]){N.desyncs++;NX.ctrlSend({t:'brq',m:N.mid,f})}}
 function b4Hash(N){const B=G.b4,all=Math.min(b4MinConf(N),...N.conf);
   while(N.hnext<=all&&N.hnext<N.frame&&N.rbFrom==null){const F=N.hnext,st=N.states[F%RING];if(!st||st.frame!==F){N.hnext+=30;continue}
-    const h=hashSt(st);N.hash[F]=h;if(B.host){N.snaps[F]=JSON.parse(JSON.stringify(st));for(const k in N.snaps)if(k<F-300)delete N.snaps[k];b4Bcast({t:'bh',m:N.mid,f:F,h})}else b4CheckHash(N,F);N.hnext+=30}}
+    const h=hashSt(st);N.hash[F]=h;if(B.host){N.snaps[F]=JSON.parse(JSON.stringify(st));for(const k in N.snaps)if(k<F-300)delete N.snaps[k];for(const g of B.guests)if(g.id&&B.cfg.who.includes(g.id))b4Send(g,{t:'bh',m:N.mid,f:F,h})}else b4CheckHash(N,F);N.hnext+=30}}
 function b4SendInputs(N){const B=G.b4;
-  if(!B.host){const k=N.me,from=Math.max(NDELAY,N.hack+1),a=[];for(let f=from;f<=Math.min(N.ctop[k],from+70);f++)a.push(N.inp[k][f]);
+  if(!B.host){const k=N.me;if(k<0)return;const from=Math.max(NDELAY,N.hack+1),a=[];for(let f=from;f<=Math.min(N.ctop[k],from+70);f++)a.push(N.inp[k][f]);
     NX.inpSend({t:'bi',m:N.mid,s:from,a,f:N.frame,adv:Math.round((N.advA||0)*10)/10,ack:N.conf});return}
-  for(const g of B.guests){if(g.slot<0||g.dead)continue;const gk=N.fx.indexOf(g.slot);if(gk<0)continue;const ins={};
-    for(let k=0;k<N.n;k++){if(k===gk)continue;const from=Math.max(NDELAY,(g.ack[k]|0)+1),to=Math.min(N.conf[k],from+70);if(from>to)continue;const a=[];for(let f=from;f<=to;f++)a.push(N.inp[k][f]);ins[k]=[from,a]}
+  const all=Math.min(...N.conf);
+  for(const g of B.guests){if(!g.id||g.dead)continue;const gk=B.cfg.who.indexOf(g.id);
+    if(gk<0){/* watcher: confirmed moves only, in order, on the reliable channel */
+      if(g.sf==null){const ks=Object.keys(N.snaps).map(Number);if(!ks.length)continue;const F=Math.max(...ks);if(F>all+1)continue;b4Send(g,{t:'bspec',cfg:B.cfg,snap:N.snaps[F]});g.sf=F-1;continue}
+      if(g.sf===undefined)continue;const from=g.sf+1,to=Math.min(all,from+60);if(from>to)continue;const a=[];for(let f=from;f<=to;f++)a.push(N.inp.map(x=>x[f]));b4Send(g,{t:'bsi',m:N.mid,s:from,a});g.sf=to;continue}
+    const ins={};for(let k=0;k<N.n;k++){if(k===gk)continue;const from=Math.max(NDELAY,(g.ack[k]|0)+1),to=Math.min(N.conf[k],from+70);if(from>to)continue;const a=[];for(let f=from;f<=to;f++)a.push(N.inp[k][f]);ins[k]=[from,a]}
     const adv=N.frame-(g.f+1);g.advA=g.advA==null?adv:g.advA*0.96+adv*0.04;b4Send(g,{t:'bi',m:N.mid,f:N.frame,adv:Math.round(g.advA*10)/10,ins,ack:N.conf[gk]},true)}}
-function b4Tick(){const B=G.b4,N=B&&B.N;if(!N)return;
-  b4Rollback(N);b4Hash(N);if(G.result){b4SendInputs(N);return}
-  /* time sync: the host is the clock; whoever is ahead waits a frame now and then (the host waits for its slowest guest) */
-  let diff=0;if(B.host){for(const g of B.guests)if(g.slot>=0&&!g.dead&&g.advA!=null)diff=Math.max(diff,(g.advA-(g.adv||0))/2)}
+function b4Tick(){const B=G.b4;if(B.S)return b4SpecTick();const N=B.N;if(!N)return;
+  b4Rollback(N);b4Hash(N);if(G.result){b4SendInputs(N);if(B.host&&!B.endT)B.endT=performance.now();return}
+  let diff=0;if(B.host){for(const g of B.guests)if(g.id&&!g.dead&&g.advA!=null&&B.cfg.who.includes(g.id))diff=Math.max(diff,(g.advA-(g.adv||0))/2)}
   else{const ladv=N.frame-(N.hf+1);N.advA=N.advA==null?ladv:N.advA*0.96+ladv*0.04;diff=(N.advA-N.hadv)/2}
   N.tk++;if(diff>=1.5&&N.tk%Math.max(6,Math.round(18/diff))===0){b4SendInputs(N);return}
   if(N.frame-b4MinConf(N)>MAXRB){N.stalls++;b4SendInputs(N);return}
-  const inp=G.paused?EMPTY():playerInput(),tf=N.frame+N.delay,me=N.me;/* menu open: your fighter stands still, the match goes on */
-  if(tf<=N.ctop[me]){if(inp.act)IN.q.unshift(inp.act)}else{const hold=N.inp[me][N.ctop[me]]&PREDICT_MASK|(1<<6);for(let f=N.ctop[me]+1;f<tf;f++)N.inp[me][f]=hold;N.inp[me][tf]=encI(inp);N.ctop[me]=tf;N.conf[me]=tf}
-  if(B.host)for(let k=0;k<N.n;k++){if(!N.local[k]||k===me)continue;const f=G.brawl.F[k];const v=encI(f.ko||!f.tgt||!f.ai?EMPTY():aiInput(f.ai,f,f.tgt));
+  const tf=N.frame+N.delay,me=N.me;
+  if(me>=0){const inp=G.paused?EMPTY():playerInput();/* menu open: your fighter stands still, the match goes on */
+    if(tf<=N.ctop[me]){if(inp.act)IN.q.unshift(inp.act)}else{const hold=N.inp[me][N.ctop[me]]&PREDICT_MASK|(1<<6);for(let f=N.ctop[me]+1;f<tf;f++)N.inp[me][f]=hold;N.inp[me][tf]=encI(inp);N.ctop[me]=tf;N.conf[me]=tf}}
+  else if(!G.paused)playerInput();
+  if(B.host)for(let k=0;k<N.n;k++){if(!N.local[k]||k===me)continue;const f=B.F[k],op=G.brawl?f.tgt:B.F[1-k];const v=encI(f.ko||!op||!f.ai?EMPTY():aiInput(f.ai,f,op));
     for(let fr=N.ctop[k]+1;fr<=tf;fr++)N.inp[k][fr]=v;N.ctop[k]=Math.max(N.ctop[k],tf);N.conf[k]=N.ctop[k]}
   b4SendInputs(N);b4Rollback(N);b4Sim(N,N.frame);N.frame++;
   if(N.frame%120===0){const lim=N.frame-RING-90;for(let k=0;k<N.n;k++)for(const m of[N.inp[k],N.used[k]])for(const x in m)if(x<lim)delete m[x];for(const m of[N.hash,N.rhash])for(const x in m)if(x<lim-600)delete m[x]}}
-/* back to the lobby after a match (host decides); everyone keeps their seat, guests un-ready */
-function b4ToLobby(){const B=G.b4;if(!B)return;B.N=null;G.brNet=false;G.result=null;G.brawl=null;newDemo();G.mode='b4lobby';
-  if(B.host){for(const s of B.L.slots)if(s.k==='guest')s.ready=false;b4Bcast({t:'blobby'});b4Push()}}
-/* housekeeping every frame on the lobby / in a match: pings, lobby heartbeat, dropped connections */
+/* watching: play confirmed frames, keeping a small buffer so it stays smooth (catch up a little if it falls behind) */
+function b4SpecTick(){const S=G.b4.S;if(!S.started){if(S.top-S.frame>=6)S.started=true;else return}
+  const steps=S.top-S.frame>24?2:1;for(let s=0;s<steps;s++){const a=S.ins[S.frame];if(!a)break;if(window.__dbg&&S.frame%30===0)(S.hash=S.hash||{})[S.frame]=hashSt(saveState(S.frame));stepFight(a.map(decI));delete S.ins[S.frame];S.frame++}}
+function b4ToLobby(){const B=G.b4;if(!B)return;B.N=null;B.S=null;B.cfg=null;G.brNet=false;G.result=null;G.brawl=null;newDemo();G.mode='b4lobby';
+  if(B.host){const L=B.L;L.phase='lobby';for(const m of L.members)m.ready=m.id==='H';b4Bcast({t:'blobby'});b4Push()}}
+/* housekeeping: pings, room heartbeat, timeouts, select timer, result -> next match */
 function b4Pump(){const B=G.b4;if(!B)return;const now=performance.now();
-  if(B.host&&B.L.pub&&B.code){const L=B.L,act=b4Active(L),hum=L.slots.filter(s=>s.k==='host'||s.k==='guest').length,open=L.slots.filter(s=>s.k==='open').length;
-    roomBeat({code:B.code,game:L.teams?'tbrawl':'brawl',n:hum,max:Math.max(3,Math.min(4,hum+open)),st:B.N?'match':(open?'open':'full')})}
-  if(B.host){if(now-(B.pingT||0)>1000){B.pingT=now;b4Bcast({t:'bping',ts:now})}if(now-(B.pushT||0)>1000)b4Push();
-    for(const g of B.guests.slice())if(now-g.last>8000)b4GuestGone(g)}
+  if(B.host){const L=B.L;if(L.pub&&B.code){const hum=L.members.length;roomBeat({code:B.code,game:L.kind==='1v1'?'1v1':L.teams?'tbrawl':'brawl',n:hum,max:RM_MAX,st:L.phase==='match'?'match':hum>=RM_MAX?'full':'open'})}
+    if(now-(B.pingT||0)>1000){B.pingT=now;b4Bcast({t:'bping',ts:now})}if(now-(B.pushT||0)>1000)b4Push();
+    for(const g of B.guests.slice())if(now-g.last>8000)b4GuestGone(g);
+    if(L.phase==='select'){const who=rmWho(L).filter(id=>!isCpuId(id));if(now>=B.selEnd||(who.length&&who.every(id=>L.picks[id]&&L.picks[id].lock)))rmGo()}
+    if(L.phase==='match'&&G.result&&B.endT&&now-B.endT>RM_RES_MS)rmAfter()}
   else if(now-B.last>8000)b4Lost('LOST CONNECTION TO THE HOST')}
-/* ---------- lobby screen ---------- */
+/* ---------- LOBBY screen: people, queue, rules ---------- */
 function renderB4Lobby(g){const B=G.b4;if(!B)return;menuBg(g);const L=B.L;
-  bigTxt(g,'BRAWL ROOM',W/2,14,14,'#ffffff','#ff8a3a');button(g,4,2,24,13,'<',()=>b4Lost(''));
+  bigTxt(g,L&&L.kind==='1v1'?'1V1 ROOM':'BRAWL ROOM',W/2,14,14,'#ffffff',L&&L.kind==='1v1'?'#ffd23f':'#ff8a3a');button(g,4,2,24,13,'<',()=>b4Lost(''));
   txt(g,B.code||'-----',W-6,4,8,'#fff6a0','right');txt(g,'CODE',W-54,4,8,'#9a8fc8','right');
-  if(B.host)button(g,W-92,14,88,13,NATIVE||navigator.share?'SHARE CODE':'COPY CODE',()=>{NU.code=B.code;shareCode()},{col:'#9dffcf'});
+  if(L)txt(g,L.pub?'PUBLIC':'PRIVATE',W-6,15,8,L.pub?'#9dffcf':'#c08aff','right');
+  if(B.host)button(g,W-150,13,84,12,NATIVE||navigator.share?'SHARE':'COPY CODE',()=>{NU.code=B.code;shareCode()},{col:'#9dffcf'});
   if(!L){txt(g,'JOINING ROOM'+'.'.repeat((G.tick>>4)%4),W/2,100,8,'#7fd8ff','center');return}
-  const y0=32,late=[];L.slots.forEach((s,i)=>{const y=y0+i*22,mine=i===B.slot,c=L.teams?BR_TEAM[L.tm[i]]:BR_COL[i],act=['host','guest','cpu'].includes(s.k);
-    g.fillStyle='#120a20';g.fillRect(8,y,W-16,19);g.fillStyle=mine?'#2a1c48':'#1c1234';g.fillRect(9,y+1,W-18,17);g.strokeStyle=act?c:'#3a2a5a';g.strokeRect(8.5,y+0.5,W-17,18);
-    const tw=L.teams&&act?13:6;g.fillStyle=act?c:'#3a2a5a';g.fillRect(9,y+1,tw,17);if(tw>6)txt(g,L.tm[i]?'B':'R',16,y+6,8,'#120a20','center',false);
-    const nm=s.k==='host'||s.k==='guest'?(s.name||'PLAYER').slice(0,20):B4K[s.k]||s.k.toUpperCase();txt(g,nm,tw+14,y+6,8,act?(mine?'#9dffcf':'#fff'):'#5a5080');
-    if(act){const ch=s.pick&&CH[s.pick];txt(g,ch?ch.name:'RANDOM',W/2+4,y+6,8,ch?'#fff6a0':'#9a8fc8');
-      if(s.k==='guest')txt(g,s.ready?'READY':'PICKING',W-108,y+6,8,s.ready?'#5aff8a':'#ffd23f');if(s.k==='host')txt(g,'HOST',W-108,y+6,8,'#9dffcf');
-      if((s.k==='guest')&&s.ping)txt(g,Math.min(999,s.ping)+'MS',W-13,y+6,8,s.ping<60?'#5aff8a':s.ping<120?'#ffd23f':'#ff5a4a','right')}
-    if(B.host&&i>0&&s.k!=='guest'){late.push({x:8,y,w:W/2,h:19,cb:()=>{const ord=['open','cpu','closed'],nx=ord[(ord.indexOf(s.k)+1)%3];L.slots[i]=nx==='cpu'?{k:'cpu',pick:null,name:'CPU'}:{k:nx};SFX.sel();b4Push()}})}
-    if(B.host&&L.teams&&act)BTN.push({x:4,y,w:20,h:19,cb:()=>{L.tm[i]^=1;SFX.sel();b4Push()}});/* tap the R/B tab to swap teams */
-    if(B.host&&i>0&&s.k==='cpu'){const ix=s.pick?CHARS.findIndex(c=>c.id===s.pick):-1;BTN.push({x:W/2+10,y,w:90,h:19,cb:()=>{const n=ix+1;s.pick=n>=CHARS.length?null:CHARS[n].id;SFX.sel();b4Push()}})}});BTN.push(...late);
-  /* my fighter */const me=L.slots[B.slot]||{},ids=[null,...CHARS.map(c=>c.id)],cur=Math.max(0,ids.indexOf(me.pick||null)),setPick=d=>{const id=ids[(cur+d+ids.length)%ids.length];
-      if(B.host){me.pick=id;LS.set('b4pick',id);b4Push()}else{me.pick=id;me.ready=false;NX.ctrlSend({t:'lpick',id});NX.ctrlSend({t:'lready',v:false})}SFX.sel()};
-  txt(g,'YOUR FIGHTER',12,126,8,'#9a8fc8');arrowSel(g,122,122,140,16,me.pick&&CH[me.pick]?CH[me.pick].name:'RANDOM','#ffd23f',()=>setPick(-1),()=>setPick(1),false);
-  /* rules: host changes, guests see */const R=[['MODE',L.teams?'TEAMS':'FREE FOR ALL',()=>{L.teams=!L.teams}],['WIN BY',{lms:'LAST STANDING',stock:'STOCKS',time:'TIMED KOS'}[L.rule],()=>{L.rule={lms:'stock',stock:'time',time:'lms'}[L.rule]}],
-    [L.rule==='lms'?'ROUNDS':L.rule==='stock'?'STOCKS':'MINUTES',L.rule==='lms'?L.rounds:L.rule==='stock'?L.stocks:L.mins,()=>{if(L.rule==='lms')L.rounds={1:3,3:5,5:1}[L.rounds];else if(L.rule==='stock')L.stocks={2:3,3:5,5:2}[L.stocks];else L.mins={1:2,2:3,3:1}[L.mins]}],
-    ['CPU',['EASY','NORMAL','HARD'][L.diff],()=>{L.diff=(L.diff+1)%3}],['STAGE',L.stage<0?'RANDOM':(STAGES[L.stage]||{name:'?'}).name,()=>{L.stage=L.stage+1>=STAGES.length?-1:L.stage+1}]];
-  if(L.teams)R.push(['F.FIRE',L.ff?'ON':'OFF',()=>{L.ff=!L.ff}]);
-  if(B.host)R.push(['ROOM',L.pub?'PUBLIC':'PRIVATE',()=>{L.pub=!L.pub;if(!L.pub)roomUnlist()}]);
-  R.forEach(([lab,val,cb],j)=>{const x=j%2?W/2+2:8,y=141+Math.floor(j/2)*15,bx=x+54,bw=W/2-66,v=String(val).slice(0,15);txt(g,lab,x+2,y+4,8,'#9a8fc8');
-    if(B.host)button(g,bx,y,bw,14,v,()=>{cb();SFX.sel();b4Push()},{col:'#ff8a3a'});else txt(g,v,bx+bw/2,y+4,8,'#fff','center')});
-  const why=b4CanStart(L);
-  if(B.host){button(g,W-112,H-20,104,18,'START',()=>{if(!why)b4HostGo()},{col:why?'#5a5080':'#5aff8a',def:!why});if(why)txt(g,why,W-120,H-16,8,'#ff8a3a','right');
-    else txt(g,L.teams?'TAP R/B TO SWAP TEAMS':'TAP A SLOT: OPEN / CPU / CLOSED',12,H-16,8,'#5a5080')}
-  else{button(g,W-112,H-20,104,18,me.ready?'NOT READY':'READY',()=>{me.ready=!me.ready;NX.ctrlSend({t:'lready',v:me.ready});SFX.sel()},{col:me.ready?'#ff8a3a':'#5aff8a',def:!me.ready});
-    txt(g,me.ready?'WAITING FOR THE HOST TO START':'PICK A FIGHTER, THEN READY',12,H-16,8,'#9a8fc8')}
+  const who=rmWho(L),late=[];
+  for(let i=0;i<RM_MAX;i++){const y=28+i*16,id=L.order[i],m=id&&rmMem(L,id),mine=id===B.id;
+    g.fillStyle='#120a20';g.fillRect(8,y,W-16,14);g.fillStyle=mine?'#2a1c48':'#1c1234';g.fillRect(9,y+1,W-18,12);
+    if(!m){g.strokeStyle='#2a2040';g.strokeRect(8.5,y+0.5,W-17,13);txt(g,'OPEN',22,y+3,8,'#3a2a5a');continue}
+    const playing=who.includes(id),qi=i-who.filter(x=>!isCpuId(x)).length,c=L.kind==='brawl'&&L.teams?BR_TEAM[L.tm[id]|0]:playing?'#ffd23f':'#5a4a8a';
+    g.strokeStyle=c;g.strokeRect(8.5,y+0.5,W-17,13);g.fillStyle=c;g.fillRect(9,y+1,L.teams&&L.kind==='brawl'?12:4,12);
+    if(L.kind==='brawl'&&L.teams){txt(g,(L.tm[id]|0)?'B':'R',15,y+3,8,'#120a20','center',false);if(B.host)BTN.push({x:4,y,w:20,h:14,cb:()=>{L.tm[id]=(L.tm[id]|0)^1;SFX.sel();b4Push()}})}
+    const tag=playing?'PLAYING':qi===0?'NEXT':(qi+1)+(qi===1?'ND':qi===2?'RD':'TH');txt(g,tag,26,y+3,8,playing?'#ffd23f':qi===0?'#5aff8a':'#9a8fc8');
+    let nx=88;if(L.kind==='1v1'&&L.champ===id&&L.streak){g.fillStyle='#ffd23f';g.fillRect(nx,y+6,9,4);g.fillRect(nx,y+3,2,3);g.fillRect(nx+3.5,y+3,2,3);g.fillRect(nx+7,y+3,2,3);nx+=12}
+    txt(g,(m.name||'PLAYER').slice(0,18),nx,y+3,8,mine?'#9dffcf':'#fff');
+    if(L.kind==='1v1'&&L.champ===id&&L.streak)txt(g,L.streak+' WIN'+(L.streak>1?'S':''),W-118,y+3,8,'#ffd23f','right');
+    txt(g,m.id==='H'?'HOST':m.ready?'READY':'...',W-78,y+3,8,m.id==='H'?'#9dffcf':m.ready?'#5aff8a':'#ffd23f');
+    if(m.id!=='H'&&m.ping)txt(g,Math.min(999,m.ping)+'MS',W-13,y+3,8,m.ping<60?'#5aff8a':m.ping<120?'#ffd23f':'#ff5a4a','right')}
+  const R=L.kind==='1v1'?[['ROUNDS',L.rounds,()=>{L.rounds={1:3,3:5,5:1}[L.rounds]}],['STAGE',L.stage<0?'RANDOM':(STAGES[L.stage]||{name:'?'}).name,()=>{L.stage=L.stage+1>=STAGES.length?-1:L.stage+1}],
+      ['ROTATION',L.rot==='all'?'EVERYONE ROTATES':'WINNER STAYS',()=>{L.rot=L.rot==='all'?'stay':'all'}],['CPU FILL',L.cpuFill?'ON':'OFF',()=>{L.cpuFill=!L.cpuFill}],['CPU',['EASY','NORMAL','HARD'][L.diff],()=>{L.diff=(L.diff+1)%3}]]
+    :[['MODE',L.teams?'TEAMS':'FREE FOR ALL',()=>{L.teams=!L.teams}],['WIN BY',{lms:'LAST STANDING',stock:'STOCKS',time:'TIMED KOS'}[L.rule],()=>{L.rule={lms:'stock',stock:'time',time:'lms'}[L.rule]}],
+      [L.rule==='lms'?'ROUNDS':L.rule==='stock'?'STOCKS':'MINUTES',L.rule==='lms'?L.rounds:L.rule==='stock'?L.stocks:L.mins,()=>{if(L.rule==='lms')L.rounds={1:3,3:5,5:1}[L.rounds];else if(L.rule==='stock')L.stocks={2:3,3:5,5:2}[L.stocks];else L.mins={1:2,2:3,3:1}[L.mins]}],
+      ['FIGHTERS',L.size,()=>{L.size=L.size===4?3:4}],['ROTATION',L.rot==='all'?'EVERYONE ROTATES':'WINNER STAYS',()=>{L.rot=L.rot==='all'?'stay':'all'}],['CPU FILL',L.cpuFill?'ON':'OFF',()=>{L.cpuFill=!L.cpuFill}],
+      ['CPU',['EASY','NORMAL','HARD'][L.diff],()=>{L.diff=(L.diff+1)%3}],['STAGE',L.stage<0?'RANDOM':(STAGES[L.stage]||{name:'?'}).name,()=>{L.stage=L.stage+1>=STAGES.length?-1:L.stage+1}]];
+  if(L.kind==='brawl'&&L.teams)R.push(['F.FIRE',L.ff?'ON':'OFF',()=>{L.ff=!L.ff}]);
+  R.push(['ROOM',L.pub?'PUBLIC':'PRIVATE',()=>{L.pub=!L.pub;if(!L.pub)roomUnlist()}]);
+  R.forEach(([lab,val,cb],j)=>{const x=j%2?W/2+2:8,y=126+Math.floor(j/2)*14,bx=x+58,bw=W/2-70,v=String(val).slice(0,16);txt(g,lab,x+2,y+3,8,'#9a8fc8');
+    if(B.host)button(g,bx,y,bw,13,v,()=>{cb();SFX.sel();b4Push()},{col:'#ff8a3a'});else txt(g,v,bx+bw/2,y+3,8,'#fff','center')});
+  const why=rmWhy(L),me=rmMem(L,B.id)||{};
+  if(B.host){button(g,W-92,H-19,84,17,'START',()=>{if(!rmWhy(L))rmToSelect()},{col:why?'#5a5080':'#5aff8a',def:!why});txt(g,why||(L.teams&&L.kind==='brawl'?'TAP R/B TO SWAP TEAMS':'EVERYONE READY - START!'),W-100,H-14,8,why?'#ff8a3a':'#9a8fc8','right')}
+  else{button(g,W-92,H-19,84,17,me.ready?'NOT READY':'READY',()=>{me.ready=!me.ready;NX.ctrlSend({t:'lready',v:me.ready});SFX.sel()},{col:me.ready?'#ff8a3a':'#5aff8a',def:!me.ready});
+    txt(g,me.ready?'WAITING FOR THE HOST TO START':(L.kind==='1v1'?'WINNER STAYS ON - TAP READY':'TAP READY WHEN YOU ARE SET'),W-100,H-14,8,'#9a8fc8','right')}
   if(NU.err)txt(g,NU.err,W/2,H-30,8,'#ff6a6a','center')}
+/* ---------- CHARACTER SELECT (everyone together; only your own pick is yours) ---------- */
+const RM_COL=['#4aa0ff','#ff4a4a','#5aff8a','#ffd23f','#c08aff','#ff8a3a'];
+function rmSendPick(){const B=G.b4,p=B.L&&B.L.picks[B.id];if(!p)return;if(B.host){b4Push();return}NX.ctrlSend({t:'spick',c:p.c,ci:p.ci,lock:p.lock})}
+function renderB4Sel(g){const B=G.b4;if(!B||!B.L){G.mode='b4lobby';return}const L=B.L,who=rmWho(L),meP=L.picks[B.id]||(L.picks[B.id]={c:null,ci:0,lock:false}),playing=who.includes(B.id);
+  g.fillStyle='#0b0820';g.fillRect(0,0,W,H);for(let i=-H;i<W;i+=16){g.fillStyle='rgba(80,40,140,0.18)';g.beginPath();g.moveTo(i+(G.tick*0.5%16),0);g.lineTo(i+8+(G.tick*0.5%16),0);g.lineTo(i+8+H+(G.tick*0.5%16),H);g.lineTo(i+H+(G.tick*0.5%16),H);g.fill()}
+  const tagOf=id=>id===B.id?'YOU':'P'+(who.indexOf(id)+1),colOf=id=>RM_COL[Math.max(0,who.indexOf(id))%6];
+  drawRoster(g,{rtag:()=>meP.c===null&&playing?{sel:colOf(B.id),l:'YOU',lc:colOf(B.id),r:meP.lock?'OK':null,rc:'#2a8a4a'}:null,
+    tag:c=>{const here=who.filter(id=>!isCpuId(id)&&L.picks[id]&&L.picks[id].c===c.id);const mineHere=meP.c===c.id;if(!here.length&&!mineHere)return null;
+      const first=mineHere?B.id:here[0],p=L.picks[first]||meP,lockAll=here.length&&here.every(id=>L.picks[id].lock);
+      return{sel:mineHere&&!playing?'#9a8fc8':colOf(first),ci:p.ci|0,l:mineHere&&!playing?'NEXT':tagOf(first)+(here.length>1?'+':''),lc:mineHere&&!playing?'#5a5080':colOf(first),r:lockAll?'OK':null,rc:'#2a8a4a',
+        sw:mineHere?meP.ci:null,cyc:mineHere&&!meP.lock?d=>{meP.ci=stepCi(c,meP.ci|0,d);LS.set('b4pick',meP.c);rmSendPick()}:null}},
+    tap:(c,i,h)=>{SFX.sel();if(meP.lock){meP.lock=false;rmSendPick();return}if(h){meP.c=null;meP.ci=0}else if(meP.c===c.id)meP.ci=nextCi(c,meP.ci|0);else{meP.c=c.id;meP.ci=0}LS.set('b4pick',meP.c);rmSendPick()}});
+  g.fillStyle='#0b0820';g.fillRect(64,0,W-64,15);button(g,4,2,24,13,'<',()=>b4Lost(''));
+  txt(g,playing?(L.kind==='1v1'?'1V1 ROOM':'BRAWL ROOM')+' - PICK YOUR FIGHTER':'WATCHING - PICK FOR YOUR NEXT TURN',W/2+30,4,8,playing?'#ffd23f':'#9a8fc8','center');
+  if(!B.host&&G.tick%60===0&&L.selLeft>0)L.selLeft--;txt(g,'0:'+String(Math.max(0,L.selLeft|0)).padStart(2,'0'),W-6,4,8,'#fff','right');
+  g.fillStyle='#0b0820';g.fillRect(2,157,W-4,40);
+  who.forEach((id,i)=>{const x=4+(i%2)*190,y=159+Math.floor(i/2)*(who.length>2?18:0)+(who.length>2?0:9),p=L.picks[id]||{},m=rmMem(L,id),cpu=isCpuId(id);
+    g.fillStyle='#120a20';g.fillRect(x,y,186,16);g.fillStyle='#1c1234';g.fillRect(x+1,y+1,184,14);g.fillStyle=colOf(id);g.fillRect(x+1,y+1,5,14);
+    if(L.kind==='1v1'&&L.champ===id&&L.streak){g.fillStyle='#ffd23f';g.fillRect(x+9,y+7,9,4);g.fillRect(x+9,y+4,2,3);g.fillRect(x+12.5,y+4,2,3);g.fillRect(x+16,y+4,2,3)}
+    const nx=x+(L.kind==='1v1'&&L.champ===id&&L.streak?22:10);txt(g,(id===B.id?'YOU':cpu?'CPU':(m&&m.name)||'PLAYER').slice(0,13),nx,y+4,8,id===B.id?'#9dffcf':'#fff');
+    txt(g,cpu?'?':p.c&&CH[p.c]?CH[p.c].name.slice(0,6):'RANDOM',x+124,y+4,8,'#fff6a0');txt(g,cpu||p.lock?'OK':'...',x+182,y+4,8,cpu||p.lock?'#5aff8a':'#9a8fc8','right')});
+  g.fillStyle='#0b0820';g.fillRect(2,197,W-4,27);
+  if(playing){const nl=who.filter(id=>isCpuId(id)||(L.picks[id]&&L.picks[id].lock)).length;txt(g,nl+' OF '+who.length+' LOCKED IN',8,202,8,'#9a8fc8');txt(g,'< > ON YOUR FIGHTER: COLOURS + SKINS',8,213,8,'#5a5080');
+    button(g,W-130,200,124,20,meP.lock?'UNLOCK':'LOCK IN',()=>{meP.lock=!meP.lock;rmSendPick();SFX.ok()},{col:meP.lock?'#ff8a3a':'#5aff8a',def:!meP.lock})}
+  else{const q=L.order.indexOf(B.id)-who.filter(x=>!isCpuId(x)).length;txt(g,'YOUR NEXT PICK: '+(meP.c&&CH[meP.c]?CH[meP.c].name:'RANDOM'),8,202,8,'#9dffcf');txt(g,q<=0?'YOU ARE NEXT IN LINE':'YOU ARE '+(q+1)+(q===1?'ND':q===2?'RD':'TH')+' IN LINE',8,213,8,'#9a8fc8');
+    button(g,W-130,200,124,20,'SAVE PICK',()=>{rmSendPick();SFX.ok()},{col:'#7fd8ff',def:true})}}
+/* watching overlay on the fight screen */
+function renderB4Overlay(g){const B=G.b4;if(!B||!B.cfg)return;
+  if(B.spec){g.fillStyle='rgba(10,6,24,0.75)';g.fillRect(W/2-90,40,180,22);g.strokeStyle='#ff4a4a';g.strokeRect(W/2-89.5,40.5,179,21);if((G.tick>>5)&1){g.fillStyle='#ff4a4a';g.beginPath();g.arc(W/2-50,47,3,0,7);g.fill()}
+    txt(g,'SPECTATING',W/2+6,43,8,'#fff','center');const nm=B.cfg.names;txt(g,(B.cfg.kind==='1v1'?nm[0]+' VS '+nm[1]:nm.length+' PLAYER BRAWL').slice(0,24),W/2,53,8,'#9a8fc8','center');
+    const L=B.L;if(L){const who=B.cfg.who.filter(x=>!isCpuId(x)),q=L.order.indexOf(B.id)-who.length;g.fillStyle='rgba(10,6,24,0.75)';g.fillRect(6,H-22,150,16);txt(g,q<=0?'YOU ARE NEXT IN LINE':'YOU ARE '+(q+1)+(q===1?'ND':q===2?'RD':'TH')+' IN LINE',12,H-18,8,q<=0?'#5aff8a':'#9a8fc8')}}
+  else if(!G.brawl&&G.me){txt(g,'YOU',G.me.side?W-12:12,32,8,'#4aa0ff',G.me.side?'right':'left')}}
 
 // ---------- DOM panel for typing codes
 const panel=document.createElement('div');panel.id='netui';document.body.appendChild(panel);
@@ -5444,7 +5522,7 @@ function renderCreate(g){const o=crOpt(),sv=()=>{LS.set('crOpt',o);SFX.sel()};bi
   row(78,'WHO CAN JOIN',o.pub?'PUBLIC':'PRIVATE','#9dffcf',()=>{o.pub=!o.pub;sv()},o.pub?'LISTED IN FIND A ROOM':'CODE ONLY');
   g.fillStyle='#120a20';g.fillRect(W/2-150,118,300,40);g.fillStyle='#1c1234';g.fillRect(W/2-149,119,298,38);g.strokeStyle='#3a2a5a';g.strokeRect(W/2-149.5,118.5,299,39);
   txt(g,'PUBLIC: ANYONE CAN FIND AND JOIN IT.',W/2,126,8,'#fff','center');txt(g,'PRIVATE: ONLY PEOPLE WITH THE CODE.',W/2,142,8,'#fff','center');
-  button(g,W/2-70,176,140,22,'OPEN ROOM',()=>{NU.err='';if(o.game==='brawl'){b4HostStart();if(G.b4)G.b4.L.pub=!!o.pub}else{NU.pub=!!o.pub;NU.view='main';hostOnline()}},{col:'#9dffcf',def:true})}
+  button(g,W/2-70,176,140,22,'OPEN ROOM',()=>{NU.err='';b4HostStart(o.game==='brawl'?'brawl':'1v1');if(G.b4)G.b4.L.pub=!!o.pub},{col:'#9dffcf',def:true})}
 /* MATCH FOUND card between Quick Match and fighter select */
 function renderMFound(g){const N=G.net;menuBg(g);const t=G.tick-(N&&N.mfT||0);
   bigTxt(g,'MATCH FOUND!',W/2,26,20,'#fff6a0','#ffd23f');
