@@ -5540,12 +5540,12 @@ function renderFind(g){bigTxt(g,'FIND A ROOM',W/2,18,16,'#ffffff','#7fd8ff');frF
   if(!MM_API){txt(g,'ROOM LIST IS NOT SET UP YET',W/2,100,8,'#ff8a3a','center');return}
   if(FR.rooms===null){txt(g,'LOOKING FOR ROOMS'+'.'.repeat((G.tick>>4)%4),W/2,100,8,'#7fd8ff','center')}
   else if(!FR.rooms.length){txt(g,'NO PUBLIC ROOMS '+(FR.any?'RIGHT NOW':'NEAR YOU'),W/2,92,8,'#fff','center');txt(g,FR.any?'CREATE ONE AND OTHERS CAN JOIN YOU':'TRY ANYWHERE, OR CREATE ONE',W/2,106,8,'#5a5080','center')}
-  else{txt(g,'HOST',30,54,8,'#5a5080');txt(g,'GAME',166,54,8,'#5a5080');txt(g,'PLAYERS',262,54,8,'#5a5080');txt(g,'WHERE',318,54,8,'#5a5080');
+  else{txt(g,'HOST',14,54,8,'#5a5080');txt(g,'GAME',150,54,8,'#5a5080');txt(g,'PLAYERS',252,54,8,'#5a5080','center');txt(g,'STATUS',370,54,8,'#5a5080','right');
     FR.rooms.slice(0,5).forEach((r,i)=>{const y=64+i*22,live=r.st==='match'&&r.n<r.max,open=r.st==='open'||live,c=r.game==='1v1'?'#ffd23f':r.game==='tag'?'#9dffcf':r.game==='tbrawl'?'#c08aff':'#ff8a3a';
-      g.fillStyle='#120a20';g.fillRect(22,y,340,19);g.fillStyle=open?'#1c1234':'#150e26';g.fillRect(23,y+1,338,17);g.strokeStyle=open?'#5a4a8a':'#2a2040';g.strokeRect(22.5,y+0.5,339,18);
-      const tc=open?'#fff':'#5a5080';txt(g,String(r.name).slice(0,16),30,y+6,8,tc);txt(g,{['1v1']:'VERSUS',tag:'TAG',brawl:'BRAWL',tbrawl:'TEAM BRAWL'}[r.game]||'?',166,y+6,8,open?c:'#5a5080');
-      txt(g,r.n+'/'+r.max,282,y+6,8,tc,'center');txt(g,live?'IN MATCH':open?(r.where==='near'?'NEAR':'FAR'):'FULL',318,y+6,8,live?'#7fd8ff':open?(r.where==='near'?'#5aff8a':'#ffd23f'):'#5a5080');
-      if(open)BTN.push({x:22,y,w:340,h:19,cb:()=>{SFX.ok();NU.view='main';joinOnline(r.code)}})});
+      g.fillStyle='#120a20';g.fillRect(8,y,368,19);g.fillStyle=open?'#1c1234':'#150e26';g.fillRect(9,y+1,366,17);g.strokeStyle=open?'#5a4a8a':'#2a2040';g.strokeRect(8.5,y+0.5,367,18);
+      const tc=open?'#fff':'#5a5080';txt(g,String(r.name).slice(0,16),14,y+6,8,tc);txt(g,{['1v1']:'VERSUS',tag:'TAG',brawl:'BRAWL',tbrawl:'TEAM BRAWL'}[r.game]||'?',150,y+6,8,open?c:'#5a5080');
+      txt(g,r.n+'/'+r.max,252,y+6,8,tc,'center');txt(g,live?'IN MATCH':open?(r.where==='near'?'NEAR':'FAR'):'FULL',370,y+6,8,live?'#7fd8ff':open?(r.where==='near'?'#5aff8a':'#ffd23f'):'#5a5080','right');
+      if(open)BTN.push({x:8,y,w:368,h:19,cb:()=>{SFX.ok();NU.view='main';joinOnline(r.code)}})});
     if(FR.rooms.length>5)txt(g,'+'+(FR.rooms.length-5)+' MORE - REFRESH TO SHUFFLE',W/2,174,8,'#5a5080','center')}
   button(g,22,182,110,20,'REFRESH',()=>{FR.rooms=null;frFetch(true);SFX.sel()},{col:'#7fd8ff'});button(g,W-148,182,126,20,'CREATE ROOM',()=>{NU.view='create';SFX.sel()},{col:'#9dffcf',def:true});
   txt(g,'TAP A ROOM TO JOIN - IN MATCH = WATCH, THEN PLAY',W/2,208,8,'#5a5080','center')}
