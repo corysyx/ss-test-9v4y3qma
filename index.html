@@ -5598,7 +5598,7 @@ function renderNet(g){
     b('JOIN ONLINE',()=>{NU.err='';panelJoin()},{col:'#7fd8ff'},'ENTER A FRIEND\'S CODE');
     if(brawlOn())b('HOST BRAWL ROOM',()=>b4HostStart(),{col:'#ff8a3a'},'3-4 PLAYERS, CPUS FILL EMPTY SEATS');
     txt(g,EMBED?'TIP: ONLINE NEEDS THE DOWNLOADED FILE':NU.tip?NU.tip:'ROLLBACK NETCODE  -  AUTO DELAY  -  '+MAXRB+'F ROLLBACK',W/2,H-24,8,EMBED||NU.tip?'#ffd23f':'#5a5080','center')}
-  if(NU.err)txt(g,NU.err,W/2,H-12,8,'#ff6a6a','center');
+  if(NU.err)txt(g,NU.err,W/2,(NU.view==='main'||!NU.view)&&!NU.status&&!G.net?H-26:H-12,8,'#ff6a6a','center');/* main menu: above the players-online line */
   updButton(g,W-96,2,92,13);/* online needs both phones on the same version */
 }
 /* select-screen heartbeat: re-send my pick + READY state every second so a message that arrived while the other
