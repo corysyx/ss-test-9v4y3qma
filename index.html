@@ -4037,7 +4037,7 @@ function renderRules(g){
 }
 /* ---------- BRAWL screens: fighter select (you + 3 CPUs), rules, VS card, HUD, markers ---------- */
 /* Brawl is still being built: shown in the web version for testing, hidden in the Android app until it's ready */
-function brawlOn(){return !NATIVE||LS.get('brawlOn',false)}
+function brawlOn(){return true}/* on everywhere from 1.4.3 */
 function brSelReset(keep){const o=G.sel||{};G.sel={b:[keep&&o.b?o.b[0]:(o.p1||null),null,null,null],bc:[keep&&o.bc?o.bc[0]:(o.c1||0),0,0,0],bh:[false,false,false,false],info:o.info||0}}
 function brawlModeSel(){LS.set('vsMode','brawl');LS.set('vsTag',false);G.selMode='brawl';G.stageSel=-1;brSelReset(false);SFX.sel()}
 function renderBrawlSelect(g){
