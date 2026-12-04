@@ -388,7 +388,7 @@ const SFX={
   zap:x=>play('zap',0.65,{pan:sfxPan(x),verb:0.1}),
   jump:()=>{if(!play('jump',0.5,{vary:0.1}))osc('square',260,520,0.07,0.06)},
   sel:()=>{if(UI_SW)return;if(!play('sel',0.8,{vary:0.02}))osc('square',660,990,0.06,0.12)},
-  swi:()=>{if(!play('swi',0.8,{vary:0.02}))SFX.sel()},/* switching an option (the < > arrows, room rules) */
+  swi:()=>{play('swi',0.8,{vary:0})},/* the menu transition whoosh */
   ok:()=>{if(!play('ok',0.8,{vary:0})){osc('square',523,523,0.08,0.13);osc('square',784,784,0.14,0.13,0.08)}},
   bell:()=>{if(!play('rsGong',0.22,{verb:0.3,vary:0})){osc('triangle',880,880,0.6,0.25);osc('triangle',1320,1320,0.5,0.12,0.02)}},
   /* announcer voice (ann_*.ogg): music dips under it unless something else already ducked it (KO) */
@@ -4008,7 +4008,7 @@ function arrowSel(g,x,y,w,h,label,c,prev,next,glow){button(g,x,y,w,h,label,()=>{
   g.beginPath();g.moveTo(x+6,y+9);g.lineTo(x+15,y+4);g.lineTo(x+15,y+14);g.fill();g.beginPath();g.moveTo(x+w-6,y+9);g.lineTo(x+w-15,y+4);g.lineTo(x+w-15,y+14);g.fill();
   g.fillStyle='#4a3a6a';g.fillRect(x+21,y+3,1,h-6);g.fillRect(x+w-22,y+3,1,h-6);
   if(glow){const k=0.3+0.5*(0.5+0.5*Math.sin(G.tick*0.15));g.strokeStyle='rgba(255,255,255,'+k+')';g.lineWidth=2;g.strokeRect(x-1,y-1,w+2,h+2)}
-  BTN.push({x,y,w:w/2,h,cb:()=>{UI_SW=1;try{prev()}finally{UI_SW=0}SFX.swi()}});BTN.push({x:x+w/2,y,w:w/2,h,cb:()=>{UI_SW=1;try{next()}finally{UI_SW=0}SFX.swi()}})}
+  BTN.push({x,y,w:w/2,h,cb:()=>{UI_SW=1;try{prev()}finally{UI_SW=0}SFX.sel()}});BTN.push({x:x+w/2,y,w:w/2,h,cb:()=>{UI_SW=1;try{next()}finally{UI_SW=0}SFX.sel()}})}
 function modeCtl(g){const L=vsModeList(),cur=Math.max(0,L.indexOf(G.selMode)),m=L[cur];
   modeLabel(g,6,198,120,20,'VS CPU','#ff8a3a');
   arrowSel(g,130,198,124,20,{vs:'VS',tag:'TAG',brawl:'BRAWL'}[m],m==='brawl'?'#ff8aa8':'#7fd8ff',()=>setVsMode(L[(cur+L.length-1)%L.length]),()=>setVsMode(L[(cur+1)%L.length]),!LS.get('modeSeen',false))}
@@ -4381,7 +4381,7 @@ function trShutters(g,u,v){const h=u*H/2,SH='18,10,34',sp=Math.abs(v)*H;
     const gl=Math.round(2+Math.min(8,sp*0.12));for(let j=1;j<gl;j++){g.fillStyle=`rgba(255,210,63,${0.55*Math.pow(1-j/gl,2)})`;g.fillRect(0,h+j-1,W,1);g.fillRect(0,H-h-j,W,1)}}
   if(u>0.94)bigTxt(g,'SWIPE STRIKE',W/2,H/2,16,'#ffd23f','#a04a00')}
 function trCheck(){if(G.mode===TR.last)return;
-  if(TR_MENU.has(TR.last)&&TR_MENU.has(G.mode)&&!TR.on){if(!TR.old)TR.old=trCan(W,H);const o=TR.old.getContext('2d');o.clearRect(0,0,W,H);o.drawImage(cx.canvas,0,0,cx.canvas.width,cx.canvas.height,0,0,W,H);TR.on=true;TR.t0=performance.now();TR.pu=0}
+  if(TR_MENU.has(TR.last)&&TR_MENU.has(G.mode)&&!TR.on){if(!TR.old)TR.old=trCan(W,H);const o=TR.old.getContext('2d');o.clearRect(0,0,W,H);o.drawImage(cx.canvas,0,0,cx.canvas.width,cx.canvas.height,0,0,W,H);TR.on=true;TR.t0=performance.now();SFX.swi();/* the switch whoosh with the transition */TR.pu=0}
   TR.last=G.mode}
 function render(){
   trCheck();
@@ -5411,7 +5411,7 @@ function renderB4Lobby(g){const B=G.b4;if(!B)return;menuBg(g);const L=B.L;
   if(L.kind==='brawl'&&L.teams)R.push(['F.FIRE',L.ff?'ON':'OFF',()=>{L.ff=!L.ff}]);
   R.push(['ROOM',L.pub?'PUBLIC':'PRIVATE',()=>{L.pub=!L.pub;if(!L.pub)roomUnlist()}]);
   const rh=R.length>8?13:14;R.forEach(([lab,val,cb],j)=>{const x=j%2?W/2+3:6,y=126+Math.floor(j/2)*rh,bx=x+68,bw=W/2-77,v=String(val).slice(0,13);txt(g,lab,x,y+3,8,'#9a8fc8');
-    if(B.host)button(g,bx,y,bw,rh-1,v,()=>{UI_SW=1;try{cb()}finally{UI_SW=0}SFX.swi();b4Push()},{col:'#ff8a3a'});else txt(g,v,bx+bw/2,y+3,8,'#fff','center')});
+    if(B.host)button(g,bx,y,bw,rh-1,v,()=>{cb();SFX.sel();b4Push()},{col:'#ff8a3a'});else txt(g,v,bx+bw/2,y+3,8,'#fff','center')});
   const why=rmWhy(L),me=rmMem(L,B.id)||{};
   /* bottom: status line, then SHARE (host) on the left and START / READY on the right */
   const msg=B.host?(why||(L.teams&&L.kind==='brawl'?'TAP R/B TO SWAP TEAMS':'EVERYONE READY - START!')):me.ready?'WAITING FOR THE HOST TO START':(rmDuo(L.kind)?'WINNER STAYS ON - TAP READY':'TAP READY WHEN YOU ARE SET');
