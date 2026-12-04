@@ -5377,7 +5377,6 @@ function renderB4Lobby(g){const B=G.b4;if(!B)return;menuBg(g);const L=B.L;
   bigTxt(g,(L?RM_NAME[L.kind]:'')+' ROOM',W/2,14,14,'#ffffff',L&&L.kind==='brawl'?'#ff8a3a':L&&L.kind==='tag'?'#c08aff':'#ffd23f');button(g,4,2,24,13,'<',()=>b4Lost(''));
   txt(g,B.code||'-----',W-6,4,8,'#fff6a0','right');txt(g,'CODE',W-54,4,8,'#9a8fc8','right');
   if(L)txt(g,L.pub?'PUBLIC':'PRIVATE',W-6,15,8,L.pub?'#9dffcf':'#c08aff','right');
-  if(B.host)button(g,W-150,13,84,12,NATIVE||navigator.share?'SHARE':'COPY CODE',()=>{NU.code=B.code;shareCode()},{col:'#9dffcf'});
   if(!L){txt(g,'JOINING ROOM'+'.'.repeat((G.tick>>4)%4),W/2,100,8,'#7fd8ff','center');return}
   if(L.phase==='match'&&!B.host){g.fillStyle='rgba(10,6,24,0.85)';g.fillRect(40,H-44,W-80,20);txt(g,'MATCH IN PROGRESS - JOINING AS A SPECTATOR'+'.'.repeat((G.tick>>4)%4),W/2,H-38,8,'#7fd8ff','center')}
   const who=rmWho(L),late=[];
@@ -5394,19 +5393,21 @@ function renderB4Lobby(g){const B=G.b4;if(!B)return;menuBg(g);const L=B.L;
     txt(g,m.id==='H'?'HOST':m.ready?'READY':'...',W-78,y+3,8,m.id==='H'?'#9dffcf':m.ready?'#5aff8a':'#ffd23f');
     if(m.id!=='H'&&m.ping)txt(g,Math.min(999,m.ping)+'MS',W-13,y+3,8,m.ping<60?'#5aff8a':m.ping<120?'#ffd23f':'#ff5a4a','right')}
   const R=rmDuo(L.kind)?[['ROUNDS',L.rounds,()=>{L.rounds={1:3,3:5,5:1}[L.rounds]}],['STAGE',L.stage<0?'RANDOM':(STAGES[L.stage]||{name:'?'}).name,()=>{L.stage=L.stage+1>=STAGES.length?-1:L.stage+1}],
-      ['ROTATION',L.rot==='all'?'EVERYONE ROTATES':'WINNER STAYS',()=>{L.rot=L.rot==='all'?'stay':'all'}],['CPU FILL',L.cpuFill?'ON':'OFF',()=>{L.cpuFill=!L.cpuFill}],['CPU',['EASY','NORMAL','HARD'][L.diff],()=>{L.diff=(L.diff+1)%3}]]
+      ['ROTATION',L.rot==='all'?'ALL ROTATE':'WINNER STAYS',()=>{L.rot=L.rot==='all'?'stay':'all'}],['CPU FILL',L.cpuFill?'ON':'OFF',()=>{L.cpuFill=!L.cpuFill}],['CPU',['EASY','NORMAL','HARD'][L.diff],()=>{L.diff=(L.diff+1)%3}]]
     :[['MODE',L.teams?'TEAMS':'FREE FOR ALL',()=>{L.teams=!L.teams}],['WIN BY',{lms:'LAST STANDING',stock:'STOCKS',time:'TIMED KOS'}[L.rule],()=>{L.rule={lms:'stock',stock:'time',time:'lms'}[L.rule]}],
       [L.rule==='lms'?'ROUNDS':L.rule==='stock'?'STOCKS':'MINUTES',L.rule==='lms'?L.rounds:L.rule==='stock'?L.stocks:L.mins,()=>{if(L.rule==='lms')L.rounds={1:3,3:5,5:1}[L.rounds];else if(L.rule==='stock')L.stocks={2:3,3:5,5:2}[L.stocks];else L.mins={1:2,2:3,3:1}[L.mins]}],
-      ['FIGHTERS',L.size,()=>{L.size=L.size===4?3:4}],['ROTATION',L.rot==='all'?'EVERYONE ROTATES':'WINNER STAYS',()=>{L.rot=L.rot==='all'?'stay':'all'}],['CPU FILL',L.cpuFill?'ON':'OFF',()=>{L.cpuFill=!L.cpuFill}],
+      ['FIGHTERS',L.size,()=>{L.size=L.size===4?3:4}],['ROTATION',L.rot==='all'?'ALL ROTATE':'WINNER STAYS',()=>{L.rot=L.rot==='all'?'stay':'all'}],['CPU FILL',L.cpuFill?'ON':'OFF',()=>{L.cpuFill=!L.cpuFill}],
       ['CPU',['EASY','NORMAL','HARD'][L.diff],()=>{L.diff=(L.diff+1)%3}],['STAGE',L.stage<0?'RANDOM':(STAGES[L.stage]||{name:'?'}).name,()=>{L.stage=L.stage+1>=STAGES.length?-1:L.stage+1}]];
   if(L.kind==='brawl'&&L.teams)R.push(['F.FIRE',L.ff?'ON':'OFF',()=>{L.ff=!L.ff}]);
   R.push(['ROOM',L.pub?'PUBLIC':'PRIVATE',()=>{L.pub=!L.pub;if(!L.pub)roomUnlist()}]);
-  R.forEach(([lab,val,cb],j)=>{const x=j%2?W/2+2:8,y=126+Math.floor(j/2)*14,bx=x+58,bw=W/2-70,v=String(val).slice(0,16);txt(g,lab,x+2,y+3,8,'#9a8fc8');
-    if(B.host)button(g,bx,y,bw,13,v,()=>{cb();SFX.sel();b4Push()},{col:'#ff8a3a'});else txt(g,v,bx+bw/2,y+3,8,'#fff','center')});
+  const rh=R.length>8?13:14;R.forEach(([lab,val,cb],j)=>{const x=j%2?W/2+3:6,y=126+Math.floor(j/2)*rh,bx=x+68,bw=W/2-77,v=String(val).slice(0,13);txt(g,lab,x,y+3,8,'#9a8fc8');
+    if(B.host)button(g,bx,y,bw,rh-1,v,()=>{cb();SFX.sel();b4Push()},{col:'#ff8a3a'});else txt(g,v,bx+bw/2,y+3,8,'#fff','center')});
   const why=rmWhy(L),me=rmMem(L,B.id)||{};
-  if(B.host){button(g,W-92,H-19,84,17,'START',()=>{if(!rmWhy(L))rmToSelect()},{col:why?'#5a5080':'#5aff8a',def:!why});txt(g,why||(L.teams&&L.kind==='brawl'?'TAP R/B TO SWAP TEAMS':'EVERYONE READY - START!'),W-100,H-14,8,why?'#ff8a3a':'#9a8fc8','right')}
-  else{button(g,W-92,H-19,84,17,me.ready?'NOT READY':'READY',()=>{me.ready=!me.ready;NX.ctrlSend({t:'lready',v:me.ready});SFX.sel()},{col:me.ready?'#ff8a3a':'#5aff8a',def:!me.ready});
-    txt(g,me.ready?'WAITING FOR THE HOST TO START':(rmDuo(L.kind)?'WINNER STAYS ON - TAP READY':'TAP READY WHEN YOU ARE SET'),W-100,H-14,8,'#9a8fc8','right')}
+  /* bottom: status line, then SHARE (host) on the left and START / READY on the right */
+  const msg=B.host?(why||(L.teams&&L.kind==='brawl'?'TAP R/B TO SWAP TEAMS':'EVERYONE READY - START!')):me.ready?'WAITING FOR THE HOST TO START':(rmDuo(L.kind)?'WINNER STAYS ON - TAP READY':'TAP READY WHEN YOU ARE SET');
+  txt(g,msg,W/2,H-31,8,B.host&&why?'#ff8a3a':'#9a8fc8','center');
+  if(B.host){button(g,8,H-20,100,18,NATIVE||navigator.share?'SHARE CODE':'COPY CODE',()=>{NU.code=B.code;shareCode()},{col:'#9dffcf'});button(g,W-108,H-20,100,18,'START',()=>{if(!rmWhy(L))rmToSelect()},{col:why?'#5a5080':'#5aff8a',def:!why})}
+  else button(g,W-108,H-20,100,18,me.ready?'NOT READY':'READY',()=>{me.ready=!me.ready;NX.ctrlSend({t:'lready',v:me.ready});SFX.sel()},{col:me.ready?'#ff8a3a':'#5aff8a',def:!me.ready});
   if(NU.err)txt(g,NU.err,W/2,H-30,8,'#ff6a6a','center')}
 /* ---------- CHARACTER SELECT (everyone together; only your own pick is yours) ---------- */
 const RM_COL=['#4aa0ff','#ff4a4a','#5aff8a','#ffd23f','#c08aff','#ff8a3a'];
