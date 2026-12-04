@@ -3597,9 +3597,9 @@ const HEAD_ARC=new WeakMap(),BODY_ARC=new WeakMap();
 /* afterimages (dash trails, super trails, super glow): drawn solid onto a spare layer first, then laid on top see-through.
    Drawing them straight onto the screen at low opacity made every overlapping limb add up into a near-solid shape. */
 const GL={c:null,g:null};
-function ghostLayer(g,alpha,draw){if(alpha<=0.01)return;const w=g.canvas.width,h=g.canvas.height;if(!GL.c||GL.c.width!==w||GL.c.height!==h){GL.c=mkCanvas(w,h);GL.g=GL.c.getContext('2d')}
+function ghostLayer(g,alpha,draw,glow){if(alpha<=0.01)return;const w=g.canvas.width,h=g.canvas.height;if(!GL.c||GL.c.width!==w||GL.c.height!==h){GL.c=mkCanvas(w,h);GL.g=GL.c.getContext('2d')}
   const lg=GL.g;lg.setTransform(1,0,0,1,0,0);lg.clearRect(0,0,w,h);lg.setTransform(g.getTransform());draw(lg);
-  g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=alpha;g.drawImage(GL.c,0,0);g.restore()}
+  g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=alpha;if(glow){g.shadowColor=glow;g.shadowBlur=5;g.drawImage(GL.c,0,0);g.shadowBlur=2}/* soft glow round the edge */g.drawImage(GL.c,0,0);g.restore()}
 function drawFighterWorld(g,f,camX,opt={}){
   if(f.state==='attack'&&f.move&&f.move.vanish&&f.t>=f.move.vanish[0]&&f.t<f.move.vanish[1])return;
   /* stance aura (Shenwu): a breathing glow around his head, green for Mantis, ice blue for Crane, flaring briefly on a swap */
@@ -3629,7 +3629,7 @@ function drawFighterWorld(g,f,camX,opt={}){
   let sx=f.x-camX,sy=f.y;if(G.net){const o=visOff(f);if(o){sx+=o.x;sy+=o.y}}if(G.hitstop>0&&f.state==='hit')sx+=(G.tick%2?1.5:-1.5);
   let fc=f.facing;if(f.state==='taunt')fc=-fc;if(f.state==='attack'&&f.move.spin&&f.t>f.move.s&&f.t<=f.move.s+f.move.a)fc=(Math.floor(f.t/5)%2?-1:1)*f.facing;
   const pose=f.dpose||f.pose,air=f.air||(f.state==='attack'&&f.move&&f.move.air);
-  for(const gh of f.ghosts)ghostLayer(g,(gh.col?gh.t/16:gh.t/18)*0.55,lg=>drawChar(lg,f.ch,gh.pose,gh.x-camX,gh.y,gh.f,f,{pal:flatPal(gh.col||f.col.accent),air:gh.y<FLOOR-0.1,ghost:true,noTail:true,flat:true}));
+  for(const gh of f.ghosts)ghostLayer(g,Math.min(0.85,(gh.col?gh.t/16:gh.t/18)*0.85),lg=>drawChar(lg,f.ch,gh.pose,gh.x-camX,gh.y,gh.f,f,{pal:flatPal(gh.col||f.col.accent),air:gh.y<FLOOR-0.1,ghost:true,noTail:true,flat:true}),shade(gh.col||f.col.accent,0.45));
   const Q=rigPts(f.ch,pose,air);
   // smear frames: streak behind the striking limb
   const m=f.state==='attack'?f.move:null,limb=m&&!m.drill&&(m.hb||m.grab)?(SMEAR_LIMB[f.pn]!==undefined?SMEAR_LIMB[f.pn]:'haF'):null;
@@ -3641,7 +3641,7 @@ function drawFighterWorld(g,f,camX,opt={}){
       for(let i=1;i<pts.length;i++){g.lineWidth=wd*(i/pts.length);g.beginPath();g.moveTo(pts[i-1].x-camX,pts[i-1].y);g.lineTo(pts[i].x-camX,pts[i].y);g.stroke()}}g.globalAlpha=1}
   // super aura
   const aura=(f.state==='attack'&&f.move.super)||(G.superFlash&&G.superFlash.f===f);
-  if(aura){const ap=flatPal(f.col.accent);ghostLayer(g,0.5,lg=>{for(const [ax,ay] of [[-2,0],[2,0],[0,-2],[0,1.5]])drawChar(lg,f.ch,pose,sx+ax,sy+ay,fc,f,{pal:ap,air,noTail:true,flat:true,ghost:true,Q,sq:f.sq})})}
+  if(aura){const ap=flatPal(f.col.accent);ghostLayer(g,0.7,lg=>{for(const [ax,ay] of [[-2,0],[2,0],[0,-2],[0,1.5]])drawChar(lg,f.ch,pose,sx+ax,sy+ay,fc,f,{pal:ap,air,noTail:true,flat:true,ghost:true,Q,sq:f.sq})},shade(f.col.accent,0.45))}
   if(m&&m.wings&&f.state==='attack')drawWings(g,f,sx,sy,Math.min(1,f.t/12)*(f.t>m.s+m.a?Math.max(0,1-(f.t-m.s-m.a)/12):1),Q,fc);
   const dr=m&&m.drill&&f.t>m.s&&f.t<=m.s+m.a?drillAxisQ(Q):null;if(dr)drawDrillHelix(g,f,dr,sx,sy,fc,-1);
   let pal=null;if(f.flash>0){pal=flatPal(f.flashCol||'#fff');f.flash--}
