@@ -744,10 +744,13 @@ function fileMusic(){const buf=MBUF[curTrack];if(!buf){if(mSrc)stopFileMusic(AC.
   if(mSrcTrack===curTrack&&mSrc)return true;
   const now=AC.currentTime;stopFileMusic(now+0.35);
   if(!mFileGain||mFileGain.context!==AC){mFileGain=AC.createGain();mFileGain.connect(musicGain)}
-  const MC=MUSIC_FILES[curTrack]||{};mFileGain.gain.setValueAtTime(MC.gain||1.8,now);const [ls,le]=fileLoopPts(curTrack,buf);const src=AC.createBufferSource();src.buffer=buf;src.loop=true;
+  const MC=MUSIC_FILES[curTrack]||{};mFileGain.gain.cancelScheduledValues(now);mFileGain.gain.setValueAtTime(MC.gain||1.8,now);const [ls,le]=fileLoopPts(curTrack,buf);const src=AC.createBufferSource();src.buffer=buf;src.loop=true;
   src.loopStart=ls;src.loopEnd=le;src.connect(mFileGain);src.start(Math.max(now+0.02,mNext-0.1));
   mSrc=src;mSrcTrack=curTrack;return true}
-function musicTick(){if(!AC||!musicOn||SET.music<=0)return;musicFx();loadMusicFiles();if(fileMusic())return;
+function musicTick(){if(!AC||!musicOn||SET.music<=0)return;musicFx();loadMusicFiles();
+  /* VS splash: music fades out so the stinger plays alone; the fight's track starts fresh after it */
+  if(G.mode==='vs'){if(mSrc&&mFileGain){const now=AC.currentTime;mFileGain.gain.cancelScheduledValues(now);mFileGain.gain.setValueAtTime(mFileGain.gain.value,now);mFileGain.gain.linearRampToValueAtTime(0.0001,now+0.3);stopFileMusic(now+0.32)}return}
+  if(fileMusic())return;
   /* recorded track still downloading: stay quiet rather than play the old synth version (synth only if the file failed or takes 8s+) */
   {const mb=MBUF[curTrack];if(curTrack in MUSIC_FILES&&(mb===undefined||(mb===null&&performance.now()-(MLOAD[curTrack]||0)<8000)))return}const T=trk,spb=60/T.bpm/4;if(mNext<AC.currentTime)mNext=AC.currentTime+0.05;
   while(mNext<AC.currentTime+0.15){scheduleStep(T,mNext,spb);mNext+=spb}}
