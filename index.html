@@ -4105,17 +4105,18 @@ function brMarkers(g,camX,front){for(const f of G.brawl.F){if(f.hidden||f.ko)con
 function brawlHUD(g){const R=G.brawl,F=R.F,bw=81,L=[2,85],Rt=[W-2-bw,W-2-bw-83],np=R.rule==='stock'?R.stocks:R.rule==='time'?3:matchRules().need;
   const pos=new Map();if(R.teams){/* red takes the left boxes, blue the right ones; a team of 3 borrows the spare box */const pool=[...L,...Rt],take=x=>{pool.splice(pool.indexOf(x),1);return x};const red=F.filter(f=>f.team===0),blue=F.filter(f=>f.team===1),ov=[];red.forEach((f,i)=>i<2?pos.set(f,take(L[i])):ov.push(f));blue.forEach((f,i)=>i<2?pos.set(f,take(Rt[i])):ov.push(f));ov.forEach(f=>pos.set(f,pool.shift()))}
   else F.forEach((f,i)=>pos.set(f,F.length===3?[2,85,W-2-bw][i]:[2,85,W-2-bw-83,W-2-bw][i]));
+  const bh=R.rule==='time'?37:27;/* timed: a taller box, the KO count gets its own row under the meter */
   F.forEach((f,i)=>{const x=pos.get(f),c=brCol(f),dead=f.ko;
-    g.fillStyle='rgba(8,4,20,0.72)';g.fillRect(x,2,bw,27);g.fillStyle=c;g.fillRect(x,2,bw,2);
+    g.fillStyle='rgba(8,4,20,0.72)';g.fillRect(x,2,bw,bh);g.fillStyle=c;g.fillRect(x,2,bw,2);
     /* tags are 2 letters so a 7-letter name still fits beside them; yours is green and the YOU marker floats over your fighter */
     txt(g,f.ch.name,x+3,6,8,dead?'#6a5a8a':'#ffffff','left');txt(g,G.b4?(f.cpu||f.dropped?'C'+(f.slot+1):'P'+(f.slot+1)):f===G.me?'1P':'C'+f.slot,x+bw-2,6,8,dead?'#6a5a8a':(f===G.me?'#9dffcf':c),'right');
     const by=16,w2=bw-8,k=clamp(f.hp/f.ch.hp,0,1),rk=clamp(f.redHp/f.ch.hp,0,1);
     g.fillStyle='#2a0a14';g.fillRect(x+4,by,w2,5);g.fillStyle='#c02a3a';g.fillRect(x+4,by,Math.round(w2*rk),5);g.fillStyle=k>0.3?'#ffd23f':'#ff8a3a';g.fillRect(x+4,by,Math.round(w2*k),5);
-    const m=clamp(f.meter/100,0,1),kos=R.rule==='time'&&(!R.teams||F.filter(q=>q.team===f.team)[0]===f)?'KO '+R.score[f.team]:'',mw=kos?w2-kos.length*8-4:w2-np*7-2;g.fillStyle='#14143a';g.fillRect(x+4,by+8,mw,3);g.fillStyle=m>=1?(G.tick%10<5?'#ffffff':'#7fd8ff'):'#3a7aff';g.fillRect(x+4,by+8,Math.round(mw*m),3);
+    const m=clamp(f.meter/100,0,1),kos=R.rule==='time'&&(!R.teams||F.filter(q=>q.team===f.team)[0]===f)?'KO '+R.score[f.team]:'',mw=R.rule==='time'?w2:w2-np*7-2;g.fillStyle='#14143a';g.fillRect(x+4,by+8,mw,3);g.fillStyle=m>=1?(G.tick%10<5?'#ffffff':'#7fd8ff'):'#3a7aff';g.fillRect(x+4,by+8,Math.round(mw*m),3);
     if(R.rule==='stock'){const lv=f.lives;for(let j=0;j<np;j++){g.fillStyle=j<lv?'#ff5a8a':'#3a2a40';g.fillRect(x+bw-8-j*7,by+7,5,5)}}
-    else if(R.rule==='time'){if(kos)txt(g,kos,x+bw-3,by+4,8,'#ffd23f','right')}
+    else if(R.rule==='time'){if(kos)txt(g,kos,x+bw-3,by+13,8,'#ffd23f','right')}
     else{const wn=R.wins[f.team]||0;for(let j=0;j<np;j++){g.fillStyle=j<wn?'#ffd23f':'#3a2a40';g.fillRect(x+bw-8-j*7,by+7,5,5)}}
-    if(dead){g.fillStyle='rgba(0,0,0,0.5)';g.fillRect(x,2,bw,27);txt(g,f.respT>0?'BACK IN '+Math.ceil(f.respT/60):R.rule==='stock'?'OUT':'K.O.',x+bw/2,14,8,'#ff5a6a','center')}});
+    if(dead){g.fillStyle='rgba(0,0,0,0.5)';g.fillRect(x,2,bw,bh);txt(g,f.respT>0?'BACK IN '+Math.ceil(f.respT/60):R.rule==='stock'?'OUT':'K.O.',x+bw/2,bh/2-1,8,'#ff5a6a','center')}});
   if(R.rule!=='lms'){const off=dbgLive()&&DBG.timer==='off';txt(g,off?'--':Math.floor(G.timer/60)+':'+String(G.timer%60).padStart(2,'0'),W/2,10,8,G.timer<=10&&G.tick%30<15?'#ff4040':'#ffd23f','center');txt(g,R.rule==='stock'?'STOCKS':'TIMED',W/2,20,8,'#8a7ab8','center')}
   else if(matchRules().time===0&&!(dbgLive()&&DBG.timer==='off'))drawInf(g,W/2,16,'#ffd23f');else txt(g,(dbgLive()&&DBG.timer==='off')?'--':String(G.timer).padStart(2,'0'),W/2,8,16,G.timer<=10&&G.tick%30<15?'#ff4040':'#ffd23f','center');
   if(R.popT>0){R.popT--;g.globalAlpha=Math.min(1,R.popT/15);bigTxt(g,R.pop,W/2,46,8,'#fff6a0','#ff7a1a');g.globalAlpha=1}
