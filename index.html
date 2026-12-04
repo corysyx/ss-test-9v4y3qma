@@ -4117,7 +4117,9 @@ function brawlHUD(g){const R=G.brawl,F=R.F,bw=81,L=[2,85],Rt=[W-2-bw,W-2-bw-83],
     else if(R.rule==='time'){if(kos)txt(g,kos,x+bw-3,by+13,8,'#ffd23f','right')}
     else{const wn=R.wins[f.team]||0;for(let j=0;j<np;j++){g.fillStyle=j<wn?'#ffd23f':'#3a2a40';g.fillRect(x+bw-8-j*7,by+7,5,5)}}
     if(dead){g.fillStyle='rgba(0,0,0,0.5)';g.fillRect(x,2,bw,bh);txt(g,f.respT>0?'BACK IN '+Math.ceil(f.respT/60):R.rule==='stock'?'OUT':'K.O.',x+bw/2,bh/2-1,8,'#ff5a6a','center')}});
-  if(R.rule!=='lms'){const off=dbgLive()&&DBG.timer==='off';txt(g,off?'--':Math.floor(G.timer/60)+':'+String(G.timer%60).padStart(2,'0'),W/2,10,8,G.timer<=10&&G.tick%30<15?'#ff4040':'#ffd23f','center');txt(g,R.rule==='stock'?'STOCKS':'TIMED',W/2,20,8,'#8a7ab8','center')}
+  /* the same framed timer box as the other modes; stock/timed matches show minutes, so their box is a little wider */
+  const tw=R.rule!=='lms'?24:16;g.fillStyle='#120a16';g.fillRect(W/2-tw,3,tw*2,24);g.fillStyle='#2a1440';g.fillRect(W/2-tw+2,5,tw*2-4,20);
+  if(R.rule!=='lms'){const off=dbgLive()&&DBG.timer==='off';txt(g,off?'--':Math.floor(G.timer/60)+':'+String(G.timer%60).padStart(2,'0'),W/2,11,8,G.timer<=10&&G.tick%30<15?'#ff4040':'#ffd23f','center')}
   else if(matchRules().time===0&&!(dbgLive()&&DBG.timer==='off'))drawInf(g,W/2,16,'#ffd23f');else txt(g,(dbgLive()&&DBG.timer==='off')?'--':String(G.timer).padStart(2,'0'),W/2,8,16,G.timer<=10&&G.tick%30<15?'#ff4040':'#ffd23f','center');
   if(R.popT>0){R.popT--;g.globalAlpha=Math.min(1,R.popT/15);bigTxt(g,R.pop,W/2,46,8,'#fff6a0','#ff7a1a');g.globalAlpha=1}
   BTN.push({x:W/2-20,y:0,w:40,h:34,cb:()=>{G.paused=true;SFX.sel()}});
