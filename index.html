@@ -5898,7 +5898,7 @@ function renderBonusHUD(g){const B=G.bonus;if(!B)return;drawBanner(g);
     button(g,W/2-70,104,140,18,'MOVE LIST',()=>{G.ml={tag:0,stance:null};SFX.sel()},{col:'#ffd23f'});
     button(g,W/2-70,128,140,18,'SETTINGS',()=>{G.setFrom='bonus';G.setWarn=null;G.setRestart=false;go('settings')},{col:'#b48cff'});
     if(B.free)button(g,W/2-70,152,140,18,'CHARACTER SELECT',()=>{G.paused=false;G.bonus=null;G.selMode='bonus';G.training=false;G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')},{col:'#ff8a3a'});
-    button(g,W/2-70,B.free?176:152,140,18,B.free?'QUIT TO MENU':'SKIP (NO REWARD)',()=>{G.paused=false;if(B.free){G.bonus=null;newDemo();go('title')}else{const a=B.after;G.bonus=null;a&&a()}},{col:'#ff4a4a'});return}
+    button(g,W/2-70,B.free?176:152,140,18,B.free?'QUIT TO MENU':'SKIP (NO REWARD)',()=>{if(B.free)askMenu(()=>{G.paused=false;G.bonus=null;newDemo();go('title')});else{G.paused=false;const a=B.after;G.bonus=null;a&&a()}},{col:'#ff4a4a'});return}
 }
 function startFreeBonus(){G.selMode='bonus';startBonus(G.bonusType||'car',null)}
 /* ============================ NETPLAY (rollback) ============================
