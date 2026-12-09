@@ -3389,7 +3389,11 @@ function tagTick(){const T=G.tag;T.k++;for(let s=0;s<2;s++){if(T.cd[s]>0)T.cd[s]
 function tagRatio(s){const t=G.tag.teams[s];return(Math.max(0,t[0].hp)+Math.max(0,t[1].hp))/(t[0].ch.hp+t[1].ch.hp)}
 function aiTag(s){const T=G.tag,A=T.teams[s][T.act[s]],B=tagPartner(s);if(!tagCanSwap(s,A))return false;
   const ra=A.hp/A.ch.hp,rb=B.hp/B.ch.hp;return ra<0.4&&rb>ra+0.25&&Math.random()<0.03}
-function startTagMatch(keep){const s=G.sel;if(!keep||!s.p2||!s.p2b){const pool=CHARS.filter(q=>q.id!==s.p1&&q.id!==s.p1b).map(q=>q.id).sort(()=>Math.random()-.5);s.p2=pool[0];s.p2b=pool[1];s.c2=0;s.c2b=0}
+function startTagMatch(keep){const s=G.sel;/* CPU fighters you picked are kept; the rest are rolled (r2 / r2b mark a rolled one, so a new match from the select screen rolls it again) */
+  if(!keep){if(s.r2)s.p2=null;if(s.r2b)s.p2b=null}
+  if(!s.p2||!s.p2b){const pool=CHARS.filter(q=>![s.p1,s.p1b,s.p2,s.p2b].includes(q.id)).map(q=>q.id).sort(()=>Math.random()-.5);if(!s.p2){s.p2=pool.shift();s.c2=0;s.r2=true}if(!s.p2b){s.p2b=pool.shift();s.c2b=0;s.r2b=true}}
+  /* a CPU fighter matching one of yours (your hidden RANDOM can land on it) wears another colour */
+  for(const[k,ck]of[['p2','c2'],['p2b','c2b']])for(const[m,cm]of[['p1','c1'],['p1b','c1b']])if(s[k]===s[m]&&(s[ck]||0)===(s[cm]||0))s[ck]=altCi(s[ck]||0);
   G.brawl=null;G.tag=tagMake([[s.p1,s.p1b],[s.p2,s.p2b]],[[s.c1||0,s.c1b||0],[s.c2||0,s.c2b||0]]);G.resUsed=false;G.me=null;tagSetActive();G.me=G.p1;
   G.net=null;G.demo=false;G.training=false;G.wins=[0,0];G.round=1;G.ai=makeAI(G.diff);G.mode='vs';G.vsT=0;G.paused=false;G.result=null;SFX.ok()}
 function startMatch(){G.trn=null;if(G.selMode==='tag'&&G.sel&&G.sel.p1b)return startTagMatch(true);G.tag=null;G.brawl=null;G.resUsed=false;const a=(DBG.me==='archon'&&G.selMode!=='bonus')?CH[BOSS_ID]:CH[G.sel.p1],b0=(DBG.opp==='archon'&&G.selMode!=='bonus')?CH[BOSS_ID]:CH[G.sel.p2],/* the Arcade final fight is against the real boss; Archon himself meets his dark half */b=(G.selMode==='arcade'&&!G.training&&!G.tutPending&&!G.trialPending&&G.sel.p2===BOSS_ID)?(a.id===BOSS_ID?((G.sel.c1||0)===COS_CI?CH.archon_frost:CH.archon_dark):CH.archon_boss):b0;let c1=G.sel.c1||0,c2=G.sel.c2||0;if(a===b&&c1===c2)c2=altCi(c2);if(!G.tutPending&&!G.trialPending){if(G.tutDummy0!=null){G.dummy=G.tutDummy0;G.tutDummy0=null}if(G.trDummy0!=null){G.dummy=G.trDummy0;G.trDummy0=null}}/* left a lesson or trial some other way: your dummy setting comes back */
@@ -4797,27 +4801,38 @@ function drawInfo(g,c){sqBox(g,4,157,376,38,'rgba(0,0,0,0.55)');if(!c){txt(g,'RA
 function vsCpuMode(tag){const o=G.sel||{};if(o.b&&!o.p1){o.p1=o.b[0];o.c1=o.bc[0]}LS.set('vsTag',tag);LS.set('vsMode',tag?'tag':'vs');G.selMode=tag?'tag':'vs';G.stageSel=-1;
   G.sel=tag?{p1:o.p1||null,c1:o.c1||0,h1:o.h1,p1b:null,c1b:0,p2:null,p2b:null,c2:0,c2b:0,info:o.info||0}:{p1:o.p1||null,c1:o.c1||0,h1:o.h1,p2:o.p1?rndPick(o.p1):null,c2:0,h2:false,info:o.info||0};SFX.sel()}
 function renderTagSelect(g){menuBg(g);sel2Floor(g,true);
-  const s=G.sel;s.c1=s.c1||0;s.c1b=s.c1b||0;const A=s.p1?CH[s.p1]:null,Bc=s.p1b?CH[s.p1b]:null,ready=!!(s.p1&&s.p1b);
+  const s=G.sel;s.c1=s.c1||0;s.c1b=s.c1b||0;s.c2=s.c2||0;s.c2b=s.c2b||0;if(s.r2){s.p2=null;s.r2=false}if(s.r2b){s.p2b=null;s.r2b=false}/* CPU fighters the game rolled last time go back to RANDOM */
+  const A=s.p1?CH[s.p1]:null,Bc=s.p1b?CH[s.p1b]:null,ready=!!(s.p1&&s.p1b),E1=ready&&s.p2?CH[s.p2]:null,E2=ready&&s.p2b?CH[s.p2b]:null,RC='#ff6a6a';
   /* left: your team, second fighter standing behind the first */
-  if(Bc)sel2Big(g,Bc,s.c1b,124,1,'#7fd8ff',!!s.h1b,true,1.4,150);else if(A)sel2Empty(g,128,88,'PICK 2ND');
+  if(Bc)sel2Big(g,Bc,s.c1b,124,1,'#7fd8ff',!!s.h1b,true,1.4,150);else if(A)sel2Empty(g,128,88);
   if(A)sel2Big(g,A,s.c1,70,1,'#4aa0ff',!!s.h1,true);else sel2Empty(g,92,84,'TAP A FIGHTER');
-  /* right: the CPU team is a mystery */
-  sel2Mystery(g,262,-1,'#b48cff',1.4,150,5);sel2Mystery(g,314,-1,'#b48cff',1.6,152,0);
+  /* right: the CPU team. Each one is a mystery until you pick it (or stays random) */
+  if(E2)sel2Big(g,E2,s.c2b,262,-1,RC,false,false,1.4,150);else sel2Mystery(g,262,-1,'#b48cff',1.4,150,5);
+  if(E1)sel2Big(g,E1,s.c2,314,-1,RC,false,false);else sel2Mystery(g,314,-1,'#b48cff',1.6,152,0);
   sel2Floor(g,false);
-  const plate=(y,l,col,c,hid,ci,cyc)=>{sqBox(g,10,y,12,11,col);txt(g,l,13,y+2,8,'#fff','left',false);const nm=hid?'RANDOM':c.name;txt(g,nm,26,y+2,8,'#fff');if(!hid)selPicker(g,26+nm.length*8+6,y,c,ci,cyc)};
+  const BK='rgba(8,4,24,0.7)',plate=(y,l,col,c,hid,ci,cyc)=>{const nm=hid?'RANDOM':c.name;sqBox(g,7,y-2,19+nm.length*8+(hid?4:56),15,BK);sqBox(g,10,y,12,11,col);txt(g,l,13,y+2,8,'#fff','left',false);txt(g,nm,26,y+2,8,'#fff');if(!hid)selPicker(g,26+nm.length*8+6,y,c,ci,cyc)};
   if(A)plate(119,'1','#4aa0ff',A,s.h1,s.c1,d=>{s.c1=stepCi(A,s.c1,d)});
   if(Bc)plate(134,'2','#3a8ac8',Bc,s.h1b,s.c1b,d=>{s.c1b=stepCi(Bc,s.c1b,d)});
-  sel2Name(g,'???',W-10,'right','#b48cff','CPU');txt(g,'2 VS 2 TAG',W-10,137,8,'#9a8fc8','right');
+  /* the same plates mirrored for the CPU team once you start picking it */
+  const plateR=(y,l,c,ci,cyc)=>{const R=W-10,nm=c?c.name:'RANDOM',bw=27+nm.length*8+(c?56:4);sqBox(g,R+3-bw,y-2,bw,15,BK);sqBox(g,R-20,y,20,11,c?RC:'#6a5a9a');txt(g,l,R-18,y+2,8,'#fff','left',false);txt(g,nm,R-24,y+2,8,c?'#fff':'#9a8fc8','right');if(c)selPicker(g,R-24-nm.length*8-6,y,c,ci,cyc,'right')};
+  if(E1||E2){plateR(119,'C1',E1,s.c2,d=>{s.c2=stepCi(E1,s.c2,d)});plateR(134,'C2',E2,s.c2b,d=>{s.c2b=stepCi(E2,s.c2b,d)})}
+  else{sel2Name(g,'???',W-10,'right','#b48cff','CPU');txt(g,ready?'RANDOM TEAM':'2 VS 2 TAG',W-10,137,8,'#9a8fc8','right')}
   bigTxt(g,'VS',W/2,96,20,'#fff6a0','#ff7a1a');
-  button(g,W/2-48,115,96,17,ready?'NEXT: RULES':(s.p1?'PICK 2ND':'PICK 2'),()=>{if(ready)goRules(()=>openStageSel(()=>startTagMatch(false)),'select')},{col:ready?'#ffd23f':'#555',def:true});
-  sel2Top(g,!s.p1?'PICK FIGHTER 1':!s.p1b?'PICK FIGHTER 2':'TEAM READY!','#7fd8ff',()=>{if(s.p1b){s.p1b=null;s.h1b=false}else if(s.p1){s.p1=null;s.h1=false}else go('title')},true);
-  drawRoster2(g,{boss:s.p1===BOSS_ID||s.p1b===BOSS_ID,tag:c=>{const a=s.p1===c.id&&!s.h1,b=s.p1b===c.id&&!s.h1b;if(!a&&!b)return null;return{sel:a?'#4aa0ff':'#7fd8ff',ci:a?s.c1:s.c1b,l:a?'1':'2',lc:a?'#4aa0ff':'#3a8ac8'}},
+  button(g,W/2-36,115,72,17,ready?'NEXT':(s.p1?'PICK 2ND':'PICK 2'),()=>{if(ready)goRules(()=>openStageSel(()=>startTagMatch(false)),'select')},{col:ready?'#ffd23f':'#555',def:true});
+  sel2Top(g,!s.p1?'PICK FIGHTER 1':!s.p1b?'PICK FIGHTER 2':!s.p2?'PICK CPU OR GO RANDOM':!s.p2b?'PICK CPU 2 OR GO':'TEAMS READY!',ready?'#ffb0b0':'#7fd8ff',()=>{if(s.p2b)s.p2b=null;else if(s.p2)s.p2=null;else if(s.p1b){s.p1b=null;s.h1b=false}else if(s.p1){s.p1=null;s.h1=false}else go('title')},true);
+  drawRoster2(g,{boss:s.p1===BOSS_ID||s.p1b===BOSS_ID||s.p2===BOSS_ID||s.p2b===BOSS_ID,tag:c=>{const a=s.p1===c.id&&!s.h1,b=s.p1b===c.id&&!s.h1b,e=ready&&s.p2===c.id,f=ready&&s.p2b===c.id;if(!a&&!b&&!e&&!f)return null;const me=a||b;
+      return{sel:me?(a?'#4aa0ff':'#7fd8ff'):RC,ci:a?s.c1:b?s.c1b:e?s.c2:s.c2b,l:a?'1':b?'2':null,lc:a?'#4aa0ff':'#3a8ac8',r:e?'C1':f?'C2':null,rc:'#ff4a4a'}},
     rtag:()=>s.h1||s.h1b?{sel:'#4aa0ff',l:s.h1&&s.h1b?'1+2':s.h1?'1':'2',lc:'#4aa0ff'}:null,
     tap:(c,i,h)=>{const sc=secretTap(h?'random':c.id);if(sc==='swallow'){SFX.sel();return}
       if(sc==='unlock'){s.p1=BOSS_ID;s.c1=0;s.h1=false;if(s.p1b===BOSS_ID)s.p1b=null;s.info=-2;s.p2=null;s.p2b=null;return}
       SFX.sel();s.info=i;
-      if(!h&&s.p1===c.id&&!s.h1)s.c1=nextCi(c,s.c1);else if(!h&&s.p1b===c.id&&!s.h1b)s.c1b=nextCi(c,s.c1b);
-      else if(!s.p1||s.p1===BOSS_ID){s.p1=h?rndPick(s.p1b):c.id;s.c1=h?rndCol():0;s.h1=!!h}else{s.p1b=h?rndPick(s.p1):c.id;s.c1b=h?rndCol():0;s.h1b=!!h}s.p2=null;s.p2b=null}});
+      if(!h&&s.p1===c.id&&!s.h1){s.c1=nextCi(c,s.c1);return}if(!h&&s.p1b===c.id&&!s.h1b){s.c1b=nextCi(c,s.c1b);return}
+      if(!s.p1){s.p1=h?rndPick(s.p1b):c.id;s.c1=h?rndCol():0;s.h1=!!h;return}
+      if(!s.p1b){s.p1b=h?rndPick(s.p1):c.id;s.c1b=h?rndCol():0;s.h1b=!!h;return}
+      /* your team is set: taps now choose the CPU team. RANDOM puts both back to random */
+      if(h){s.p2=null;s.p2b=null;return}
+      if(s.p2===c.id){s.c2=nextCi(c,s.c2);return}if(s.p2b===c.id){s.c2b=nextCi(c,s.c2b);return}
+      if(!s.p2){s.p2=c.id;s.c2=0}else{s.p2b=c.id;s.c2b=0}}});
   if(DBG.me==='archon')txt(g,'DEBUG: PLAYING AS ARCHON',W/2,24,8,'#ff8aff','center');
 }
 /* ---------- ARCADE fighter select (new layout): big fighter on the left, mystery opponent on the right, two-row portrait roster along the bottom ---------- */
