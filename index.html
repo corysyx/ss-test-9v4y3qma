@@ -4846,13 +4846,17 @@ function renderTagSelect(g){menuBg(g);sel2Floor(g,true);
 }
 /* ---------- ARCADE fighter select (new layout): big fighter on the left, mystery opponent on the right, two-row portrait roster along the bottom ---------- */
 const SEL2={obj:{},big:{},sil:null,silG:null};
-function sel2Big(g,c,ci,x,f,col,sil,q,sc=1.6,fy=164,off){/* a hidden pick (RANDOM, or not chosen yet) cycles through the roster as an outline, so nobody can tell who it is */if(sil){c=CHARS[(Math.floor(G.tick/50)+(off==null?Math.round(x/37):off))%CHARS.length];ci=0}
-  const sk=skinOf(c,ci),b=Math.sin(G.tick*0.07+(f>0?0:2)+x*0.05),pz=Object.assign({},POSES.idle),k=sc/1.6;/* standing idle, breathing gently */pz.lean+=b*1.5;pz.fa1+=b*3;
+function sel2Big(g,c,ci,x,f,col,sil,q,sc=1.6,fy=164,off){const b=Math.sin(G.tick*0.07+(f>0?0:2)+x*0.05),pz=Object.assign({},POSES.idle),k=sc/1.6;/* standing idle, breathing gently */pz.lean+=b*1.5;pz.fa1+=b*3;
   const gy=fy-56*k,rg=g.createRadialGradient(x,gy,6*k,x,gy,88*k);rg.addColorStop(0,col+(sil?'33':'66'));rg.addColorStop(1,col+'00');g.fillStyle=rg;g.fillRect(x-90*k,gy-90*k,180*k,180*k);
-  const key=c.id+(f>0?'L':'R')+x,o=SEL2.big[key]||(SEL2.big[key]={});
-  if(sil){if(!SEL2.sil){SEL2.sil=mkCanvas(W,H);SEL2.silG=SEL2.sil.getContext('2d')}const og=SEL2.silG;og.setTransform(1,0,0,1,0,0);og.globalCompositeOperation='source-over';og.clearRect(0,0,W,H);og.translate(x,fy);og.scale(sc,sc);drawChar(og,sk.ch,pz,0,0,f,o,{pal:sk.pal});
-    og.setTransform(1,0,0,1,0,0);og.globalCompositeOperation='source-in';og.fillStyle='#0a0618';og.fillRect(0,0,W,H);g.save();g.shadowColor=col;g.shadowBlur=6;g.drawImage(SEL2.sil,0,0);g.restore();if(q)bigTxt(g,'?',x,fy-68*k,Math.round(28*k),'#fff6a0','#ff7a1a')}
-  else{g.save();g.translate(x,fy);g.scale(sc,sc);drawChar(g,sk.ch,pz,0,0,f,o,{pal:sk.pal});g.restore()}}
+  if(sil){/* a hidden pick (RANDOM, or not chosen yet) cycles through the roster as an outline, fading from one fighter to the next, so nobody can tell who it is */
+    const P=50,FD=16,o0=off==null?Math.round(x/37):off,i0=Math.floor(G.tick/P)+o0,ph=G.tick%P,mix=ph>P-FD?(ph-(P-FD))/FD:0;
+    if(!SEL2.sil){SEL2.sil=mkCanvas(W,H);SEL2.silG=SEL2.sil.getContext('2d')}const og=SEL2.silG;
+    const one=(ch,a)=>{if(a<=0)return;og.setTransform(1,0,0,1,0,0);og.globalCompositeOperation='source-over';og.clearRect(0,0,W,H);og.translate(x,fy);og.scale(sc,sc);const key='s'+ch.id+(f>0?'L':'R')+x,o=SEL2.big[key]||(SEL2.big[key]={});drawChar(og,ch,pz,0,0,f,o,{});
+      og.setTransform(1,0,0,1,0,0);og.globalCompositeOperation='source-in';og.fillStyle='#0a0618';og.fillRect(0,0,W,H);g.save();g.globalAlpha=a;g.shadowColor=col;g.shadowBlur=6;g.drawImage(SEL2.sil,0,0);g.restore()};
+    one(CHARS[i0%CHARS.length],1-mix);one(CHARS[(i0+1)%CHARS.length],mix);
+    if(q)bigTxt(g,'?',x,fy-68*k,Math.round(28*k),'#fff6a0','#ff7a1a');return}
+  const sk=skinOf(c,ci),key=c.id+(f>0?'L':'R')+x,o=SEL2.big[key]||(SEL2.big[key]={});
+  g.save();g.translate(x,fy);g.scale(sc,sc);drawChar(g,sk.ch,pz,0,0,f,o,{pal:sk.pal});g.restore()}
 /* an empty slot: a dim question mark */
 function sel2Empty(g,x,y,l){bigTxt(g,'?',x,y,28,'#6a5a9a','#3a2a5a');if(l)txt(g,l,x,y+24,8,'#9a8fc8','center')}
 /* mystery opponent: a dark outline that cycles through the roster */
