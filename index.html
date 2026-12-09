@@ -2360,7 +2360,7 @@ function addFx(type,x,y,s=1,str,col,dir){
   if(type==='orbs'){f.parts=Array.from({length:Math.round(7+s*6)},(_,i)=>{const a=i===0?0:rnd(-Math.PI,Math.PI);return{a,v:rnd(1.2,3.6)*(0.7+s*0.3),r:i<3?rnd(2.8,4.6)*(0.6+s*0.25):rnd(0.9,2.8)*(0.6+s*0.25),sq:Math.random()<0.35,dr:rnd(-0.6,-0.1)}})}
   if(type==='spark'){f.parts=Array.from({length:6+s*4},()=>({a:rnd(0,Math.PI*2),v:rnd(1.5,3.5)*s,l:rnd(3,7)*s}))}
   if(type==='dust'||type==='smoke'||type==='csmoke'){f.parts=Array.from({length:type==='dust'?4:8},()=>({x:rnd(-8,8),y:rnd(-6,2)*(type==='dust'?1:4),vx:rnd(-0.8,0.8),vy:rnd(-0.6,-0.1),r:rnd(2,4)}))}
-  G.fx.push(f);return f}
+  G.fx.push(f);if(G.fx.length>320)G.fx.splice(0,G.fx.length-320);/* never more than 320 effects alive: the oldest go first */return f}
 // ---- angel wings (Archon's air super) ----
 function drawWings(g,f,sx,sy,o,Q,fc){if(o<=0)return;const S=f.S,bkx=Q?(Q.sh.x*0.72+Q.hip.x*0.28-3*S):0,bky=Q?(Q.sh.y*0.72+Q.hip.y*0.28):-60*S,cx=sx+bkx*(fc||1),cy=sy+bky,fl=Math.sin(G.tick*0.2);g.save();g.lineCap='round';
   g.globalAlpha=0.4*o;const gr=g.createRadialGradient(cx,cy,2,cx,cy,80*S);gr.addColorStop(0,'#ffffff');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.beginPath();g.arc(cx,cy,80*S,0,7);g.fill();
@@ -4168,9 +4168,15 @@ const HEAD_ARC=new WeakMap(),BODY_ARC=new WeakMap();
 /* afterimages (dash trails, super trails, super glow): drawn solid onto a spare layer first, then laid on top see-through.
    Drawing them straight onto the screen at low opacity made every overlapping limb add up into a near-solid shape. */
 const GL={c:null,g:null};
-function ghostLayer(g,alpha,draw,glow){if(alpha<=0.01)return;const w=g.canvas.width,h=g.canvas.height;if(!GL.c||GL.c.width!==w||GL.c.height!==h){GL.c=mkCanvas(w,h);GL.g=GL.c.getContext('2d')}
-  const lg=GL.g;lg.setTransform(1,0,0,1,0,0);lg.clearRect(0,0,w,h);lg.setTransform(g.getTransform());draw(lg);
-  g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=alpha;if(glow){g.shadowColor=glow;g.shadowBlur=5;g.drawImage(GL.c,0,0);g.shadowBlur=2}/* soft glow round the edge */g.drawImage(GL.c,0,0);g.restore()}
+function ghostLayer(g,alpha,draw,glow,at){if(alpha<=0.01)return;const w=g.canvas.width,h=g.canvas.height;if(!GL.c||GL.c.width!==w||GL.c.height!==h){GL.c=mkCanvas(w,h);GL.g=GL.c.getContext('2d')}
+  /* at = {x,y,r}: where the ghost is. Only that patch of the layer is cleared, drawn and copied across - a whole-screen layer with a blur for every after-image was what made super arts drop frames on slow phones */
+  const m=g.getTransform();let bx=0,by=0,bw=w,bh=h;if(at){const sc=Math.hypot(m.a,m.b),px=m.a*at.x+m.c*at.y+m.e,py=m.b*at.x+m.d*at.y+m.f,r=at.r*sc+8;bx=Math.max(0,Math.floor(px-r));by=Math.max(0,Math.floor(py-r));bw=Math.min(w,Math.ceil(px+r))-bx;bh=Math.min(h,Math.ceil(py+r))-by;if(bw<=0||bh<=0)return}
+  const lg=GL.g;lg.setTransform(1,0,0,1,0,0);lg.clearRect(bx,by,bw,bh);lg.save();lg.beginPath();lg.rect(bx,by,bw,bh);lg.clip();lg.setTransform(m);draw(lg);lg.restore();
+  g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=alpha;if(glow&&!SLOW()){g.shadowColor=glow;g.shadowBlur=5}/* soft glow round the edge (one blur, skipped on a struggling phone) */g.drawImage(GL.c,bx,by,bw,bh,bx,by,bw,bh);g.restore()}
+const SLOW=()=>(G.fpsAvg||16.7)>20;/* the phone is running under about 50 frames a second */
+/* FRAME INFO (debug menu) also shows where each frame's time goes, in thousandths of a second, smoothed: whole picture, stage, fighters, effects, game logic */
+const PF={v:{},m:(k,t0)=>{const d=performance.now()-t0;PF.v[k]=PF.v[k]==null?d:PF.v[k]*0.95+d*0.05},s:k=>(PF.v[k]||0).toFixed(1)};
+const GSPR={of:new WeakMap(),pool:[],fr:0};/* after-image sprites: gh -> sprite, with a small pool of canvases that get reused */
 const WIND=new WeakMap();/* render-only flight history for the wind lines */
 function drawFighterWorld(g,f,camX,opt={}){
   if(f.state==='attack'&&f.move&&f.move.vanish&&f.t>=f.move.vanish[0]&&f.t<f.move.vanish[1])return;
@@ -4205,7 +4211,11 @@ function drawFighterWorld(g,f,camX,opt={}){
   const pk=f.prAt!=null?G.tick-f.prAt:999;
   if(pk<36&&!air&&f.state!=='attack'&&f.state!=='hit'){const w=pk<4?pk/4:pk<22?1:1-(pk-22)/14;pose=lerpPose(pose,POSES.deflect,clamp(w,0,1))}
   else if(f.state==='parry'&&f.t<4)pose=lerpPose(POSES.block,POSES.parry,f.t/4);
-  for(const gh of f.ghosts)ghostLayer(g,Math.min(0.85,(gh.col?gh.t/16:gh.t/18)*0.85),lg=>drawChar(lg,f.ch,gh.pose,gh.x-camX,gh.y,gh.f,f,{pal:flatPal(gh.col||f.col.accent),air:gh.y<FLOOR-0.1,ghost:true,noTail:true,flat:true}),shade(gh.col||f.col.accent,0.45));
+  {const slow=SLOW();f.ghosts.forEach((gh,gi)=>{if(slow&&gi%2)return;/* struggling phone: every other after-image */
+    /* an after-image never changes pose, so its silhouette is drawn once onto a small sprite and then just stamped each frame. Redrawing every one through a layer each frame was what made super arts drop frames on slow phones */
+    const K=1.5,R=Math.ceil(72*f.S),sz=Math.ceil(R*2*K);let sp=GSPR.of.get(gh);if(!sp||sp.own!==gh){sp=GSPR.pool.find(q=>q.used<GSPR.fr-1&&q.c.width===sz);if(!sp){sp={c:mkCanvas(sz,sz)};sp.g=sp.c.getContext('2d');if(GSPR.pool.length<40)GSPR.pool.push(sp)}
+      sp.own=gh;GSPR.of.set(gh,sp);const lg=sp.g;lg.setTransform(1,0,0,1,0,0);lg.clearRect(0,0,sz,sz);lg.setTransform(K,0,0,K,R*K,R*K+45*f.S*K);drawChar(lg,f.ch,gh.pose,0,0,gh.f,f,{pal:flatPal(gh.col||f.col.accent),air:gh.y<FLOOR-0.1,ghost:true,noTail:true,flat:true})}
+    sp.used=GSPR.fr;g.save();g.globalAlpha=Math.min(0.85,(gh.col?gh.t/16:gh.t/18)*0.85);if(!slow){g.shadowColor=shade(gh.col||f.col.accent,0.45);g.shadowBlur=5}g.drawImage(sp.c,gh.x-camX-R,gh.y-45*f.S-R,R*2,R*2);g.restore()})}
   const Q=rigPts(f.ch,pose,air);
   const FXS=FXSTYLE[f.ch.id]&&(G.mode==='fight'||G.mode==='bonus')?FXSTYLE[f.ch.id]:null,vsq=FXS?fighterFx(f,Q,fc):f.sq;
   // smear frames: streak behind the striking limb
@@ -4219,7 +4229,7 @@ function drawFighterWorld(g,f,camX,opt={}){
       for(let i=1;i<pts.length;i++){g.lineWidth=wd*(i/pts.length);g.beginPath();g.moveTo(pts[i-1].x-camX,pts[i-1].y);g.lineTo(pts[i].x-camX,pts[i].y);g.stroke()}}g.globalAlpha=1}
   // super aura
   const aura=(f.state==='attack'&&f.move.super)||(G.superFlash&&G.superFlash.f===f);
-  if(aura){const ap=flatPal(f.col.accent);ghostLayer(g,0.7,lg=>{for(const [ax,ay] of [[-2,0],[2,0],[0,-2],[0,1.5]])drawChar(lg,f.ch,pose,sx+ax,sy+ay,fc,f,{pal:ap,air,noTail:true,flat:true,ghost:true,Q,sq:vsq})},shade(f.col.accent,0.45))}
+  if(aura&&!SLOW()){/* struggling phone: no super aura (it needs a layer of its own every frame) */const ap=flatPal(f.col.accent);ghostLayer(g,0.7,lg=>{for(const [ax,ay] of [[-2,0],[2,0],[0,-2],[0,1.5]])drawChar(lg,f.ch,pose,sx+ax,sy+ay,fc,f,{pal:ap,air,noTail:true,flat:true,ghost:true,Q,sq:vsq})},shade(f.col.accent,0.45),{x:sx,y:sy-45*f.S,r:90*f.S})}
   if(m&&m.wings&&f.state==='attack')drawWings(g,f,sx,sy,Math.min(1,f.t/12)*(f.t>m.s+m.a?Math.max(0,1-(f.t-m.s-m.a)/12):1),Q,fc);
   const dr=m&&m.drill&&f.t>m.s&&f.t<=m.s+m.a?drillAxisQ(Q):null;if(dr)drawDrillHelix(g,f,dr,sx,sy,fc,-1);
   let pal=null;if(f.flash>0){pal=flatPal(f.flashCol||'#fff');f.flash--}
@@ -4267,6 +4277,7 @@ const IMPG={last:-999,on:false};// render-only: limits how often the full-screen
 function renderWorld(g){/* paused (offline): draw the world on a frozen clock, so particles, hair, cloth and flicker all stop */
   if(G.paused&&!G.net&&(G.mode==='fight'||G.mode==='bonus')){if(G.pzT==null)G.pzT=G.tick;const t=G.tick;G.tick=G.pzT;G.frozen=1;try{renderWorld0(g)}finally{G.tick=t;G.frozen=0}}else{G.pzT=null;renderWorld0(g)}}
 function renderWorld0(g){
+  GSPR.fr++;
   const p1=G.p1,p2=G.p2,FL=G.brawl?G.brawl.F:[p1,p2],FA=G.brawl?(FL.filter(f=>!f.ko).length?FL.filter(f=>!f.ko):FL):FL,fxl=Math.min(...FA.map(f=>f.x)),fxr=Math.max(...FA.map(f=>f.x));let shx=0,shy=0;if(G.shake>0){shx=rnd(-G.shake,G.shake);shy=rnd(-G.shake,G.shake)*0.6;if(!G.hitstop)G.shake*=0.85;if(G.shake<0.4)G.shake=0}
   g.save();g.translate(Math.round(shx),Math.round(shy));
   const camX=G.camX;
@@ -4292,7 +4303,7 @@ function renderWorld0(g){
   G.zoom=lerp(G.zoom||1,zt,0.16);G.zfx=lerp(G.zfx??fx,fx,0.2);G.zfy=lerp(G.zfy??fy,fy,0.2);
   if(G.zoom>1.003){const z=G.zoom;let ax=clamp(G.zfx,W/2/z*0.5,W-W/2/z*0.5);const ay=clamp(G.zfy,H*0.3,H*0.85);
     if(!G.superFlash){const xl=fxl-camX,xr=fxr-camX,hiA=(xl*z-22)/(z-1),loA=(xr*z-(W-22))/(z-1);if(loA<=hiA)ax=clamp(ax,loA,hiA)}/* keep both fighters inside the zoomed view */ax=clamp(ax,0,W);/* never zoom past the stage edges */g.translate(ax,ay);g.scale(z,z);g.translate(-ax,-ay)}}
-  drawStage(g,camX,zo);drawSuperBg(g);
+  {const t0=performance.now();drawStage(g,camX,zo);PF.m('st',t0)}drawSuperBg(g);
   if(zo<1){g.translate(W/2,FLOOR_TOP);g.scale(zo,zo);g.translate(-W/2,-FLOOR_TOP)}
   const L=STAGES[G.stage];g.fillStyle=L.floorGlow;
   if(G.mode==='bonus')drawBonusProps(g,camX);
@@ -4303,10 +4314,10 @@ function renderWorld0(g){
     /* manga focus lines closing in from the edges */g.fillStyle='#ffffff';for(let i=0;i<48;i++){const a=i/48*Math.PI*2+((i*7919+(G.tick>>1)*31)%100)/100*0.12,r0=110+((i*37+G.tick*13)%60),w=0.6+((i*13)%3)*0.5;g.globalAlpha=0.5;g.beginPath();g.moveTo(x+Math.cos(a)*r0,y+Math.sin(a)*r0);g.lineTo(x+Math.cos(a+0.01*w)*420,y+Math.sin(a+0.01*w)*420);g.lineTo(x+Math.cos(a-0.01*w)*420,y+Math.sin(a-0.01*w)*420);g.fill()}g.globalAlpha=1}
   for(const p of G.projs)if(p.beam)drawProj(g,p,camX);
   const order=G.brawl?FL.slice().sort((a,b)=>(a.state==='attack')-(b.state==='attack')||(a===G.me)-(b===G.me)):(p2.state==='attack'&&p1.state!=='attack')?[p1,p2]:[p2,p1];
-  for(const f of order)if(!f.hidden&&!(f.invT>0&&(G.tick>>2)&1))drawFighterWorld(g,f,camX);
+  {const t0=performance.now();for(const f of order)if(!f.hidden&&!(f.invT>0&&(G.tick>>2)&1))drawFighterWorld(g,f,camX);PF.m('fi',t0)}
   for(const p of G.projs)if(!p.beam){if(p.type==='orb'&&(p.t||0)<ORB_POP_N)orbPop(g,p,camX);/* Sol's orbs pop in */else if(p.type==='wave'&&(p.t||0)<5)ghostLayer(g,Math.max(0.1,(p.t||0)/5),lg=>drawProj(lg,p,camX));/* Genryu's ripple fades in fast */else drawProj(g,p,camX)}
   if(G.mode==='bonus')drawBonusFront(g,camX);
-  drawFx(g,camX);
+  {const t0=performance.now();drawFx(g,camX);PF.m('fx',t0)}
   if(G.brawl)brMarkers(g,camX,true);
   if(G.impact>0&&!IMPG.on){if(G.tick-IMPG.last<20)G.impact=0;else{IMPG.on=true;IMPG.last=G.tick}}if(G.impact<=0)IMPG.on=false;
   if(G.impact>0){const inv=G.impact%2===0;g.fillStyle=inv?'#ffffff':'#000000';g.fillRect(-W,-H,W*3,H*3);const fp=flatPal(inv?'#000000':'#ffffff');
@@ -4339,7 +4350,8 @@ function renderDbgHUD(g){if(!dbgLive()||!dbgAny())return;if(!G.tut&&!G.trial)txt
       'X '+Math.round(f.x)+' Y '+Math.round(f.y)+(f.juggle?' JUG'+(f.launchN||0):'')];
     if(m)lines.push('S'+m.s+' A'+m.a+' R'+m.r+' DMG '+(m.dmg||0));
     g.fillStyle='rgba(0,0,0,0.55)';g.fillRect(i?W-120:0,38,120,lines.length*9+4);lines.forEach((l,k)=>txt(g,l,x,40+k*9,8,'#bfffbf',al))});
-  txt(g,fps+' FPS'+(DBG.speed>1?' '+Math.round(100/DBG.speed)+'%':''),W/2,38,8,'#bfffbf','center')}
+  txt(g,fps+' FPS'+(DBG.speed>1?' '+Math.round(100/DBG.speed)+'%':''),W/2,38,8,'#bfffbf','center');
+  {const t='DRAW '+PF.s('all')+' ST '+PF.s('st')+' FI '+PF.s('fi')+' FX '+PF.s('fx')+' SIM '+PF.s('sim')+(SLOW()?' SLOW':'');g.fillStyle='rgba(0,0,0,0.55)';g.fillRect(W/2-t.length*4-4,H-34,t.length*8+8,11);txt(g,t,W/2,H-32,8,'#bfffbf','center')}}
 function renderTagBtn(g){const T=G.tag,me=G.me;if(!T||!me||G.demo||G.phase!=='fight')return;const s=me.side,P=tagPartner(s),dead=P.ko||P.hp<=0,cd=T.cd[s];
   const w=46,h=13,x=s?W-w-10:10,y=43,ok=!dead&&cd<=0&&!T.ho[s];g.save();g.globalAlpha=0.6;
   sqBox(g,x,y,w,h,'rgba(10,6,24,0.45)');if(cd>0&&!dead){g.save();sqPath(g,x,y,w,h);g.clip();g.fillStyle='rgba(127,216,255,0.3)';g.fillRect(x,y+h-Math.round(h*(1-cd/TAG_CD)),w,Math.round(h*(1-cd/TAG_CD)));g.restore()}
@@ -6745,7 +6757,7 @@ const nextIn=(o,ci)=>o[(o.indexOf(ci)+1)%o.length];
 
 let last=performance.now(),acc=0;
 let dbgSlowN=0;function dbgStepOK(){if(DBG.speed<=1||!dbgLive()||(G.mode!=='fight'&&G.mode!=='bonus')||G.paused)return true;return(++dbgSlowN%DBG.speed)===0}
-function frame(now){if(SET.crt&&CRT.ok)CRT.__pending=true;G.fpsAvg=lerp(G.fpsAvg||16.7,Math.min(100,now-last),0.05);acc+=Math.min(100,now-last);last=now;let n=0;const cap=(G.net&&G.net.live)||(G.b4&&G.b4.N)?10:4;/* online: catch up fully after a slow frame, otherwise the rival has to wait for us */while(acc>=1000/60&&n<cap){if(!window.__freeze&&dbgStepOK())step();acc-=1000/60;n++}if(n>=cap)acc=0;/* 90Hz and 120Hz screens: nothing has moved between game ticks, so the picture is only redrawn when a tick ran */if(n>0||!frame.drawn){frame.drawn=true;render();CRT.draw()}requestAnimationFrame(frame)}
+function frame(now){if(SET.crt&&CRT.ok)CRT.__pending=true;G.fpsAvg=lerp(G.fpsAvg||16.7,Math.min(100,now-last),0.05);acc+=Math.min(100,now-last);last=now;let n=0;const cap=(G.net&&G.net.live)||(G.b4&&G.b4.N)?10:4;/* online: catch up fully after a slow frame, otherwise the rival has to wait for us */{const t0=performance.now();while(acc>=1000/60&&n<cap){if(!window.__freeze&&dbgStepOK())step();acc-=1000/60;n++}if(n)PF.m('sim',t0)}if(n>=cap)acc=0;/* 90Hz and 120Hz screens: nothing has moved between game ticks, so the picture is only redrawn when a tick ran */if(n>0||!frame.drawn){frame.drawn=true;const t0=performance.now();render();PF.m('all',t0);CRT.draw()}requestAnimationFrame(frame)}
 function boot(){ADS.init();setTimeout(()=>UPD.check(true),3000);resize();CRT.resize();STAGES=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14].map(buildStage);try{document.fonts&&document.fonts.ready.then(()=>{STAGES[TRAIN_STAGE]=buildStage(TRAIN_STAGE)})}catch(e){}newDemo();requestAnimationFrame(frame)}
 if(document.fonts&&document.fonts.load){Promise.race([document.fonts.load('8px "Press Start 2P"'),new Promise(r=>setTimeout(r,1500))]).then(boot,boot)}else boot();
 window.__G=G;
