@@ -4446,12 +4446,15 @@ function renderCostumes(g){menuBg(g);let gr=g.createLinearGradient(0,118,0,H);gr
   const pk=clamp(G.cosPack|0,0,COS_PACKS.length-1),PK=COS_PACKS[pk],ids=PK.ids(),sel=ids.includes(G.cosSel)?G.cosSel:ids[0],C=CH[sel],cs=COSTUMES[sel],own=COS.has(sel),v=costumeChar(C),va=costumeChar(C,true);
   txt(g,'DLC COSTUMES - '+PK.name,W/2+22,7,8,'#ffd23f','center');
   if(COS_PACKS.length>1){const n=COS_PACKS.length,tw=('DLC COSTUMES - '+PK.name).length*4;button(g,W/2+22-tw-20,4,14,13,'<',()=>{G.cosPack=(pk+n-1)%n;G.cosSel=null;SFX.sel()},{});button(g,W/2+22+tw+6,4,14,13,'>',()=>{G.cosPack=(pk+1)%n;G.cosSel=null;SFX.sel()},{})}
-  /* the costume, large, with its alternate colour beside it */
-  const big=(ch,x,sc,ph,key)=>{const pz=Object.assign({},POSES.idle),b=Math.sin(G.tick*0.07+ph);pz.lean+=b*1.5;pz.fa1+=b*3;const ac=(ch.col.accent&&ch.col.accent.length===7)?ch.col.accent:'#ffd23f',rg=g.createRadialGradient(x,100,6,x,100,70*sc);rg.addColorStop(0,ac+'55');rg.addColorStop(1,ac+'00');g.fillStyle=rg;g.fillRect(x-80,10,160,140);
-    g.save();g.translate(x,150);g.scale(sc,sc);drawChar(g,ch,pz,0,0,1,cosCardObj[key]||(cosCardObj[key]={}),{pal:ch.pal});g.restore()};
-  big(v,66,1.55,0,'big_'+sel);big(va,172,1.05,2,'alt_'+sel);txt(g,'ALT',172,52,8,'#9a8fc8','center');
+  /* the costume, large: it cross-fades between its main colours and the alternate every few seconds */
+  const CY=300,FD=36,ph=G.tick%CY,half=CY/2,aAlt=ph<half-FD?0:ph<half?(ph-(half-FD))/FD:ph<CY-FD?1:1-(ph-(CY-FD))/FD,showAlt=aAlt>=0.5;
+  {const x=96,sc=1.55,pz=Object.assign({},POSES.idle),b=Math.sin(G.tick*0.07);pz.lean+=b*1.5;pz.fa1+=b*3;const o=cosCardObj['big_'+sel]||(cosCardObj['big_'+sel]={});
+    const hex=c=>(c&&c.length===7)?c:'#ffd23f',glow=(c,a)=>{if(a<=0)return;const rg=g.createRadialGradient(x,100,6,x,100,108);rg.addColorStop(0,c+'55');rg.addColorStop(1,c+'00');g.globalAlpha=a;g.fillStyle=rg;g.fillRect(x-110,10,220,140);g.globalAlpha=1};
+    glow(hex(v.col.accent),1-aAlt);glow(hex(va.col.accent),aAlt);
+    const draw=(ch,a)=>ghostLayer(g,a,lg=>{lg.save();lg.translate(x,150);lg.scale(sc,sc);drawChar(lg,ch,pz,0,0,1,o,{pal:ch.pal});lg.restore()});
+    if(aAlt<1)draw(v,1);if(aAlt>0)draw(va,aAlt)}
   gr=g.createLinearGradient(0,132,0,160);gr.addColorStop(0,'rgba(8,4,24,0)');gr.addColorStop(1,'rgba(8,4,24,0.9)');g.fillStyle=gr;g.fillRect(0,132,W,28);
-  {const sz=C.name.length>7?12:16;sqBox(g,10,127,28,11,'#ffd23f');txt(g,'DLC',12,129,8,'#1a1030','left',false);bigTxt(g,C.name,44+C.name.length*sz/2,133,sz,'#ffffff','#ffd23f');txt(g,cs.name,10,142,8,'#ffd23f')}
+  {const sz=C.name.length>7?12:16;sqBox(g,10,127,28,11,'#ffd23f');txt(g,'DLC',12,129,8,'#1a1030','left',false);bigTxt(g,C.name,44+C.name.length*sz/2,133,sz,'#ffffff','#ffd23f');txt(g,cs.name,10,142,8,'#ffd23f');/* which colourway is showing */const lx=10+cs.name.length*8+10;sqBox(g,lx,140,showAlt?32:40,11,showAlt?'#3a3460':'#2a2244');txt(g,showAlt?'ALT':'MAIN',lx+(showAlt?16:20),142,8,showAlt?'#fff':'#c8c0e8','center')}
   /* buy panel */
   const px=214,pw=162,cxp=px+pw/2,price=COS.prices[COS_PREFIX+sel],all=COS.owned.includes('all')||ids.every(id=>COS.has(id)),pa=COS.prices[COS_ALL];
   sqBox(g,px,22,pw,124,'#1a1236',own?'#2a8a4a':'#3a3460');
