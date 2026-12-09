@@ -5283,7 +5283,7 @@ function renderPause(g){
   b('HOW TO PLAY',()=>{G.howFrom='pause';G.mode='howto'},{col:'#7fd8ff'});
   b('MOVE LIST',()=>{G.ml={tag:0,stance:null};SFX.sel()},{col:'#ffd23f'});
   if(dbgAny())b('DEBUG: RESET ALL',()=>{Object.assign(DBG,JSON.parse(JSON.stringify(DBG_DEF)));saveDbg()},{col:'#ff8aff'});
-  if(!G.tut&&!G.trial)b('CHARACTER SELECT',()=>{G.paused=false;G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')},{col:'#ff8a3a'});
+  if(!G.tut&&!G.trial)b('CHARACTER SELECT',()=>askSel(()=>{G.paused=false;G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')}),{col:'#ff8a3a'});
   b('SETTINGS',()=>{G.setFrom='pause';G.setWarn=null;G.setRestart=false;G.mode='settings'},{col:'#b48cff'});
   b('MAIN MENU',()=>askMenu(()=>{G.paused=false;tutLeave();trialLeave();newDemo();go('title')}),{col:'#ff4a4a'});
 }
@@ -5312,16 +5312,16 @@ function renderResult(g){
   else if(G.b4){y=134;const B=G.b4,left=B.host&&B.endT?Math.max(0,Math.ceil((RM_RES_MS-(performance.now()-B.endT))/1000)):null;txt(g,'NEXT MATCH'+(left!=null?' IN '+left:' SOON'),W/2,y-13,8,'#ffd23f','center');
     if(B.host){b('NEXT MATCH NOW',()=>rmAfter(),{def:true});b('BACK TO LOBBY',()=>b4ToLobby(),{col:'#7fd8ff'});b('CLOSE ROOM',()=>b4Lost(''),{col:'#ff4a4a'})}
     else b('LEAVE ROOM',()=>b4Lost(''),{col:'#ff4a4a'});return}
-  else if(r.brawl){y=134;b('REMATCH',()=>ADS.gate(()=>startBrawl()),{def:true});b('NEW FIGHTERS',()=>ADS.gate(()=>{brSelReset();go('select')}),{col:'#ff8a3a'});b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff4a4a'});return}
-  else if(G.selMode==='vs'){y=126;b('REMATCH',()=>ADS.gate(()=>startMatch()),{def:true});b('NEW FIGHTERS',()=>ADS.gate(()=>{G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')}),{col:'#ff8a3a'});b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff4a4a'});return}
-  else if(G.selMode==='tag'){y=126;b('REMATCH',()=>ADS.gate(()=>startTagMatch(true)),{def:true});b('NEW TEAMS',()=>ADS.gate(()=>{G.sel={p1:null,p1b:null,p2:null,p2b:null,c1:0,c1b:0,c2:0,c2b:0,info:0};go('select')}),{col:'#7fd8ff'});b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff4a4a'});return}
+  else if(r.brawl){y=134;b('REMATCH',()=>ADS.gate(()=>startBrawl()),{def:true});b('NEW FIGHTERS',()=>askSel(()=>ADS.gate(()=>{brSelReset();go('select')})),{col:'#ff8a3a'});b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff4a4a'});return}
+  else if(G.selMode==='vs'){y=126;b('REMATCH',()=>ADS.gate(()=>startMatch()),{def:true});b('NEW FIGHTERS',()=>askSel(()=>ADS.gate(()=>{G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')})),{col:'#ff8a3a'});b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff4a4a'});return}
+  else if(G.selMode==='tag'){y=126;b('REMATCH',()=>ADS.gate(()=>startTagMatch(true)),{def:true});b('NEW TEAMS',()=>askSel(()=>ADS.gate(()=>{G.sel={p1:null,p1b:null,p2:null,p2b:null,c1:0,c1b:0,c2:0,c2b:0,info:0};go('select')})),{col:'#7fd8ff'});b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff4a4a'});return}
   else if(champ){y=126;b('AGAIN?',()=>ADS.gate(()=>arcadeAgain()),{def:true});b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff8a3a'});return}
   else if(r.won){y=126;b('NEXT FIGHT',()=>ADS.gate(()=>{const go=()=>{G.sel.p2=G.ladder[G.ladderIdx];G.stage=G.sel.p2===BOSS_ID?BOSS_STAGE:nextFightStage(G.lastFightStage??G.stage);G.lastFightStage=G.stage;startMatch()};
     if(G.ladderIdx%3===0&&G.ladderIdx<G.ladder.length){G.selMode='arcade';const k=(G.ladderIdx/3-1)%BONUS_TYPES.length;startBonus(BONUS_TYPES[k],go)}else go()}),{def:true})}
   else{b('CONTINUE',()=>ADS.gate(()=>{startMatch()}),{def:true})}
-  if(G.training||!r.won)b('CHARACTER SELECT',()=>ADS.gate(()=>{/* arcade loss: pick a new fighter and carry on from the fight you lost, not fight 1 */
+  if(G.training||!r.won)b('CHARACTER SELECT',()=>askSel(()=>ADS.gate(()=>{/* arcade loss: pick a new fighter and carry on from the fight you lost, not fight 1 */
     G.arcResume=(G.selMode==='arcade'&&!r.won&&G.ladder.length)?{ladder:G.ladder.slice(),idx:G.ladderIdx,stage:G.stage,last:G.lastFightStage}:null;
-    G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')}),{col:'#ff8a3a'});
+    G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')})),{col:'#ff8a3a'});
   b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff4a4a'});
 }
 function renderOverlay(){
@@ -5370,10 +5370,11 @@ function dispCam(real){const now=performance.now(),dt=Math.min(0.05,Math.max(0,(
   const DZ=3,d=real-DCAM.v,goal=Math.abs(d)<=DZ?DCAM.v:real-Math.sign(d)*DZ;DCAM.v+=(goal-DCAM.v)*(1-Math.exp(-dt*12));
   DCAM.v=clamp(clamp(DCAM.v,real-6,real+6),0,STAGE_W-W);return DCAM.v}
 /* "are you sure?" before any MAIN MENU button leaves the current mode. NO (or the back key) just closes it */
-function askMenu(cb){G.ask={cb,mode:G.mode};SFX.sel()}
-function renderAsk(g){const A=G.ask;if(!A)return;if(A.mode!==G.mode){G.ask=null;return}BTN.length=0;g.fillStyle='rgba(4,2,12,0.78)';g.fillRect(0,0,W,H);const px=W/2-118,py=68;sqBox(g,px,py,236,78,'#1a1036','#ff4a4a',2);
-  txt(g,'ARE YOU SURE YOU WANT TO',W/2,py+12,8,'#ffffff','center');txt(g,'GO BACK TO THE MAIN MENU?',W/2,py+25,8,'#ffffff','center');
-  button(g,px+18,py+46,92,20,'YES',()=>{G.ask=null;A.cb()},{col:'#ff4a4a'});button(g,px+126,py+46,92,20,'NO',()=>{G.ask=null;SFX.sel()},{col:'#9dffcf',def:true})}
+function askMenu(cb,l2){G.ask={cb,mode:G.mode,l2:l2||'GO BACK TO THE MAIN MENU?'};SFX.sel()}
+function askSel(cb){askMenu(cb,'GO BACK TO CHARACTER SELECT?')}
+function renderAsk(g){const A=G.ask;if(!A)return;if(A.mode!==G.mode){G.ask=null;return}BTN.length=0;g.fillStyle='rgba(4,2,12,0.78)';g.fillRect(0,0,W,H);const px=W/2-126,py=68;sqBox(g,px,py,252,78,'#1a1036','#ff4a4a',2);
+  txt(g,'ARE YOU SURE YOU WANT TO',W/2,py+12,8,'#ffffff','center');txt(g,A.l2,W/2,py+25,8,'#ffffff','center');
+  button(g,px+26,py+46,92,20,'YES',()=>{G.ask=null;A.cb()},{col:'#ff4a4a'});button(g,px+134,py+46,92,20,'NO',()=>{G.ask=null;SFX.sel()},{col:'#9dffcf',def:true})}
 const RSNAP={on:false,c:null};
 function resSnap(){if(!RSNAP.c)RSNAP.c=mkCanvas(cx.canvas.width,cx.canvas.height);const q=RSNAP.c.getContext('2d');q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,RSNAP.c.width,RSNAP.c.height);q.drawImage(cx.canvas,0,0);RSNAP.on=true}
 function render(){const real=G.camX;G.camX=dispCam(real);try{render0()}finally{G.camX=real}}
@@ -5895,14 +5896,14 @@ function renderBonusHUD(g){const B=G.bonus;if(!B)return;drawBanner(g);
   if(B.res){sqBox(g,W/2-150,48,300,116,'rgba(8,4,20,0.86)','#ffd23f');txt(g,'BONUS STAGE',W/2,57,8,'#ffd23f','center');bigTxt(g,B.res.good?(B.type==='barrels'&&B.res.broken>=B.res.total?'PERFECT!':'EXCELLENT!'):'NICE TRY',W/2,80,16,B.res.good?'#fff6a0':'#fff',B.res.good?'#ff7a1a':'#5a5a7a');
     txt(g,B.type==='car'?(B.res.good?'CAR DESTROYED WITH '+B.res.time+'s LEFT':'THE CAR SURVIVED'):('BARRELS BROKEN: '+B.res.broken+'/'+B.res.total),W/2,98,8,'#fff','center');
     if(B.free){button(g,W/2-116,114,112,18,'AGAIN',()=>{startFreeBonus()},{def:true});button(g,W/2+4,114,112,18,B.type==='car'?'BARRELS':'CAR',()=>{G.bonusType=B.type==='car'?'barrels':'car';startFreeBonus()},{col:'#ffd23f'});
-      button(g,W/2-116,138,112,18,'CHARACTERS',()=>{G.bonus=null;G.selMode='bonus';G.training=false;G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')},{col:'#ff8a3a'});button(g,W/2+4,138,112,18,'MAIN MENU',()=>askMenu(()=>{G.bonus=null;newDemo();go('title')}),{col:'#ff4a4a'});return}
+      button(g,W/2-116,138,112,18,'CHARACTERS',()=>askSel(()=>{G.bonus=null;G.selMode='bonus';G.training=false;G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')}),{col:'#ff8a3a'});button(g,W/2+4,138,112,18,'MAIN MENU',()=>askMenu(()=>{G.bonus=null;newDemo();go('title')}),{col:'#ff4a4a'});return}
     txt(g,B.res.good?'REWARD: FULL SUPER METER NEXT FIGHT':'NO REWARD THIS TIME',W/2,112,8,B.res.good?'#9dffcf':'#aaa','center');
     button(g,W/2-60,132,120,20,'NEXT FIGHT',()=>{const a=B.after;G.bonus=null;a&&a()},{def:true});return}
   if(G.paused&&G.ml){renderMoveList(g);return}
   if(G.paused){g.fillStyle='rgba(6,3,16,0.8)';g.fillRect(0,0,W,H);bigTxt(g,'PAUSE',W/2,34,16);button(g,W/2-70,56,140,18,'RESUME',()=>{G.paused=false},{def:true});button(g,W/2-70,80,140,18,'RESTART',()=>{G.paused=false;startBonus(B.type,B.after)});
     button(g,W/2-70,104,140,18,'MOVE LIST',()=>{G.ml={tag:0,stance:null};SFX.sel()},{col:'#ffd23f'});
     button(g,W/2-70,128,140,18,'SETTINGS',()=>{G.setFrom='bonus';G.setWarn=null;G.setRestart=false;go('settings')},{col:'#b48cff'});
-    if(B.free)button(g,W/2-70,152,140,18,'CHARACTER SELECT',()=>{G.paused=false;G.bonus=null;G.selMode='bonus';G.training=false;G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')},{col:'#ff8a3a'});
+    if(B.free)button(g,W/2-70,152,140,18,'CHARACTER SELECT',()=>askSel(()=>{G.paused=false;G.bonus=null;G.selMode='bonus';G.training=false;G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')}),{col:'#ff8a3a'});
     button(g,W/2-70,B.free?176:152,140,18,B.free?'QUIT TO MENU':'SKIP (NO REWARD)',()=>{if(B.free)askMenu(()=>{G.paused=false;G.bonus=null;newDemo();go('title')});else{G.paused=false;const a=B.after;G.bonus=null;a&&a()}},{col:'#ff4a4a'});return}
 }
 function startFreeBonus(){G.selMode='bonus';startBonus(G.bonusType||'car',null)}
