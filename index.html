@@ -4860,7 +4860,7 @@ function sel2Floor(g,pre){if(pre){const gr=g.createLinearGradient(0,118,0,H);gr.
    tag(c) -> {sel:frame colour, ci, l/lc: label + colour (top left), r/rc: label + colour (top right)} for a picked fighter,
    rtag() the same for the RANDOM card, tap(c,i,isRandom). Archon takes the last slot once he is unlocked (or picked) */
 function drawRoster2(g,opt){const open=archonOpen()||opt.boss,cells=[...CHARS.slice(0,7),RANDOM_CARD,...CHARS.slice(7),open?CH[BOSS_ID]:'lock'],cw=40,ch=31,gap=3;
-  const chip=(t,col,x,y,right)=>{if(!t)return;const w=t.length*6+5;sqBox(g,right?x-w:x,y,w,9,col);txt(g,t,(right?x-w:x)+3,y+1,6,'#fff','left',false)};
+  const chip=(t,col,x,y,right)=>{if(!t)return;const w=t.length*6+5;sqBox(g,right?x-w:x,y,w,9,col);txt(g,t,(right?x-w:x)+3,y+1,6,chipInk(col),'left',false)};
   const row=(arr,y)=>{const x0=Math.round((W-(arr.length*cw+(arr.length-1)*gap))/2);arr.forEach((c,i)=>{const x=x0+i*(cw+gap),rnd=c===RANDOM_CARD,lk=c==='lock',t=(lk?null:rnd?(opt.rtag&&opt.rtag()):opt.tag(c))||null,hi=!!t,bc=hi?t.sel:'#5a4a8a';
       g.save();sqPath(g,x+0.5,y+0.5,cw-1,ch-1);g.clip();g.fillStyle='#0e0820';g.fillRect(x,y,cw,ch);
       if(!rnd&&!lk){const sk=skinOf(c,hi?(t.ci||0):0),lg=g.createLinearGradient(0,y,0,y+ch);lg.addColorStop(0,shade(outfit(sk.ch,sk.col),hi?0.05:-0.35));lg.addColorStop(1,'#120a26');g.fillStyle=lg;g.fillRect(x,y,cw,ch);
@@ -4875,6 +4875,7 @@ function drawRoster2(g,opt){const open=archonOpen()||opt.boss,cells=[...CHARS.sl
 function sel2Top(g,title,col,back,mode,nx){button(g,6,3,56,15,'<',back);const R=nx?W-108:W-6;if(nx)button(g,W-102,2,96,17,nx.l,nx.cb,{col:nx.on?'#ffd23f':'#555',def:true});
   if(mode){const L=vsModeList(),cur=Math.max(0,L.indexOf(G.selMode)),m=L[cur];arrowSel(g,68,2,112,17,{vs:'VS',tag:'TAG',brawl:'BRAWL'}[m],m==='brawl'?'#ff8aa8':'#7fd8ff',()=>setVsMode(L[(cur+L.length-1)%L.length]),()=>setVsMode(L[(cur+1)%L.length]),!LS.get('modeSeen',false));txt(g,title,(186+R)/2,7,8,col,'center')}
   else txt(g,title,(68+R)/2,7,8,col,'center')}
+const chipInk=c=>{const m=/^#([0-9a-f]{6})$/i.exec(c||'');if(!m)return'#fff';const n=parseInt(m[1],16);return((n>>16)*0.3+((n>>8)&255)*0.59+(n&255)*0.11)>165?'#1a1036':'#fff'};
 function sel2Name(g,name,x,al,pc,pl){const tw=pl.length*8+4;sqBox(g,al==='left'?x:x-tw,119,tw,11,pc);txt(g,pl,al==='left'?x+2:x-tw+2,121,8,'#fff','left',false);
   const sz=name.length>7?12:16,w=name.length*sz;bigTxt(g,name,al==='left'?x+tw+6+w/2:x-tw-6-w/2,125,sz,'#ffffff',pc)}
 function renderArcadeSelect(g){menuBg(g);const s=G.sel;s.c1=s.c1||0;
@@ -4994,7 +4995,7 @@ function renderBrawlSelect(g){menuBg(g);sel2Floor(g,true);
   for(let i=0;i<n;i++){const x=xs[i],id=s.b[i],f=x<W/2?1:-1;if(id)sel2Big(g,CH[id],s.bc[i],x,f,BR_COL[i],!!s.bh[i],true,1.0,118);else sel2Empty(g,x,80,i===k?(i?'PICK CPU '+i:'YOUR PICK'):i?'RANDOM':'')}
   sel2Floor(g,false);
   for(let i=0;i<n;i++){const x=xs[i],id=s.b[i],c=id?CH[id]:null,l=lab(i),nm=c?(s.bh[i]?'RANDOM':c.name):(i?'CPU '+i:'YOU'),tw=l.length*6+5,w=tw+4+nm.length*8,x0=Math.round(x-w/2);
-    sqBox(g,x0,121,tw,10,BR_COL[i]);txt(g,l,x0+3,123,6,'#fff','left',false);txt(g,nm,x0+tw+4,122,8,c?'#fff':'#9a8fc8');
+    sqBox(g,x0,121,tw,10,BR_COL[i]);txt(g,l,x0+3,123,6,chipInk(BR_COL[i]),'left',false);txt(g,nm,x0+tw+4,122,8,c?'#fff':'#9a8fc8');
     if(c&&!s.bh[i])selPicker(g,x,135,c,s.bc[i],d=>{s.bc[i]=stepCi(c,s.bc[i],d)},'center')}
   button(g,6,3,56,15,'<',()=>{let j=-1;for(let i=n-1;i>=0;i--)if(s.b[i]){j=i;break}if(j<0)go('title');else{s.b[j]=null;s.bh[j]=false;s.bc[j]=0}});
   {const L=vsModeList(),cur=Math.max(0,L.indexOf(G.selMode));arrowSel(g,68,2,112,17,'BRAWL','#ff8aa8',()=>setVsMode(L[(cur+L.length-1)%L.length]),()=>setVsMode(L[(cur+1)%L.length]),!LS.get('modeSeen',false))}
@@ -5041,10 +5042,10 @@ function brawlVS(g){const R=G.brawl,t=G.vsT,n=R.F.length,F=R.teams?R.F.slice().s
   for(let i=-H;i<W;i+=16){g.fillStyle='rgba(140,60,90,0.16)';g.beginPath();g.moveTo(i+(G.tick*1.5%16),0);g.lineTo(i+8+(G.tick*1.5%16),0);g.lineTo(i+8+H+(G.tick*1.5%16),H);g.lineTo(i+H+(G.tick*1.5%16),H);g.fill()}
   bigTxt(g,R.teams?'TEAM BRAWL':'BRAWL',W/2,18,16,'#fff6a0','#ff7a1a');
   F.forEach((f,i)=>{const x=x0+i*step,left=x<W/2,slide=Math.max(0,20-t)*8*(left?-1:1),c=brCol(f);g.save();g.translate(slide,0);
-    sqBox(g,x-42,44,84,140,'rgba(0,0,0,0.35)',c);
+    sqBox(g,x-40,44,80,140,'rgba(0,0,0,0.35)',c);
     g.save();g.translate(x,160);g.scale(0.9,0.9);drawChar(g,f.ch,Object.assign({},POSES.idle),0,0,left?1:-1,{},{pal:f.pal});g.restore();
     txt(g,f.ch.name,x,166,8,'#ffffff','center');txt(g,brTag(f),x,52,8,f===G.me?'#9dffcf':c,'center');g.restore()});
-  if(t>20){if(R.teams){const nr=F.filter(f=>f.team===0).length;bigTxt(g,'VS',x0+(nr-0.5)*step,118,16,'#ffffff','#ff4a5a')}else for(let i=0;i<n-1;i++)bigTxt(g,'VS',x0+(i+0.5)*step,118,8,'#ffffff','#ff4a5a')}
+  if(t>20){if(R.teams){const nr=F.filter(f=>f.team===0).length;bigTxt(g,'VS',x0+(nr-0.5)*step,118,8,'#ffffff','#ff4a5a')}else for(let i=0;i<n-1;i++)bigTxt(g,'VS',x0+(i+0.5)*step,118,8,'#ffffff','#ff4a5a')}
   if(R.teams){const nr=F.filter(f=>f.team===0).length;txt(g,'RED',x0+(nr-1)*step/2,194,8,BR_TEAM[0],'center');txt(g,'BLUE',x0+(nr+(n-nr-1)/2)*step,194,8,BR_TEAM[1],'center');if(R.ff)txt(g,'FRIENDLY FIRE ON',W/2,208,8,'#ff8a3a','center')}
 }
 function brMarkers(g,camX,front){for(const f of G.brawl.F){if(f.hidden||f.ko)continue;const c=brCol(f),x=f.x-camX;
@@ -5092,7 +5093,7 @@ function renderStageSel(g){
   if(NET){const el=performance.now()-(G.ssAt||performance.now()),left=Math.max(0,Math.ceil((NET_SS_LIMIT-el)/1000));if(host&&el>=NET_SS_LIMIT&&SS_THEN){stageConfirm();return}
     txt(g,watch?'HOST IS CHOOSING THE STAGE...':'YOU PICK THE STAGE (HOST)',W/2,5,8,watch?'#ff8aff':'#ffd23f','center');txt(g,left+'s',W-8,5,8,left<=5?'#ff4a4a':'#8a80b0','right')}
   if(!NET)button(g,4,2,24,13,'<',()=>{SS_THEN=null;go(G.selMode==='brawl'?'brawlopt':(G.selMode==='vs'||G.selMode==='tag')&&!G.training?'rules':'select')});
-  else if(host)button(g,W-58,2,24,13,'<',()=>{SS_THEN=null;NX.ctrlSend({t:'stageback'});NET.ready=false;NET.rready=false;G.mode='netsel'});
+  else if(host)button(g,4,2,24,13,'<',()=>{SS_THEN=null;NX.ctrlSend({t:'stageback'});NET.ready=false;NET.rready=false;G.mode='netsel'});
   // grid: 8 x 2 tiles, the 16th is RANDOM
   const n=STAGES.length,tw=45,th=26,gap=2,x0=5,y0=20;
   for(let k=0;k<16;k++){const i=k<n?k:-1;if(k>n)break;const x=x0+(k%8)*(tw+gap),y=y0+Math.floor(k/8)*(th+gap),on=G.stageSel===i;
@@ -5298,7 +5299,7 @@ function renderResult(g){
   if(G.net){const N=G.net;if(N){txt(g,'ROLLBACKS MAX '+N.rbMax+'F  DESYNC FIXES '+N.resyncs,W/2,H-10,8,'#5a5080','center');
       b('REMATCH',()=>{N.ready=false;G.result=null;N.live=false;G.mode='netsel';netSelBeat(true)},{def:true});b('LEAVE',()=>{NX.ctrlSend({t:'bye'});netLost('')},{col:'#ff4a4a'})}return}
   if(G.training){b('AGAIN',()=>startMatch(),{def:true})}
-  else if(G.b4){y=134;const B=G.b4,left=B.host&&B.endT?Math.max(0,Math.ceil((RM_RES_MS-(performance.now()-B.endT))/1000)):null;txt(g,'NEXT MATCH'+(left!=null?' IN '+left:' SOON'),W/2,y-10,8,'#ffd23f','center');
+  else if(G.b4){y=134;const B=G.b4,left=B.host&&B.endT?Math.max(0,Math.ceil((RM_RES_MS-(performance.now()-B.endT))/1000)):null;txt(g,'NEXT MATCH'+(left!=null?' IN '+left:' SOON'),W/2,y-13,8,'#ffd23f','center');
     if(B.host){b('NEXT MATCH NOW',()=>rmAfter(),{def:true});b('BACK TO LOBBY',()=>b4ToLobby(),{col:'#7fd8ff'});b('CLOSE ROOM',()=>b4Lost(''),{col:'#ff4a4a'})}
     else b('LEAVE ROOM',()=>b4Lost(''),{col:'#ff4a4a'});return}
   else if(r.brawl){y=134;b('REMATCH',()=>ADS.gate(()=>startBrawl()),{def:true});b('NEW FIGHTERS',()=>ADS.gate(()=>{brSelReset();go('select')}),{col:'#ff8a3a'});b('MAIN MENU',()=>ADS.gate(()=>{newDemo();go('title')}),{col:'#ff4a4a'});return}
@@ -6455,7 +6456,7 @@ function renderB4Sel(g){const B=G.b4;if(!B||!B.L){G.mode='b4lobby';return}const 
       row(119,'1',p.c,p.ci,d=>{meP.ci=stepCi(CH[meP.c],meP.ci|0,d);rmSendPick()});row(134,'2',p.c2,p.ci2,d=>{meP.ci2=stepCi(CH[meP.c2],meP.ci2|0,d);rmSendPick()});
       const t=(locked(id)?'OK ':'')+(me?'YOU':fitS(nick(id),14)),w=t.length*8+6;sqBox(g,left?7:W-7-w,104,w,12,BK);txt(g,t,left?10:W-10,106,8,locked(id)?'#9dffcf':'#c8c0e8',left?'left':'right')}
     else if(duo){sel2Name(g,nmOf(p.c),left?10:W-10,left?'left':'right',col,tagOf(id));sub(id,left?10:W-10,135,left?'left':'right',p.c,p.ci,d=>{meP.ci=stepCi(CH[meP.c],meP.ci|0,d);LS.set('b4pick',meP.c);rmSendPick()})}
-    else{const x=xs[i],l=tagOf(id),nm=nmOf(p.c),tw=l.length*6+5,w=tw+4+nm.length*8,x0=Math.round(x-w/2);sqBox(g,x0,121,tw,10,col);txt(g,l,x0+3,123,6,'#fff','left',false);txt(g,nm,x0+tw+4,122,8,p.c?'#fff':'#9a8fc8');
+    else{const x=xs[i],l=tagOf(id),nm=nmOf(p.c),tw=l.length*6+5,w=tw+4+nm.length*8,x0=Math.round(x-w/2);sqBox(g,x0,121,tw,10,col);txt(g,l,x0+3,123,6,chipInk(col),'left',false);txt(g,nm,x0+tw+4,122,8,p.c?'#fff':'#9a8fc8');
       if(!isCpuId(id))sub(id,x,135,'center',p.c,p.ci,d=>{meP.ci=stepCi(CH[meP.c],meP.ci|0,d);LS.set('b4pick',meP.c);rmSendPick()})}});
   if(duo)bigTxt(g,'VS',W/2,96,20,'#fff6a0','#ff7a1a');
   /* top bar: BACK (leave), title, timer, LOCK IN */
@@ -6549,7 +6550,7 @@ function qmTick(){if(!QM.on||G.net)return;const now=performance.now(),el=(now-QM
 function renderQuick(g){const el=Math.max(0,(performance.now()-QM.t0)/1000),mm=Math.floor(el/60),ss=Math.floor(el%60);
   bigTxt(g,'QUICK MATCH',W/2,20,16,'#ffffff','#7fd8ff');button(g,4,2,24,13,'<',()=>{qmStop();NU.view='main'});
   modeLabel(g,W/2-60,38,120,16,'VERSUS','#ffd23f');
-  const cx=W/2,cy=96;if(QM.phase==='search'){for(let i=0;i<12;i++){const a=i/12*6.283+G.tick*0.08,al=((i+(G.tick>>2))%12)/12;g.fillStyle='rgba(127,216,255,'+al.toFixed(2)+')';g.fillRect(Math.round(cx+Math.cos(a)*18-2),Math.round(cy+Math.sin(a)*18-2),4,4)}
+  const cx=W/2,cy=90;if(QM.phase==='search'){for(let i=0;i<12;i++){const a=i/12*6.283+G.tick*0.08,al=((i+(G.tick>>2))%12)/12;g.fillStyle='rgba(127,216,255,'+al.toFixed(2)+')';g.fillRect(Math.round(cx+Math.cos(a)*25-2),Math.round(cy+Math.sin(a)*25-2),4,4)}
     txt(g,mm+':'+String(ss).padStart(2,'0'),cx,cy-4,8,'#fff','center');
     txt(g,el>20?'SEARCHING EVERYWHERE'+'.'.repeat((G.tick>>4)%4):el>10?'SEARCHING NEARBY REGIONS'+'.'.repeat((G.tick>>4)%4):'SEARCHING NEAR YOU'+'.'.repeat((G.tick>>4)%4),W/2,124,8,'#7fd8ff','center');
     txt(g,el<=20?'WIDENING THE SEARCH IN 0:'+String(Math.ceil((el>10?20:10)-el)).padStart(2,'0'):(QM.others?QM.others+' OTHER'+(QM.others>1?'S':'')+' SEARCHING':'IT CAN TAKE A MINUTE AT QUIET TIMES'),W/2,136,8,'#5a5080','center')}
@@ -6591,8 +6592,8 @@ function renderCreate(g){const o=crOpt(),sv=()=>{LS.set('crOpt',o);SFX.sel()};bi
 function renderMFound(g){const N=G.net;menuBg(g);const t=G.tick-(N&&N.mfT||0);
   bigTxt(g,'MATCH FOUND!',W/2,26,20,'#fff6a0','#ffd23f');
   const me=myNick(),op=(N&&N.rname)||QM.opp||'PLAYER';
-  for(const [i,nm,c,lab] of [[0,me,'#ffd23f','YOU'],[1,op,'#7fd8ff','OPPONENT']]){const x=i?W-174:24;sqBox(g,x,58,150,70,'#1c1234',c);
-    txt(g,nm,x+75,82,8,i?'#7fd8ff':'#fff6a0','center');txt(g,lab,x+75,104,8,'#9a8fc8','center')}
+  for(const [i,nm,c,lab] of [[0,me,'#ffd23f','YOU'],[1,op,'#7fd8ff','OPPONENT']]){const x=i?W-160:8;sqBox(g,x,58,152,70,'#1c1234',c);
+    txt(g,fitS(nm,18),x+76,82,8,i?'#7fd8ff':'#fff6a0','center');txt(g,lab,x+76,104,8,'#9a8fc8','center')}
   bigTxt(g,'VS',W/2,93,24,'#ffffff','#ff4a4a');
   if(N&&N.ping){const ms=Math.round(N.ping),c=ms<60?'#5aff8a':ms<120?'#ffd23f':'#ff5a4a';txt(g,ms+'MS',W/2,150,8,c,'center')}
   txt(g,'PICK YOUR FIGHTER IN '+Math.max(1,3-Math.floor(t/60)),W/2,184,8,'#fff','center');
@@ -6620,12 +6621,12 @@ function renderNet(g){
     b('FIND A ROOM',()=>{NU.err='';NU.tip='';FR.rooms=null;NU.view='find';frFetch(true);SFX.sel()},{col:'#7fd8ff'},'BROWSE PUBLIC ROOMS');
     b('CREATE ROOM',()=>{NU.err='';NU.view='create';SFX.sel()},{col:'#9dffcf'},brawlOn()?'VERSUS, TAG OR BRAWL':'VERSUS OR TAG');
     b('JOIN WITH CODE',()=>{NU.err='';panelJoin()},{col:'#c08aff'},'A FRIEND\'S ROOM CODE');
-    mmStats();if(MM_API&&NU.online!=null){g.fillStyle='#5aff8a';g.fillRect(W/2-64,H-10,4,4);txt(g,NU.online+' PLAYER'+(NU.online===1?'':'S')+' ONLINE',W/2+4,H-12,8,'#9dffcf','center')}}
+    mmStats();if(MM_API&&NU.online!=null){const ot=NU.online+' PLAYER'+(NU.online===1?'':'S')+' ONLINE';sqBox(g,Math.round(W/2+4-ot.length*4-9),H-10,5,5,'#5aff8a');txt(g,ot,W/2+4,H-12,8,'#9dffcf','center')}}
   else{let y=72;const b=(l,cb,o,sub)=>{button(g,W/2-90,y,180,20,l,cb,o);if(sub)txt(g,sub,W/2,y+22,8,'#5a5080','center');y+=sub?38:26};
     b('HOST ONLINE',()=>hostOnline(),{def:true},'GET A ROOM CODE TO SHARE');
     b('JOIN ONLINE',()=>{NU.err='';panelJoin()},{col:'#7fd8ff'},'ENTER A FRIEND\'S CODE');
     if(brawlOn())b('HOST BRAWL ROOM',()=>b4HostStart(),{col:'#ff8a3a'},'3-4 PLAYERS, CPUS FILL EMPTY SEATS');
-    txt(g,EMBED?'TIP: ONLINE NEEDS THE DOWNLOADED FILE':NU.tip?NU.tip:'ROLLBACK NETCODE  -  AUTO DELAY  -  '+MAXRB+'F ROLLBACK',W/2,H-24,8,EMBED||NU.tip?'#ffd23f':'#5a5080','center')}
+    txt(g,EMBED?'TIP: ONLINE NEEDS THE DOWNLOADED FILE':NU.tip?NU.tip:'ROLLBACK NETCODE  -  AUTO DELAY',W/2,H-24,8,EMBED||NU.tip?'#ffd23f':'#5a5080','center')}
   if(NU.err)txt(g,NU.err,W/2,(NU.view==='main'||!NU.view)&&!NU.status&&!G.net?H-26:H-12,8,'#ff6a6a','center');/* main menu: above the players-online line */
   updButton(g,W-96,2,92,13);/* online needs both phones on the same version */
 }
