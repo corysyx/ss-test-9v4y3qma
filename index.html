@@ -53,10 +53,12 @@ const W=384,H=224,FLOOR=200,FLOOR_TOP=168,STAGE_W=720,PAD=260,GRAV=0.32;
 const D2R=Math.PI/180;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.random()*a.length|0];
 const FONT='"Press Start 2P",monospace';
-const cv=document.getElementById('game'),cx=cv.getContext('2d');cv.width=W;cv.height=H;
+/* DRAW setting (read before SET exists): 'cpu' asks the browser to draw the small game picture on the processor instead of the graphics chip, which is lighter on phones with a weak graphics chip */
+const DRAW_CPU=(()=>{try{return(JSON.parse(localStorage.getItem('ss_settings')||'{}')||{}).draw==='cpu'}catch(e){return false}})();
+const cv=document.getElementById('game');cv.width=W;cv.height=H;const cx=cv.getContext('2d',DRAW_CPU?{willReadFrequently:true}:undefined);
 const ov=document.getElementById('ov'),ox=ov.getContext('2d');
 const rotEl=document.getElementById('rot');
-let DPR=Math.min(2,window.devicePixelRatio||1);
+let DPR=Math.min(1.5,window.devicePixelRatio||1),OV_ON=true;/* OV_ON: the touch layer has something drawn on it */
 const view={x:0,y:0,s:1,sx:1,sy:1,w:W,h:H};
 let rotDismissed=false;
 /* Android 15+ draws edge-to-edge: keep the game clear of camera cut-outs / rounded corners (safe-area insets) */
@@ -67,7 +69,7 @@ function resize(){
   view.s=s;view.w=W*s;view.h=H*s;/* centre on the whole screen; only slide over if that would put the game under a camera cut-out */const fitC=(full,sz,a,b,old)=>{const lo=a,hi=full-b-sz;return lo<=hi?Math.min(hi,Math.max(lo,(full-sz)/2)):old};view.x=fitC(w,view.w,ins.l,ins.r,Math.min(w-view.w,Math.max(0,ins.l+(aw-view.w)/2)));view.y=fitC(h,view.h,ins.t,ins.b,Math.min(h-view.h,Math.max(0,ins.t+(ah-view.h)/2)));
   view.sx=view.sy=s;if(typeof SET!=='undefined'&&SET.screen==='stretch'&&w>h){/* STRETCH (landscape only) setting: fill the whole screen (picture only - the game itself is unchanged) */view.x=0;view.y=0;view.w=w;view.h=h;view.sx=w/W;view.sy=h/H}
   Object.assign(cv.style,{width:view.w+'px',height:view.h+'px',left:view.x+'px',top:view.y+'px'});
-  DPR=Math.min(2,window.devicePixelRatio||1);ov.width=w*DPR;ov.height=h*DPR;
+  DPR=Math.min(1.5,window.devicePixelRatio||1);ov.width=w*DPR;ov.height=h*DPR;OV_ON=true;
   rotEl.style.display=(h>w*1.05&&!rotDismissed)?'flex':'none';
   if(typeof CRT!=='undefined')CRT.resize();
 }
@@ -5195,7 +5197,8 @@ function renderSettings(g){
   txt(g,'VIBRATION',40,114,8,'#fff');button(g,126,110,80,16,SET.vib?'ON':'OFF',()=>{SET.vib=!SET.vib;saveSettings();if(SET.vib)vib(30,1);SFX.sel()},{col:SET.vib?'#9dffcf':'#ff4a4a'});tag(SET.vib?'vibOff':'vibOn');
   txt(g,'CRT',250,114,8,'#fff');button(g,290,110,86,16,CRT.failed?'N/A':!SET.crt?'OFF':SET.crtMode==='rgb'?'SHARP':SET.crtMode==='rainbow'?'RAINBOW':'BLENDED',()=>{if(CRT.failed)return;if(!SET.crt){SET.crt=true;SET.crtMode='rgb'}else if(SET.crtMode==='rgb')SET.crtMode='comp';else if(SET.crtMode==='comp')SET.crtMode='rainbow';else SET.crt=false;saveSettings();CRT.apply();SFX.sel()},{col:CRT.failed?'#555':SET.crt?'#9dffcf':'#ff4a4a'});tag('crt');
   const seg=(y,label,key,opts,show,note)=>{txt(g,label,40,y+4,8,'#fff');opts.forEach((v,i)=>{const x=126+i*42,on=SET[key]===v;button(g,x,y,38,16,show(v),()=>{if(SET[key]===v)return;if(midRun()&&!G.setRestart){G.setWarn={key,v};SFX.sel();return}SET[key]=v;saveSettings();SFX.sel()},{col:on?'#ffd23f':'#4a3a6a'});tag(key[0]+v);if(v===0)drawInf(g,x+19,y+8,on?'#ffd23f':'#8a80b0')});txt(g,note,300,y+4,8,'#8a80b0')};
-  txt(g,'SCREEN',40,146,8,'#fff');button(g,126,142,80,16,SET.screen==='stretch'?'STRETCH':'NORMAL',()=>{SET.screen=SET.screen==='stretch'?'normal':'stretch';saveSettings();resize();SFX.sel()},{col:SET.screen==='stretch'?'#ff8aff':'#7fd8ff'});tag('scr');if(!CRT.failed)txt(g,'SLOW PHONE? CRT OFF',298,146,8,'#ffb070','center');
+  txt(g,'SCREEN',40,146,8,'#fff');button(g,126,142,80,16,SET.screen==='stretch'?'STRETCH':'NORMAL',()=>{SET.screen=SET.screen==='stretch'?'normal':'stretch';saveSettings();resize();SFX.sel()},{col:SET.screen==='stretch'?'#ff8aff':'#7fd8ff'});tag('scr');txt(g,'DRAW',250,146,8,'#fff');button(g,290,142,86,16,(SET.draw==='cpu'?'CPU':'GPU')+(DRAW_CPU===(SET.draw==='cpu')?'':' *'),()=>{SET.draw=SET.draw==='cpu'?'gpu':'cpu';saveSettings();SFX.sel();/* takes effect when the game starts: from the main menu that is straight away */if(G.setFrom!=='pause'&&G.setFrom!=='bonus'&&!G.net&&!G.b4)setTimeout(()=>location.reload(),150)},{col:SET.draw==='cpu'?'#9dffcf':'#7fd8ff'});
+  txt(g,DRAW_CPU!==(SET.draw==='cpu')?'* DRAW CHANGES WHEN YOU RESTART THE GAME':'SLOW PHONE? TRY CRT OFF AND DRAW CPU',W/2,164,8,'#ffb070','center');
   button(g,DBG_UI?40:W/2-70,178,140,18,'TEST SOUND',()=>{initAudio();SFX.hit(1)},{col:'#ffd23f'});tag('snd');
   if(DBG_UI)button(g,204,178,140,18,dbgAny()?'DEBUG MENU (ON)':'DEBUG MENU',()=>{G.mode='debug';SFX.sel()},{col:dbgAny()?'#ff8aff':'#b48cff'});
   if(G.setRestart){button(g,4,2,66,13,'RESTART',()=>{G.setRestart=false;restartRun()},{col:'#ff8a3a',def:true})}else
@@ -5348,8 +5351,13 @@ function renderResult(g){
   b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff4a4a'});
 }
 function renderOverlay(){
-  const g=ox;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,ov.width,ov.height);if(!inFightControls())return;
-  g.scale(DPR,DPR);const now=performance.now();
+  const g=ox,now=performance.now();
+  /* the touch layer covers the whole screen: when there is nothing on it, it is hidden and left alone, so the phone does not have to blend an empty full-screen layer every frame */
+  if(inFightControls())IN.trails=IN.trails.filter(t=>!t.end||now-t.end<380),IN.pops=IN.pops.filter(p=>now-p.t<650);
+  const need=inFightControls()&&!!((IN.touch&&G.hint<420)||IN.left||IN.trails.length||IN.pops.length);
+  if(!need){if(OV_ON){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,ov.width,ov.height);ov.style.visibility='hidden';OV_ON=false}return}
+  if(!OV_ON){ov.style.visibility='visible';OV_ON=true}
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,ov.width,ov.height);g.scale(DPR,DPR);
   if(IN.touch&&G.hint<420){const a=Math.min(1,(420-G.hint)/60)*0.6;g.globalAlpha=a;g.font='11px '+FONT;g.textAlign='center';g.fillStyle='#fff';
     g.fillText('◀ DRAG TO MOVE ▶',innerWidth*0.21,innerHeight-30);g.fillText('TAP / SWIPE / ARC TO ATTACK',innerWidth*0.71,innerHeight-30);
     g.fillStyle='rgba(255,255,255,0.15)';g.fillRect(innerWidth*0.42,innerHeight*0.25,2,innerHeight*0.6);g.globalAlpha=1}
@@ -6737,7 +6745,7 @@ const nextIn=(o,ci)=>o[(o.indexOf(ci)+1)%o.length];
 
 let last=performance.now(),acc=0;
 let dbgSlowN=0;function dbgStepOK(){if(DBG.speed<=1||!dbgLive()||(G.mode!=='fight'&&G.mode!=='bonus')||G.paused)return true;return(++dbgSlowN%DBG.speed)===0}
-function frame(now){if(SET.crt&&CRT.ok)CRT.__pending=true;G.fpsAvg=lerp(G.fpsAvg||16.7,Math.min(100,now-last),0.05);acc+=Math.min(100,now-last);last=now;let n=0;const cap=(G.net&&G.net.live)||(G.b4&&G.b4.N)?10:4;/* online: catch up fully after a slow frame, otherwise the rival has to wait for us */while(acc>=1000/60&&n<cap){if(!window.__freeze&&dbgStepOK())step();acc-=1000/60;n++}if(n>=cap)acc=0;render();CRT.draw();requestAnimationFrame(frame)}
+function frame(now){if(SET.crt&&CRT.ok)CRT.__pending=true;G.fpsAvg=lerp(G.fpsAvg||16.7,Math.min(100,now-last),0.05);acc+=Math.min(100,now-last);last=now;let n=0;const cap=(G.net&&G.net.live)||(G.b4&&G.b4.N)?10:4;/* online: catch up fully after a slow frame, otherwise the rival has to wait for us */while(acc>=1000/60&&n<cap){if(!window.__freeze&&dbgStepOK())step();acc-=1000/60;n++}if(n>=cap)acc=0;/* 90Hz and 120Hz screens: nothing has moved between game ticks, so the picture is only redrawn when a tick ran */if(n>0||!frame.drawn){frame.drawn=true;render();CRT.draw()}requestAnimationFrame(frame)}
 function boot(){ADS.init();setTimeout(()=>UPD.check(true),3000);resize();CRT.resize();STAGES=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14].map(buildStage);try{document.fonts&&document.fonts.ready.then(()=>{STAGES[TRAIN_STAGE]=buildStage(TRAIN_STAGE)})}catch(e){}newDemo();requestAnimationFrame(frame)}
 if(document.fonts&&document.fonts.load){Promise.race([document.fonts.load('8px "Press Start 2P"'),new Promise(r=>setTimeout(r,1500))]).then(boot,boot)}else boot();
 window.__G=G;
