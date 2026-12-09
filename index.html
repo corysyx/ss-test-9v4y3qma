@@ -1759,7 +1759,9 @@ class Fighter{
     return{x:this.x-w/2,y,w,h}}
   canBlock(){return['idle','walk','crouch','block','land'].includes(this.state)&&!this.air}
   pick(a){const m=this.pick0(a);/* Jack: no new projectile (cutter, blade, hurricane) while his powered-up Cutter is still on screen */
-    if(m&&(m.proj||m.projs)&&G.projs.some(p=>p.owner===this&&p.pw&&!p.dead))return null;return m}
+    if(m&&(m.proj||m.projs)&&G.projs.some(p=>p.owner===this&&p.pw&&!p.dead))return null;
+    /* Sol: never more than two orbs out at once (ground or air); a new one has to wait until one hits or fades */
+    if(m&&m.proj&&m.proj.type==='orb'&&G.projs.filter(p=>p.owner===this&&p.type==='orb'&&!p.dead).length>=ORB_MAX)return null;return m}
   pick0(a){const M=this.moves;
     const ck=k=>(this.stance&&M['c'+k])?M['c'+k]:M[k];
     if(a==='SU'){if(this.meter<100)return null;if(this.air)return(M.aSU&&!this.airSp)?M.aSU:null;return ck('SU')}
@@ -2018,6 +2020,7 @@ function kiSound(f,pr){const id=f.ch&&f.ch.id,t=pr.type;
   if(t==='bolt')return'ki_elec';if(t==='bigbolt')return'ki_bigelec';if(t==='dflame'||t==='pyro')return'ki_flame';if(t==='flame')return'ki_fire';if(t==='orb')return'ki_plasma';if(t==='pillar')return'ki_pillar';if(t==='firepillar'||t==='dragon')return'ki_skyflame';if(t==='wave')return'ki_water2';if(t==='boom'||t==='blade'||t==='hurricane')return'ki_small';return null}
 /* Jack: the Sonic Hurricane layers the sonic ki on top of the small ki blast (the powered Cutter+Blade does too, see below) */
 const KI_LAYER={hurricane:'ki_sonic'};
+const ORB_MAX=2;
 function spawnProj(f,pr){{let k=kiSound(f,pr);const k2=KI_LAYER[pr.type],lv=k2?0.75:1;/* several projectiles fired together (Frost Shards) make one sound */if(k&&f.sndT===G.tick&&f.sndK===k)k=null;else if(k){f.sndT=G.tick;f.sndK=k}if(k)play(k,(pr.super||k==='ki_super'?0.95:0.78)*(pr.type==='dflame'?0.5:1)*lv/* Taolin's flames sit 6 dB lower */,{pan:sfxPan(f.x),verb:0.14,vary:0.03});if(k2)play(k2,(pr.super?0.95:0.78)*lv,{pan:sfxPan(f.x),verb:0.14,vary:0.03})}const hp=handPos(f);G.projs.push(Object.assign({},pr,{id:++PID,owner:f,x:pr.ground?f.x+f.facing*24*f.S:pr.ox?clamp(hp.x+f.facing*pr.ox*f.S,16,STAGE_W-16):hp.x,y:pr.ground?f.y+pr.y:hp.y,vx:pr.vx*f.facing,vy:pr.vy||0,
   hits:pr.hits||1,hitsLeft:pr.hits||1,lastHit:-99,t:0,special:true,sup:!!(f.move&&f.move.super),lvl:pr.lvl||'mid',key:'proj',fromAir:!!f.air}));const q=G.projs[G.projs.length-1];if(!pr.ground)q.reach=Math.max(0,Math.abs(hp.x-f.x)-12*f.S);if(pr.at){q.x=f.x+f.facing*pr.at;if(!pr.noQuake)addFx('quake',q.x,FLOOR,1)}if(pr.atOpp!=null){const op=f===G.p1?G.p2:G.p1;q.x=op.x+pr.atOpp*f.facing;q.vx=pr.vx*f.facing}
   /* an air projectile cancelled out of a launcher is aimed at the juggled opponent, a little faster, so the combo connects */
