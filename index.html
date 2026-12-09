@@ -5037,17 +5037,24 @@ function renderBrawlOpt(g){
   else{txt(g,'EVERYONE FOR THEMSELVES',W/2,134,8,'#ff8aa8','center');for(let i=0;i<n;i++)txt(g,who(i),i%2?280:104,150+(i>>1)*14,8,i===0?'#9dffcf':BR_COL[i],'center')}
   button(g,W/2-70,196,140,22,'NEXT: STAGE',()=>openStageSel(()=>startBrawl()),{col:'#ffd23f',def:true});
 }
-function brawlVS(g){const R=G.brawl,t=G.vsT,n=R.F.length,F=R.teams?R.F.slice().sort((a,b)=>a.team-b.team||a.slot-b.slot):R.F,step=n===3?128:96,x0=n===3?64:48;
-  g.fillStyle='#0b0820';g.fillRect(0,0,W,H);
-  for(let i=-H;i<W;i+=16){g.fillStyle='rgba(140,60,90,0.16)';g.beginPath();g.moveTo(i+(G.tick*1.5%16),0);g.lineTo(i+8+(G.tick*1.5%16),0);g.lineTo(i+8+H+(G.tick*1.5%16),H);g.lineTo(i+H+(G.tick*1.5%16),H);g.fill()}
-  bigTxt(g,R.teams?'TEAM BRAWL':'BRAWL',W/2,18,16,'#fff6a0','#ff7a1a');
-  F.forEach((f,i)=>{const x=x0+i*step,left=x<W/2,slide=Math.max(0,20-t)*8*(left?-1:1),c=brCol(f);g.save();g.translate(slide,0);
-    sqBox(g,x-40,44,80,140,'rgba(0,0,0,0.35)',c);
-    g.save();g.translate(x,160);g.scale(0.9,0.9);drawChar(g,f.ch,Object.assign({},POSES.idle),0,0,left?1:-1,{},{pal:f.pal});g.restore();
-    txt(g,f.ch.name,x,166,8,'#ffffff','center');txt(g,brTag(f),x,52,8,f===G.me?'#9dffcf':c,'center');g.restore()});
-  if(t>20){if(R.teams){const nr=F.filter(f=>f.team===0).length;bigTxt(g,'VS',x0+(nr-0.5)*step,118,8,'#ffffff','#ff4a5a')}else for(let i=0;i<n-1;i++)bigTxt(g,'VS',x0+(i+0.5)*step,118,8,'#ffffff','#ff4a5a')}
-  if(R.teams){const nr=F.filter(f=>f.team===0).length;txt(g,'RED',x0+(nr-1)*step/2,194,8,BR_TEAM[0],'center');txt(g,'BLUE',x0+(nr+(n-nr-1)/2)*step,194,8,BR_TEAM[1],'center');if(R.ff)txt(g,'FRIENDLY FIRE ON',W/2,208,8,'#ff8a3a','center')}
+function brawlVS(g){const R=G.brawl,t=G.vsT,n=R.F.length,F=R.teams?R.F.slice().sort((a,b)=>a.team-b.team||a.slot-b.slot):R.F,step=W/n,sl=22,slide=Math.max(0,20-t)*12;
+  g.fillStyle='#000';g.fillRect(0,0,W,H);
+  /* one slanted panel per fighter, in their outfit colour, with moving scanlines - the same look as the 1 vs 1 card */
+  const edge=(i,y)=>i<=0?-40:i>=n?W+40:i*step+sl/2-sl*y/H;
+  F.forEach((f,i)=>{const cx0=(i+0.5)*step,left=cx0<W/2,mid=Math.abs(cx0-W/2)<1,oc=outfit(f.ch,f.col);g.save();g.beginPath();g.moveTo(edge(i,0),0);g.lineTo(edge(i+1,0),0);g.lineTo(edge(i+1,H),H);g.lineTo(edge(i,H),H);g.closePath();g.clip();
+    const gr=g.createLinearGradient(i*step,0,(i+1)*step,0);gr.addColorStop(0,shade(oc,left||mid?-0.6:-0.15));gr.addColorStop(1,shade(oc,left&&!mid?-0.15:-0.6));g.fillStyle=gr;g.fillRect(0,0,W,H);
+    for(let y=0;y<H;y+=6){g.fillStyle='rgba(255,255,255,0.05)';g.fillRect(0,y+(i%2?6-(t%6):t%6),W,2)}
+    g.save();g.translate(cx0+(left?-slide:slide)*(mid?0:1),H+14+(mid?slide:0));g.scale(n===3?1.75:1.5,n===3?1.75:1.5);drawChar(g,f.ch,POSES.idle,0,0,left||mid?1:-1,cardObjs['b'+i+f.ch.id]||(cardObjs['b'+i+f.ch.id]={}),{pal:f.pal});g.restore();
+    const bg=g.createLinearGradient(0,H-64,0,H);bg.addColorStop(0,'rgba(0,0,0,0)');bg.addColorStop(0.6,'rgba(0,0,0,0.7)');bg.addColorStop(1,'rgba(0,0,0,0.85)');g.fillStyle=bg;g.fillRect(0,H-64,W,64);
+    if(R.teams){g.fillStyle=BR_TEAM[f.team];g.fillRect(0,H-4,W,4)}g.restore();
+    const nx=cx0-sl/2+3,c=brCol(f);txt(g,f.ch.name,nx,H-32,f.ch.name.length*12<=step-20?12:10,'#fff','center');txt(g,brTag(f),nx,H-17,8,f===G.me?'#9dffcf':c,'center')});
+  g.strokeStyle='#fff';for(let i=1;i<n;i++){const team=R.teams&&F[i-1].team===F[i].team;g.lineWidth=team?1:3;g.globalAlpha=team?0.5:1;g.beginPath();g.moveTo(edge(i,0),0);g.lineTo(edge(i,H),H);g.stroke()}g.globalAlpha=1;
+  bigTxt(g,R.teams?'TEAM BRAWL':'BRAWL',W/2,18,16,'#ffffff','#ff7a1a');if(R.teams&&R.ff)txt(g,'FRIENDLY FIRE ON',W/2,34,8,'#ff8a3a','center');
+  /* VS slams in on every dividing line (one big VS between the two teams) */
+  if(t>14){const z=Math.max(1,t<24?3-(t-14)*0.2:1),vs=(x,sz)=>{g.save();g.translate(x,H/2);g.scale(z,z);bigTxt(g,'VS',0,0,sz,'#ffffff','#ff2a5a');g.restore()};
+    if(R.teams){const nr=F.filter(f=>f.team===0).length;vs(nr*step,32)}else for(let i=1;i<n;i++)vs(i*step,n===3?24:20)}
 }
+
 function brMarkers(g,camX,front){for(const f of G.brawl.F){if(f.hidden||f.ko)continue;const c=brCol(f),x=f.x-camX;
     if(!front){g.strokeStyle=c;g.globalAlpha=0.85;g.lineWidth=1.5;g.beginPath();g.ellipse(x,FLOOR+1,14*f.S,3.2,0,0,7);g.stroke();g.globalAlpha=1;continue}
     const top=f.hurt().y-9;g.fillStyle=c;g.beginPath();g.moveTo(x-3,top-3);g.lineTo(x+3,top-3);g.lineTo(x,top+1);g.fill();
@@ -5127,19 +5134,22 @@ function renderVS(g){if(G.brawl)return brawlVS(g);
   g.save();g.beginPath();g.moveTo(0,0);g.lineTo(W/2+30,0);g.lineTo(W/2-30,H);g.lineTo(0,H);g.clip();
   let gr=g.createLinearGradient(0,0,W/2,0);gr.addColorStop(0,shade(outfit(G.p1.ch,G.p1.col),-0.6));gr.addColorStop(1,shade(outfit(G.p1.ch,G.p1.col),-0.1));g.fillStyle=gr;g.fillRect(0,0,W,H);
   for(let i=0;i<H;i+=6){g.fillStyle='rgba(255,255,255,0.05)';g.fillRect(0,i+(k%6),W,2)}
-  g.translate(110-slide,H+20);g.scale(1.9,1.9);drawChar(g,a,POSES.idle,0,0,1,cardObjs[a.id]||(cardObjs[a.id]={}),{pal:G.p1.pal});g.restore();
+  if(G.tag){const P=tagPartner(0);g.save();g.translate(56-slide*1.4,H+14);g.scale(1.6,1.6);drawChar(g,P.ch,POSES.idle,0,0,1,cardObjs['t0'+P.ch.id]||(cardObjs['t0'+P.ch.id]={}),{pal:P.pal});g.restore();g.fillStyle='rgba(0,0,0,0.3)';g.fillRect(0,0,W,H)}
+  g.translate((G.tag?132:110)-slide,H+20);g.scale(1.9,1.9);drawChar(g,a,POSES.idle,0,0,1,cardObjs[a.id]||(cardObjs[a.id]={}),{pal:G.p1.pal});g.restore();
   g.save();g.beginPath();g.moveTo(W/2+30,0);g.lineTo(W,0);g.lineTo(W,H);g.lineTo(W/2-30,H);g.clip();
   gr=g.createLinearGradient(W/2,0,W,0);gr.addColorStop(0,shade(outfit(G.p2.ch,G.p2.col),-0.1));gr.addColorStop(1,shade(outfit(G.p2.ch,G.p2.col),-0.6));g.fillStyle=gr;g.fillRect(0,0,W,H);
   for(let i=0;i<H;i+=6){g.fillStyle='rgba(255,255,255,0.05)';g.fillRect(0,i-(k%6)+6,W,2)}
-  g.translate(W-110+slide,H+20);g.scale(1.9,1.9);drawChar(g,b,POSES.idle,0,0,-1,{},{pal:G.p2.pal});g.restore();
+  if(G.tag){const P=tagPartner(1);g.save();g.translate(W-56+slide*1.4,H+14);g.scale(1.6,1.6);drawChar(g,P.ch,POSES.idle,0,0,-1,cardObjs['t1'+P.ch.id]||(cardObjs['t1'+P.ch.id]={}),{pal:P.pal});g.restore();g.fillStyle='rgba(0,0,0,0.3)';g.fillRect(0,0,W,H)}
+  g.translate(W-(G.tag?132:110)+slide,H+20);g.scale(1.9,1.9);drawChar(g,b,POSES.idle,0,0,-1,cardObjs['r'+b.id]||(cardObjs['r'+b.id]={}),{pal:G.p2.pal});g.restore();
   g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.moveTo(W/2+30,0);g.lineTo(W/2-30,H);g.stroke();
-  txt(g,a.name,10,10,16,'#fff');txt(g,a.arch,10,30,8,a.archCol);txt(g,b.name,W-10,10,16,'#fff','right');txt(g,b.arch,W-10,30,8,b.archCol,'right');
+  txt(g,a.name,10,10,16,'#fff');txt(g,b.name,W-10,10,16,'#fff','right');
+  if(G.tag){txt(g,'& '+tagPartner(0).ch.name,10,30,8,'#c8c0e8');txt(g,'& '+tagPartner(1).ch.name,W-10,30,8,'#c8c0e8','right')}else{txt(g,a.arch,10,30,8,a.archCol);txt(g,b.arch,W-10,30,8,b.archCol,'right')}
   if(!G.training&&!G.net&&G.selMode==='arcade'&&G.ladder.length)txt(g,'STAGE '+(G.ladderIdx+1)+'/'+G.ladder.length,W/2,H-14,8,'#ffd23f','center');
   if(b.boss&&k%40<30)bigTxt(g,'FINAL BATTLE',W/2,H-40,16,'#fff6a0','#c8202a');
   const s=k<24?3-(k-14)*0.2:1;if(k>14){g.save();g.translate(W/2,H/2);g.scale(Math.max(1,s),Math.max(1,s));bigTxt(g,'VS',0,0,32,'#ffffff','#ff2a5a');g.restore()}
   if(!G.net)BTN.push({x:0,y:0,w:W,h:H,cb:()=>{G.vsT=999}});
   if(G.net)txt(g,'ONLINE MATCH',W/2,H-26,8,'#7fd8ff','center');
-  if(G.tag&&k>20){const t=G.tag.teams;bigTxt(g,'TAG BATTLE',W/2,22,16,'#ffffff','#4aa0ff');txt(g,t[0][0].ch.name+' & '+t[0][1].ch.name,10,H-40,8,'#fff');txt(g,t[1][0].ch.name+' & '+t[1][1].ch.name,W-10,H-40,8,'#fff','right')}
+  if(G.tag&&k>20)bigTxt(g,'TAG BATTLE',W/2,H-44,16,'#ffffff','#4aa0ff');
 }
 /* true while a run of Arcade / VS CPU / Tag Battle is paused underneath the settings screen */
 function midRun(){return!G.net&&!G.training&&['arcade','vs','tag'].includes(G.selMode)&&(G.setFrom==='pause'||G.setFrom==='bonus')}
