@@ -53,9 +53,7 @@ const W=384,H=224,FLOOR=200,FLOOR_TOP=168,STAGE_W=720,PAD=260,GRAV=0.32;
 const D2R=Math.PI/180;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, rnd=(a,b)=>a+Math.random()*(b-a), pick=a=>a[Math.random()*a.length|0];
 const FONT='"Press Start 2P",monospace';
-/* DRAW setting (read before SET exists): 'cpu' asks the browser to draw the small game picture on the processor instead of the graphics chip, which is lighter on phones with a weak graphics chip */
-const DRAW_CPU=(()=>{try{return(JSON.parse(localStorage.getItem('ss_settings')||'{}')||{}).draw==='cpu'}catch(e){return false}})();
-const cv=document.getElementById('game');cv.width=W;cv.height=H;const cx=cv.getContext('2d',DRAW_CPU?{willReadFrequently:true}:undefined);
+const cv=document.getElementById('game');cv.width=W;cv.height=H;const cx=cv.getContext('2d');
 const ov=document.getElementById('ov'),ox=ov.getContext('2d');
 const rotEl=document.getElementById('rot');
 let DPR=Math.min(1.5,window.devicePixelRatio||1),OV_ON=true;/* OV_ON: the touch layer has something drawn on it */
@@ -4177,9 +4175,9 @@ function ghostLayer(g,alpha,draw,glow,at){if(alpha<=0.01)return;const w=g.canvas
 /* EFFECTS setting. FULL: everything. LITE: no glows, blurs, lens flares or super aura, fewer after-images and particles.
    AUTO (default): full until the phone shows it cannot keep up - under about 50 frames a second for a second of fighting
    in total - and then lite for the rest of the session, so it does not flip back and forth in the middle of a super. */
-const LITE={n:0,on:false};
+const LITE={n:0,on:!!LS.get('fxLite',false)};/* remembered: a phone that needed lite starts on lite next time */
 const SLOW=()=>{const q=SET.fxq;if(q==='lite')return true;if(q==='full')return false;return LITE.on||(G.fpsAvg||16.7)>20};
-function liteWatch(){if(LITE.on||(SET.fxq&&SET.fxq!=='auto')||G.mode!=='fight'||G.paused||G.result)return;if((G.fpsAvg||16.7)>20){if(++LITE.n>=60)LITE.on=true}}
+function liteWatch(){if(LITE.on||(SET.fxq&&SET.fxq!=='auto')||G.mode!=='fight'||G.paused||G.result)return;if((G.fpsAvg||16.7)>20){if(++LITE.n>=60){LITE.on=true;LS.set('fxLite',true)}}}
 /* FRAME INFO (debug menu) also shows where each frame's time goes, in thousandths of a second, smoothed: whole picture, stage, fighters, effects, game logic */
 const PF={v:{},m:(k,t0)=>{const d=performance.now()-t0;PF.v[k]=PF.v[k]==null?d:PF.v[k]*0.95+d*0.05},s:k=>(PF.v[k]||0).toFixed(1)};
 const FPSC={n:0,t:0,v:60};/* pictures actually drawn per second, for the FPS COUNTER setting */
@@ -5220,10 +5218,9 @@ function renderSettings(g){
   txt(g,'VIBRATION',40,114,8,'#fff');button(g,126,110,80,16,SET.vib?'ON':'OFF',()=>{SET.vib=!SET.vib;saveSettings();if(SET.vib)vib(30,1);SFX.sel()},{col:SET.vib?'#9dffcf':'#ff4a4a'});tag(SET.vib?'vibOff':'vibOn');
   txt(g,'CRT',250,114,8,'#fff');button(g,290,110,86,16,CRT.failed?'N/A':!SET.crt?'OFF':SET.crtMode==='rgb'?'SHARP':SET.crtMode==='rainbow'?'RAINBOW':'BLENDED',()=>{if(CRT.failed)return;if(!SET.crt){SET.crt=true;SET.crtMode='rgb'}else if(SET.crtMode==='rgb')SET.crtMode='comp';else if(SET.crtMode==='comp')SET.crtMode='rainbow';else SET.crt=false;saveSettings();CRT.apply();SFX.sel()},{col:CRT.failed?'#555':SET.crt?'#9dffcf':'#ff4a4a'});tag('crt');
   const seg=(y,label,key,opts,show,note)=>{txt(g,label,40,y+4,8,'#fff');opts.forEach((v,i)=>{const x=126+i*42,on=SET[key]===v;button(g,x,y,38,16,show(v),()=>{if(SET[key]===v)return;if(midRun()&&!G.setRestart){G.setWarn={key,v};SFX.sel();return}SET[key]=v;saveSettings();SFX.sel()},{col:on?'#ffd23f':'#4a3a6a'});tag(key[0]+v);if(v===0)drawInf(g,x+19,y+8,on?'#ffd23f':'#8a80b0')});txt(g,note,300,y+4,8,'#8a80b0')};
-  txt(g,'SCREEN',40,146,8,'#fff');button(g,126,142,80,16,SET.screen==='stretch'?'STRETCH':'NORMAL',()=>{SET.screen=SET.screen==='stretch'?'normal':'stretch';saveSettings();resize();SFX.sel()},{col:SET.screen==='stretch'?'#ff8aff':'#7fd8ff'});tag('scr');txt(g,'DRAW',250,146,8,'#fff');button(g,290,142,86,16,(SET.draw==='cpu'?'CPU':'GPU')+(DRAW_CPU===(SET.draw==='cpu')?'':' *'),()=>{SET.draw=SET.draw==='cpu'?'gpu':'cpu';saveSettings();SFX.sel();/* takes effect when the game starts: from the main menu that is straight away */if(G.setFrom!=='pause'&&G.setFrom!=='bonus'&&!G.net&&!G.b4)setTimeout(()=>location.reload(),150)},{col:SET.draw==='cpu'?'#9dffcf':'#7fd8ff'});
-  {const O=['off','tl','tr','bl','br'],N={off:'OFF',tl:'TOP LEFT',tr:'TOP RIGHT',bl:'BOTTOM LEFT',br:'BOTTOM RIGHT'},cur=O.includes(SET.fps)?SET.fps:'off';txt(g,'FPS',40,166,8,'#fff');button(g,126,162,108,16,N[cur],()=>{SET.fps=O[(O.indexOf(cur)+1)%O.length];saveSettings();SFX.sel()},{col:cur==='off'?'#4a3a6a':'#5aff8a'})}
-  {const O=['auto','full','lite'],cur=O.includes(SET.fxq)?SET.fxq:'auto';txt(g,'EFFECTS',242,166,8,'#fff');button(g,302,162,74,16,cur==='auto'?(LITE.on?'AUTO-LITE':'AUTO'):cur.toUpperCase(),()=>{SET.fxq=O[(O.indexOf(cur)+1)%3];LITE.on=false;LITE.n=0;saveSettings();SFX.sel()},{col:cur==='lite'?'#9dffcf':cur==='full'?'#ff8aff':'#7fd8ff'})}
-  if(DRAW_CPU!==(SET.draw==='cpu'))txt(g,'* DRAW CHANGES WHEN YOU RESTART THE GAME',W/2,206,8,'#ffb070','center');
+  txt(g,'SCREEN',40,146,8,'#fff');button(g,126,142,80,16,SET.screen==='stretch'?'STRETCH':'NORMAL',()=>{SET.screen=SET.screen==='stretch'?'normal':'stretch';saveSettings();resize();SFX.sel()},{col:SET.screen==='stretch'?'#ff8aff':'#7fd8ff'});tag('scr');if(!CRT.failed)txt(g,'SLOW PHONE? CRT OFF',298,146,8,'#ffb070','center');
+  {const O=['off','tl','tr','bl','br'],N={off:'OFF',tl:'TOP LEFT',tr:'TOP RIGHT',bl:'BOTTOM LEFT',br:'BOTTOM RIGHT'},cur=O.includes(SET.fps)?SET.fps:'off';txt(g,'FPS',40,166,8,'#fff');button(g,126,162,100,16,N[cur],()=>{SET.fps=O[(O.indexOf(cur)+1)%O.length];saveSettings();SFX.sel()},{col:cur==='off'?'#4a3a6a':'#5aff8a'})}
+  {const O=['auto','full','lite'],cur=O.includes(SET.fxq)?SET.fxq:'auto';txt(g,'EFFECTS',232,166,8,'#fff');button(g,292,162,84,16,cur==='auto'?(LITE.on?'AUTO-LITE':'AUTO'):cur.toUpperCase(),()=>{SET.fxq=O[(O.indexOf(cur)+1)%3];LITE.on=false;LITE.n=0;LS.set('fxLite',false);/* choosing a mode by hand forgets the remembered result, so AUTO measures again */saveSettings();SFX.sel()},{col:cur==='lite'?'#9dffcf':cur==='full'?'#ff8aff':'#7fd8ff'})}
   button(g,DBG_UI?40:W/2-70,184,140,18,'TEST SOUND',()=>{initAudio();SFX.hit(1)},{col:'#ffd23f'});tag('snd');
   if(DBG_UI)button(g,204,184,140,18,dbgAny()?'DEBUG MENU (ON)':'DEBUG MENU',()=>{G.mode='debug';SFX.sel()},{col:dbgAny()?'#ff8aff':'#b48cff'});
   if(G.setRestart){button(g,4,2,66,13,'RESTART',()=>{G.setRestart=false;restartRun()},{col:'#ff8a3a',def:true})}else
