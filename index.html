@@ -4775,7 +4775,7 @@ function renderTrialSel(g){if(G.trial)trialLeave();
   button(g,6,3,56,15,'<',()=>go('learn'));txt(g,'COMBO TRIALS',(68+W-108)/2,7,8,'#ffd23f','center');
   button(g,W-102,2,96,17,'TRIAL LIST',open,{col:'#ffd23f',def:true});
   /* roster: every fighter shows how many trials are cleared */
-  drawRoster2(g,{boss:id===BOSS_ID,tag:c=>{if(!ids.includes(c.id))return null;const dd=trialsDone(c.id).filter(Boolean).length,nn=TRIAL_DATA[c.id].length,me=c.id===id;return{sel:me?PK:dd>=nn?'#ffd23f':'#5a4a8a',ci:0,bar:dd/nn,barc:dd>=nn?'#ffd23f':PK}},
+  drawRoster2(g,{boss:id===BOSS_ID,tag:c=>{if(!ids.includes(c.id))return null;const dd=trialsDone(c.id).filter(Boolean).length,nn=TRIAL_DATA[c.id].length,me=c.id===id;return{sel:me?PK:dd>=nn?'#ffd23f':'#5a4a8a',ci:0}},
     tap:(c,i,h)=>{SFX.sel();if(h){G.trSel=pick(ids.filter(q=>q!==id));return}if(!ids.includes(c.id))return;if(c.id===id)open();else G.trSel=c.id}})}
 function renderTutSel(g){if(G.tut)tutLeave();
   menuBg(g);
