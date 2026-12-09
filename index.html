@@ -5374,6 +5374,8 @@ function askMenu(cb){G.ask={cb,mode:G.mode};SFX.sel()}
 function renderAsk(g){const A=G.ask;if(!A)return;if(A.mode!==G.mode){G.ask=null;return}BTN.length=0;g.fillStyle='rgba(4,2,12,0.78)';g.fillRect(0,0,W,H);const px=W/2-118,py=68;sqBox(g,px,py,236,78,'#1a1036','#ff4a4a',2);
   txt(g,'ARE YOU SURE YOU WANT TO',W/2,py+12,8,'#ffffff','center');txt(g,'GO BACK TO THE MAIN MENU?',W/2,py+25,8,'#ffffff','center');
   button(g,px+18,py+46,92,20,'YES',()=>{G.ask=null;A.cb()},{col:'#ff4a4a'});button(g,px+126,py+46,92,20,'NO',()=>{G.ask=null;SFX.sel()},{col:'#9dffcf',def:true})}
+const RSNAP={on:false,c:null};
+function resSnap(){if(!RSNAP.c)RSNAP.c=mkCanvas(cx.canvas.width,cx.canvas.height);const q=RSNAP.c.getContext('2d');q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,RSNAP.c.width,RSNAP.c.height);q.drawImage(cx.canvas,0,0);RSNAP.on=true}
 function render(){const real=G.camX;G.camX=dispCam(real);try{render0()}finally{G.camX=real}}
 function render0(){
   trCheck();
@@ -5404,10 +5406,13 @@ function render0(){
     case'rules':renderRules(cx);break;
     case'stagesel':renderStageSel(cx);break;
     case'vs':renderVS(cx);break;
-    case'bonus':renderWorld(cx);BTN=[];renderBonusHUD(cx);break;
+    case'bonus':{const fr=!!(G.bonus&&G.bonus.res);if(fr&&RSNAP.on)cx.drawImage(RSNAP.c,0,0);else{renderWorld(cx);RSNAP.on=false;if(fr)resSnap()}BTN=[];renderBonusHUD(cx);break}
     case'ending':renderEnding(cx);break;
     case'gameover':renderGameOver(cx);break;
-    case'fight':renderWorld(cx);renderHUD(cx);renderTagBtn(cx);renderDbgHUD(cx);if(G.result){BTN=[];renderResult(cx)}else if(G.paused){BTN=[];renderPause(cx)}break;
+    case'fight':/* the result screen sits over a frozen picture of the fight: no auras, crowds or scenery moving behind it */
+      if(G.result&&RSNAP.on)cx.drawImage(RSNAP.c,0,0);
+      else{renderWorld(cx);renderHUD(cx);renderTagBtn(cx);renderDbgHUD(cx);RSNAP.on=false;if(G.result)resSnap()}
+      if(G.result){BTN=[];renderResult(cx)}else if(G.paused){BTN=[];renderPause(cx)}break;
   }
   _secretOverlay();
   if(TR.on){/* opening on the new screen */const p=(performance.now()-TR.t0)/TR.dur,u=1-trEase(Math.min(1,(p-0.5)*2));cx.setTransform(1,0,0,1,0,0);trPixel(cx.canvas,u);trShutters(cx,u,u-TR.pu);TR.pu=u;BTN=[]}
