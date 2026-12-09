@@ -5209,20 +5209,24 @@ function renderSettings(g){
   const btn0=BTN.length,tag=t=>{BTN[BTN.length-1].tok=t};
   g.fillStyle='#0b0820';g.fillRect(0,0,W,H);for(let i=-H;i<W;i+=16){g.fillStyle='rgba(80,40,140,0.18)';g.beginPath();g.moveTo(i+(G.tick*0.5%16),0);g.lineTo(i+8+(G.tick*0.5%16),0);g.lineTo(i+8+H+(G.tick*0.5%16),H);g.lineTo(i+H+(G.tick*0.5%16),H);g.fill()}
   bigTxt(g,'SETTINGS',W/2,12,16,'#fff6a0','#7a4aff');
-  const slider=(y,label,key,after)=>{txt(g,label,40,y+4,8,'#fff');const x0=150,n=10;
-    button(g,x0-24,y,20,16,'-',()=>{SET[key]=Math.max(0,SET[key]-1);after();saveSettings();SFX.sel()},{col:'#7fd8ff'});
-    for(let i=0;i<n;i++){const on=i<SET[key];sqBox(g,x0+i*15,y+2,12,12,on?(key==='music'?'#b48cff':'#ffd23f'):'#2a2244');BTN.push({x:x0+i*15,y,w:15,h:16,cb:()=>{SET[key]=(SET[key]===i+1)?i:i+1;after();saveSettings();SFX.sel()}})}
-    button(g,x0+n*15+4,y,20,16,'+',()=>{SET[key]=Math.min(10,SET[key]+1);after();saveSettings();SFX.sel()},{col:'#7fd8ff'});txt(g,SET[key]?String(SET[key]*10)+'%':'OFF',x0+n*15+30,y+4,8,'#d8d0ff')};
-  slider(46,'MUSIC','music',()=>{initAudio();applyVolumes()});
-  slider(78,'SOUND FX','sfx',()=>{initAudio();applyVolumes()});
-  txt(g,'VIBRATION',40,114,8,'#fff');button(g,126,110,80,16,SET.vib?'ON':'OFF',()=>{SET.vib=!SET.vib;saveSettings();if(SET.vib)vib(30,1);SFX.sel()},{col:SET.vib?'#9dffcf':'#ff4a4a'});tag(SET.vib?'vibOff':'vibOn');
-  txt(g,'CRT',250,114,8,'#fff');button(g,290,110,86,16,CRT.failed?'N/A':!SET.crt?'OFF':SET.crtMode==='rgb'?'SHARP':SET.crtMode==='rainbow'?'RAINBOW':'BLENDED',()=>{if(CRT.failed)return;if(!SET.crt){SET.crt=true;SET.crtMode='rgb'}else if(SET.crtMode==='rgb')SET.crtMode='comp';else if(SET.crtMode==='comp')SET.crtMode='rainbow';else SET.crt=false;saveSettings();CRT.apply();SFX.sel()},{col:CRT.failed?'#555':SET.crt?'#9dffcf':'#ff4a4a'});tag('crt');
+  /* one grid: labels at LX / RX, controls at LB / RB, every button BW wide, rows 22 apart */
+  const LX=20,LB=100,RX=204,RB=268,BW=92,BH=16;
+  const slider=(y,label,key,after)=>{txt(g,label,LX,y+4,8,'#fff');const x0=LB+24,n=10;
+    button(g,LB,y,20,BH,'-',()=>{SET[key]=Math.max(0,SET[key]-1);after();saveSettings();SFX.sel()},{col:'#7fd8ff'});
+    for(let i=0;i<n;i++){const on=i<SET[key];sqBox(g,x0+i*17,y+2,14,12,on?(key==='music'?'#b48cff':'#ffd23f'):'#2a2244');BTN.push({x:x0+i*17,y,w:17,h:BH,cb:()=>{SET[key]=(SET[key]===i+1)?i:i+1;after();saveSettings();SFX.sel()}})}
+    button(g,x0+n*17+1,y,20,BH,'+',()=>{SET[key]=Math.min(10,SET[key]+1);after();saveSettings();SFX.sel()},{col:'#7fd8ff'});txt(g,SET[key]?String(SET[key]*10)+'%':'OFF',RB+BW,y+4,8,'#d8d0ff','right')};
+  slider(44,'MUSIC','music',()=>{initAudio();applyVolumes()});
+  slider(68,'SOUND FX','sfx',()=>{initAudio();applyVolumes()});
+  const opt=(col,row,label,text,c,cb)=>{const y=98+row*24;txt(g,label,col?RX:LX,y+4,8,'#fff');button(g,col?RB:LB,y,BW,BH,text,cb,{col:c})};
+  opt(0,0,'VIBRATION',SET.vib?'ON':'OFF',SET.vib?'#9dffcf':'#ff4a4a',()=>{SET.vib=!SET.vib;saveSettings();if(SET.vib)vib(30,1);SFX.sel()});tag(SET.vib?'vibOff':'vibOn');
+  opt(1,0,'CRT',CRT.failed?'N/A':!SET.crt?'OFF':SET.crtMode==='rgb'?'SHARP':SET.crtMode==='rainbow'?'RAINBOW':'BLENDED',CRT.failed?'#555':SET.crt?'#9dffcf':'#ff4a4a',()=>{if(CRT.failed)return;if(!SET.crt){SET.crt=true;SET.crtMode='rgb'}else if(SET.crtMode==='rgb')SET.crtMode='comp';else if(SET.crtMode==='comp')SET.crtMode='rainbow';else SET.crt=false;saveSettings();CRT.apply();SFX.sel()});tag('crt');
   const seg=(y,label,key,opts,show,note)=>{txt(g,label,40,y+4,8,'#fff');opts.forEach((v,i)=>{const x=126+i*42,on=SET[key]===v;button(g,x,y,38,16,show(v),()=>{if(SET[key]===v)return;if(midRun()&&!G.setRestart){G.setWarn={key,v};SFX.sel();return}SET[key]=v;saveSettings();SFX.sel()},{col:on?'#ffd23f':'#4a3a6a'});tag(key[0]+v);if(v===0)drawInf(g,x+19,y+8,on?'#ffd23f':'#8a80b0')});txt(g,note,300,y+4,8,'#8a80b0')};
-  txt(g,'SCREEN',40,146,8,'#fff');button(g,126,142,80,16,SET.screen==='stretch'?'STRETCH':'NORMAL',()=>{SET.screen=SET.screen==='stretch'?'normal':'stretch';saveSettings();resize();SFX.sel()},{col:SET.screen==='stretch'?'#ff8aff':'#7fd8ff'});tag('scr');if(!CRT.failed)txt(g,'SLOW PHONE? CRT OFF',298,146,8,'#ffb070','center');
-  {const O=['off','tl','tr','bl','br'],N={off:'OFF',tl:'TOP LEFT',tr:'TOP RIGHT',bl:'BOTTOM LEFT',br:'BOTTOM RIGHT'},cur=O.includes(SET.fps)?SET.fps:'off';txt(g,'FPS',40,166,8,'#fff');button(g,126,162,100,16,N[cur],()=>{SET.fps=O[(O.indexOf(cur)+1)%O.length];saveSettings();SFX.sel()},{col:cur==='off'?'#4a3a6a':'#5aff8a'})}
-  {const O=['auto','full','lite'],cur=O.includes(SET.fxq)?SET.fxq:'auto';txt(g,'EFFECTS',232,166,8,'#fff');button(g,292,162,84,16,cur==='auto'?(LITE.on?'AUTO-LITE':'AUTO'):cur.toUpperCase(),()=>{SET.fxq=O[(O.indexOf(cur)+1)%3];LITE.on=false;LITE.n=0;LS.set('fxLite',false);/* choosing a mode by hand forgets the remembered result, so AUTO measures again */saveSettings();SFX.sel()},{col:cur==='lite'?'#9dffcf':cur==='full'?'#ff8aff':'#7fd8ff'})}
-  button(g,DBG_UI?40:W/2-70,184,140,18,'TEST SOUND',()=>{initAudio();SFX.hit(1)},{col:'#ffd23f'});tag('snd');
-  if(DBG_UI)button(g,204,184,140,18,dbgAny()?'DEBUG MENU (ON)':'DEBUG MENU',()=>{G.mode='debug';SFX.sel()},{col:dbgAny()?'#ff8aff':'#b48cff'});
+  opt(0,1,'SCREEN',SET.screen==='stretch'?'STRETCH':'NORMAL',SET.screen==='stretch'?'#ff8aff':'#7fd8ff',()=>{SET.screen=SET.screen==='stretch'?'normal':'stretch';saveSettings();resize();SFX.sel()});tag('scr');
+  {const O=['auto','full','lite'],cur=O.includes(SET.fxq)?SET.fxq:'auto';opt(1,1,'EFFECTS',cur==='auto'?(LITE.on?'AUTO-LITE':'AUTO'):cur.toUpperCase(),cur==='lite'?'#9dffcf':cur==='full'?'#ff8aff':'#7fd8ff',()=>{SET.fxq=O[(O.indexOf(cur)+1)%3];LITE.on=false;LITE.n=0;LS.set('fxLite',false);/* choosing a mode by hand forgets the remembered result, so AUTO measures again */saveSettings();SFX.sel()})}
+  {const O=['off','tl','tr','bl','br'],N={off:'OFF',tl:'TOP LEFT',tr:'TOP RIGHT',bl:'BTM LEFT',br:'BTM RIGHT'},cur=O.includes(SET.fps)?SET.fps:'off';opt(0,2,'FPS',N[cur],cur==='off'?'#4a3a6a':'#5aff8a',()=>{SET.fps=O[(O.indexOf(cur)+1)%O.length];saveSettings();SFX.sel()})}
+  opt(1,2,'SOUND','TEST SOUND','#ffd23f',()=>{initAudio();SFX.hit(1)});tag('snd');
+  txt(g,CRT.failed?'SLOW PHONE? SET EFFECTS TO LITE':'SLOW PHONE? TRY CRT OFF AND EFFECTS LITE',W/2,174,8,'#ffb070','center');
+  if(DBG_UI)button(g,W/2-70,190,140,18,dbgAny()?'DEBUG MENU (ON)':'DEBUG MENU',()=>{G.mode='debug';SFX.sel()},{col:dbgAny()?'#ff8aff':'#b48cff'});
   if(G.setRestart){button(g,4,2,66,13,'RESTART',()=>{G.setRestart=false;restartRun()},{col:'#ff8a3a',def:true})}else
   button(g,4,2,24,13,'<',()=>{const f=G.setFrom;if(f==='pause'){G.mode='fight'}else if(f==='bonus'){G.mode='bonus'}else go('title')},{def:true});
   if(G.setFrom!=='pause'&&G.setFrom!=='bonus')for(let i=btn0;i<BTN.length;i++){const e=BTN[i],orig=e.cb;e.cb=()=>{const fin=dbgCodeTap(e.tok);orig();fin&&fin()}}
