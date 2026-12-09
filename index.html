@@ -2027,7 +2027,7 @@ function spawnBeam(f,m){const hp=handPos(f);G.projs.push(Object.assign({},m.beam
 function projBox(p){if(p.beam){const o=p.owner,sx=o.x+o.facing*6*o.S,x=p.vx>0?sx:sx-p.w;return{x,y:p.y-p.h/2,w:p.w,h:p.h}}if(p.reach&&p.t<=3){const d=Math.sign(p.vx)||1,x0=p.x-p.w/2-(d>0?p.reach:0);return{x:x0,y:p.y-p.h/2,w:p.w+p.reach,h:p.h}}return{x:p.x-p.w/2,y:p.y-p.h/2,w:p.w,h:p.h}}
 const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 function updateProjs(){
-  for(const p of G.projs){if(G.brawl&&p.hs>0){p.hs--;continue}p.t++;
+  for(const p of G.projs){/* Brawl hit-stop for one projectile. Its own counter: 'hs' on a projectile is its hitstun, and counting that down froze every projectile at launch and left it with no hitstun */if(G.brawl&&p.frz>0){p.frz--;continue}p.t++;
     if(p.beam){const o=p.owner;p.x=o.x+o.facing*p.x0;p.y=o.y+p.y0;p.vx=o.facing;if(o.state!=='attack'||!o.move||!o.move.super)p.dead=true;
       /* a beam that has started connecting keeps firing (up to 30 extra frames) until its last hit, so a late catch on a juggled opponent still lands every hit */
       else if(p.hitsLeft>0&&p.hitsLeft<p.hits&&p.t>=p.life-1&&(p.ext||0)<30){p.ext=(p.ext||0)+1;p.life++;o.t=Math.min(o.t,o.move.s+o.move.a)}}
@@ -2054,7 +2054,7 @@ function updateProjs(){
     if(B.crouching()&&!B.air&&!p.ground&&!p.fromAir&&Math.abs(p.vy||0)<1.5&&box.y+box.h<hu.y+hu.h*0.6){box.h=hu.y+hu.h*0.6-box.y}
     if(!overlap(box,hu))continue;
     const nth=p.hits-p.hitsLeft+1;const r=resolveHit(p.owner,B,p,box,hu,true,p,nth);if(G.tut&&!G.net)tutEvt(r,p.owner,B,p,true);
-    if(r!=='none'){if(!G.resim)archonBurst(p);if((p.type==='ki'||p.type==='bigki')&&r!=='parry')kiBurst(p.x,p.y,p.owner.col.accent,p.type==='bigki'?(p.hitsLeft<=1?34:10):16,p.type==='bigki'?(p.hitsLeft<=1?3.2:1.8):2);p.hitsLeft--;p.lastHit=p.t;if(p.hits>1)p.hold=(p.multi||4)+1;if(r==='parry'&&!p.beam&&!(p.hits>1&&p.hitsLeft>0))p.dead=true;if(p.hitsLeft<=0&&!p.persist)p.dead=true}}finally{if(sv){if((G.thr||G.cine)&&!G.brawl.pair)G.brawl.pair=[G.p1,G.p2];bun(sv,p.owner,B);if(p.owner.st&&B.hp<pbh)p.owner.st.dmg+=pbh-B.hp;if(G.hitstop>ph0){B.hs=Math.max(B.hs||0,G.hitstop);p.hs=G.hitstop;G.hitstop=ph0}}}}}
+    if(r!=='none'){if(!G.resim)archonBurst(p);if((p.type==='ki'||p.type==='bigki')&&r!=='parry')kiBurst(p.x,p.y,p.owner.col.accent,p.type==='bigki'?(p.hitsLeft<=1?34:10):16,p.type==='bigki'?(p.hitsLeft<=1?3.2:1.8):2);p.hitsLeft--;p.lastHit=p.t;if(p.hits>1)p.hold=(p.multi||4)+1;if(r==='parry'&&!p.beam&&!(p.hits>1&&p.hitsLeft>0))p.dead=true;if(p.hitsLeft<=0&&!p.persist)p.dead=true}}finally{if(sv){if((G.thr||G.cine)&&!G.brawl.pair)G.brawl.pair=[G.p1,G.p2];bun(sv,p.owner,B);if(p.owner.st&&B.hp<pbh)p.owner.st.dmg+=pbh-B.hp;if(G.hitstop>ph0){B.hs=Math.max(B.hs||0,G.hitstop);p.frz=G.hitstop;G.hitstop=ph0}}}}}
   G.projs=G.projs.filter(p=>!p.dead);
 }
 
@@ -2229,7 +2229,7 @@ function resolveHit(A,B,m,hb,hu,isProj,src,nth){if(m.super||(src&&src.super))A.s
 function comboShow(A,B){if(B.combo>=2)G.comboDisp={side:A.side,n:B.combo,t:100,l:B.launchN||0,d:B.comboDmg||0};trnNote(A,B)}
 /* training: remember the player's last and best combo for the on-screen panel (TRAINING SETTINGS > COMBO INFO) */
 function trnNote(A,B){if(!G.training||G.trial||G.tut||G.resim||A.side!==0||B.combo<2)return;const T=G.trn=G.trn||{};T.last={n:B.combo,d:Math.round(B.comboDmg||0)};if(!T.best||T.last.d>=T.best.d)T.best=T.last}
-function trnPanel(g){const T=G.trn;if(!TS.combo||!T||!T.last||G.superFlash)return 0;const x=10,y=92;g.globalAlpha=0.8;g.fillStyle='#0b0820';g.fillRect(x-3,y-3,96,23);g.globalAlpha=1;g.fillStyle='#ff4fa3';g.fillRect(x-3,y-3,1,23);txt(g,'LAST',x,y,8,'#9a8fc8');txt(g,T.last.n+' HITS',x+28,y,8,'#fff');txt(g,T.last.d+'',x+88,y,8,'#fff6a0','right');txt(g,'BEST',x,y+10,8,'#ffd23f');txt(g,T.best.n+' HITS',x+28,y+10,8,'#fff');txt(g,T.best.d+'',x+88,y+10,8,'#ffb020','right');return 0}
+function trnPanel(g){const T=G.trn;if(!TS.combo||!T||!T.last||G.superFlash)return 0;/* centred under the TRAINING line; the font is 8px per character, so columns are laid out in whole characters */const x=108,y=54,w=168;g.globalAlpha=0.8;g.fillStyle='#0b0820';g.fillRect(x-5,y-4,w+10,25);g.globalAlpha=1;g.fillStyle='#ff4fa3';g.fillRect(x-5,y-4,w+10,1);const ln=(yy,l,c,o,dc)=>{txt(g,l,x,yy,8,c);txt(g,o.n+' HITS',x+96,yy,8,'#fff','right');txt(g,o.d+' DMG',x+w,yy,8,dc,'right')};ln(y,'LAST','#9a8fc8',T.last,'#fff6a0');ln(y+10,'BEST','#ffd23f',T.best,'#ffb020');return 0}
 function KO(B,A,dir){if(G.brawl)return brawlKO(B,A,dir);
   if(G.training||(dbgLive()&&DBG.life[B.side]==='inf')){B.hp=1;return}
   if(G.phase!=='fight')return;
@@ -5063,7 +5063,7 @@ function renderTrainSettings(g){
   const LIFE=['refill','inf','off'],LN={refill:'REFILL',inf:'INFINITE',off:'NO REFILL'},MET=['refill','full','normal','empty'],MN={refill:'REFILL',full:'ALWAYS FULL',normal:'NORMAL',empty:'EMPTY'};
   const nx=(a,v)=>a[(a.indexOf(v)+1)%a.length];
   /* one grid: labels in a left column, then two button columns (P1 | P2). Rows that are not per-player span both columns */
-  const LX=14,C1=98,CW=132,C2=C1+CW+10,FW=CW*2+10,BH=16,LC='#c8c0e8';
+  const LX=12,C1=106,CW=128,C2=C1+CW+10,FW=CW*2+10,BH=16,LC='#c8c0e8';
   const cell=(x,y,w,c,val,cb)=>button(g,x,y,w,BH,val,()=>{cb();saveTS();SFX.sel()},{col:c});
   const lab=(y,t,c)=>txt(g,t,LX,y+4,8,c||LC);
   txt(g,'P1  '+G.p1.ch.name,C1+CW/2,32,8,'#4aa0ff','center');txt(g,'P2  '+G.p2.ch.name,C2+CW/2,32,8,'#ff6a6a','center');
