@@ -2352,9 +2352,10 @@ function aiExec(ai,inp,dir,dist,me){
 }
 
 /* ============================ FX ============================ */
+const FX_LIFE={rainbowring:30,mushroom:48,puff:30,zap:8,whirl:10,vring:16,spark:16,block:12,parry:22,ring:18,dust:18,smoke:22,csmoke:40,text:50,ember:18,pember:40,pspark:14,quake:34,sigil:80,wisp:34,ripple:26,spray:20,fember:30,fsmoke:34,snow:44,icebit:26,frost:22,sline:9,impact:14,orbs:20,lflare:9};
 function addFx(type,x,y,s=1,str,col,dir){
   if(G.resim||G.frozen)return;
-  const f={type,x,y,t:0,s,str,col,dir:dir||1,life:{rainbowring:30,mushroom:48,puff:30,zap:8,whirl:10,vring:16,spark:16,block:12,parry:22,ring:18,dust:18,smoke:22,csmoke:40,text:50,ember:18,pember:40,pspark:14,quake:34,sigil:80,wisp:34,ripple:26,spray:20,fember:30,fsmoke:34,snow:44,icebit:26,frost:22,sline:9,impact:14,orbs:20,lflare:9}[type]||16};f.seed=Math.random()*6.28;
+  const f={type,x,y,t:0,s,str,col,dir:dir||1,life:FX_LIFE[type]||16};f.seed=Math.random()*6.28;
   if(type==='quake'){f.parts=Array.from({length:6+s*6},()=>({x:rnd(-14,14),vx:rnd(-2.2,2.2),vy:rnd(-4.5,-1.5)*s*0.8,c:pick(['#6a4a3a','#8a6a50','#c8b090','#4a3428'])}))}
   if(type==='impact'){f.parts=Array.from({length:14},(_,i)=>({a:i/14*Math.PI*2+rnd(-0.15,0.15),l:rnd(8,16)}));f.flare=Array.from({length:16},()=>rnd(0.55,1.25))}
   if(type==='orbs'){f.parts=Array.from({length:Math.round(7+s*6)},(_,i)=>{const a=i===0?0:rnd(-Math.PI,Math.PI);return{a,v:rnd(1.2,3.6)*(0.7+s*0.3),r:i<3?rnd(2.8,4.6)*(0.6+s*0.25):rnd(0.9,2.8)*(0.6+s*0.25),sq:Math.random()<0.35,dr:rnd(-0.6,-0.1)}})}
@@ -4411,8 +4412,11 @@ function renderWarn(g){const now=performance.now();if(!G.warn0)G.warn0=now;G.war
   L.forEach((l,i)=>txt(g,l,W/2,80+i*12,8,'#ffffff','center'));
   txt(g,'TAKE CARE AND HAVE FUN!',W/2,154,8,'#9dffcf','center');
   const next=()=>{if(G.mode==='warn'){G.mode='splash';G.splashOut=null}};
+  /* the game gets itself ready behind this screen: LOADING until it is done (15 seconds at the very most), then TAP TO CONTINUE as before */
+  if(!G.warmed){if(G.warmed==null){G.warmed=false;try{WARM.boot()}catch(e){G.warmed=true}}if(!G.warmed&&(WARM.run(9)||G.warnT>15)){G.warmed=true;G.warmAt=G.warnT}}
+  if(!G.warmed){const k=WARM.prog(),bw=160,bx=W/2-bw/2;txt(g,'LOADING',W/2,H-44,8,'#ffd23f','center');sqBox(g,bx,H-30,bw,9,'#1a1036','#ffd23f');if(k>0.03){g.save();sqPath(g,bx+2,H-28,bw-4,5);g.clip();g.fillStyle='#ffd23f';g.fillRect(bx+2,H-28,Math.round((bw-4)*k),5);g.restore()}return}
   if(G.warnT>=1){if((G.tick>>5)&1)txt(g,'TAP TO CONTINUE',W/2,H-24,8,'#ffd23f','center');BTN.push({x:0,y:0,w:W,h:H,def:true,cb:next})}
-  if(G.warnT>=6)next()}
+  if(G.warnT>=Math.max(6,(G.warmAt||0)+3))next()}
 /* SPLASH: the demo fight plays behind a big logo + TAP TO PLAY. A tap (or Enter) shrinks the logo up into the
    main-menu position and the menu buttons fade in, so the two screens join seamlessly. */
 function renderSplash(g){
@@ -5386,6 +5390,33 @@ function renderOverlay(){
   IN.pops=IN.pops.filter(p=>now-p.t<650);g.font='12px '+FONT;g.textAlign='center';
   for(const p of IN.pops){const k=(now-p.t)/650;g.globalAlpha=1-k;g.fillStyle='#000';g.fillText(p.text,p.x+2,p.y-30-k*30+2);g.fillStyle=p.col;g.fillText(p.text,p.x,p.y-30-k*30)}g.globalAlpha=1;
 }
+/* ============================ WARM-UP ============================
+   The first time a phone draws a fighter, a move or an effect it has to get its code and graphics ready, which shows as
+   stutter on slower phones. WARM draws those things early, off screen, a few thousandths of a second at a time:
+   once behind the warning screen when the game starts (with a LOADING bar), and again behind the VS splash for the
+   fighters, stage and effects of the match that is about to start. It only draws - it never touches the fight itself. */
+const WARM={c:null,g:null,q:[],total:0,
+  push(fn){this.q.push(fn);this.total++},reset(){this.q=[];this.total=0},prog(){return this.total?1-this.q.length/this.total:1},
+  run(ms){if(!this.q.length)return true;if(!this.c){this.c=mkCanvas(W,H);this.g=this.c.getContext('2d')}const g=this.g,t0=performance.now();
+    while(this.q.length&&performance.now()-t0<ms){const fn=this.q.shift();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.shadowBlur=0;g.save();try{fn(g)}catch(e){}finally{try{g.restore()}catch(e){}}}
+    return !this.q.length},
+  chars(ch,pal,names,flat){const P=[...new Set(names)].map(n=>POSES[n]).filter(Boolean),acc=(ch.col&&ch.col.accent)||'#ffffff';
+    for(let i=0;i<P.length;i+=3)this.push(g=>{for(const q of P.slice(i,i+3))drawChar(g,ch,q,W/2,FLOOR,1,{},pal?{pal}:{})});
+    for(let i=0;i<Math.min(P.length,flat);i+=3)this.push(g=>{const fp=flatPal(acc);for(const q of P.slice(i,i+3))drawChar(g,ch,q,W/2,FLOOR,-1,{},{pal:fp,flat:true,ghost:true,noTail:true})})},
+  fx(){for(const type in FX_LIFE)this.push(g=>{const keep=G.fx,fz=G.frozen,rs=G.resim;G.fx=[];G.frozen=0;G.resim=false;try{const f=addFx(type,W/2,150,1,'HIT','#ffaa33',1);if(f)for(const k of [0.1,0.5,0.9]){f.t=Math.floor(f.life*k);G.fx=[f];drawFx(g,0)}}finally{G.fx=keep;G.frozen=fz;G.resim=rs}})},
+  stage(i,cams){for(const cam of cams)this.push(()=>stageSnap(WARM.c,i,cam))},
+  misc(){this.push(g=>{bigTxt(g,'ABCDEFGHIJKLMNOPQRSTUVWXYZ',W/2,20,16,'#fff6a0','#ff7a1a');bigTxt(g,'0123456789!?',W/2,60,24,'#ffffff','#ff2a5a');txt(g,'ABCDEFGHIJKLMNOPQRSTUVWXYZ 0123456789 !?.,:+-<>/%',4,100,8,'#fff');sqButton(g,10,120,96,17,'#ffd23f','#241640');sqBox(g,120,120,80,30,'rgba(8,4,24,0.7)','#ff4a4a',2)});
+    this.push(g=>{g.shadowColor='#ffffff';g.shadowBlur=5;g.fillStyle='#fff';g.fillRect(40,40,30,30);g.shadowBlur=0;g.globalCompositeOperation='lighter';const gr=g.createRadialGradient(100,100,0,100,100,40);gr.addColorStop(0,'rgba(255,200,80,0.6)');gr.addColorStop(1,'rgba(255,200,80,0)');g.fillStyle=gr;g.fillRect(60,60,80,80);
+      g.globalCompositeOperation='source-over';const lg=g.createLinearGradient(0,0,0,H);lg.addColorStop(0,'#000');lg.addColorStop(1,'#fff');g.globalAlpha=0.3;g.fillStyle=lg;g.fillRect(0,0,W,H);g.beginPath();g.arc(200,100,30,0,7);g.clip();g.fillRect(150,50,100,100)})},
+  /* start of the game: every fighter in a handful of poses, every effect, every stage once */
+  boot(){this.reset();this.misc();const base=['idle','jab','heavy','kick','upper','hit','down','jump','block','crouch','win'];for(const ch of Object.values(CH))this.chars(ch,null,base,3);this.fx();for(let i=0;i<STAGES.length;i++)this.stage(i,[(STAGE_W-W)/2])},
+  /* before a fight: these fighters in their colours through every pose their moves use, their projectiles, this stage, the effects */
+  match(){this.reset();const F=G.brawl?G.brawl.F:G.tag?G.tag.teams.flat():[G.p1,G.p2];
+    this.stage(G.stage,[0,(STAGE_W-W)/2,STAGE_W-W]);
+    for(const f of F){if(!f||!f.ch)continue;const names=['idle','crouch','jump','jumpUp','block','cblock','hit','chit','airhit','down','dash','bdash','parry','win'];for(const k in f.moves){const pn=f.moves[k].pose;if(pn){names.push(pn,pn+'_w')}if(f.moves[k].finPose)names.push(f.moves[k].finPose)}for(const n of (f.ch.rushPoses||[]))names.push(n);
+      this.chars(f.ch,f.pal,names,9);
+      for(const k in f.moves){const m=f.moves[k],L=[].concat(m.proj||[],m.projs||[],m.kunaiEnd?[m.kunaiEnd.proj]:[]);for(const pr of L)this.push(g=>{const p=Object.assign({},pr,{x:W/2,y:150,owner:f,t:8,vx:pr.vx||3,vy:pr.vy||0,life:pr.life||60,id:-1});drawProj(g,p,0)})}}
+    this.fx();this.misc()}};
 /* ============================ MENU TRANSITION ============================
    Changing between menu screens: the old screen pixelates as two shutters close (easy ease, motion blur, yellow edges),
    SWIPE STRIKE flashes, then the shutters open as the new screen sharpens from pixels. 1.2 s; taps are ignored while
@@ -5452,11 +5483,12 @@ function render0(){
     case'brawlopt':renderBrawlOpt(cx);break;
     case'rules':renderRules(cx);break;
     case'stagesel':renderStageSel(cx);break;
-    case'vs':renderVS(cx);break;
+    case'vs':renderVS(cx);WARM.run(6);break;
     case'bonus':{const fr=!!(G.bonus&&G.bonus.res);if(fr&&RSNAP.on)cx.drawImage(RSNAP.c,0,0);else{renderWorld(cx);RSNAP.on=false;if(fr)resSnap()}BTN=[];renderBonusHUD(cx);break}
     case'ending':renderEnding(cx);break;
     case'gameover':renderGameOver(cx);break;
-    case'fight':/* the result screen sits over a frozen picture of the fight: no auras, crowds or scenery moving behind it */
+    case'fight':if(G.phase==='intro')WARM.run(3);/* anything the VS splash did not get to */
+      /* the result screen sits over a frozen picture of the fight: no auras, crowds or scenery moving behind it */
       if(G.result&&RSNAP.on)cx.drawImage(RSNAP.c,0,0);
       else{renderWorld(cx);renderHUD(cx);renderTagBtn(cx);renderDbgHUD(cx);RSNAP.on=false;if(G.result)resSnap()}
       if(G.result){BTN=[];renderResult(cx)}else if(G.paused){BTN=[];renderPause(cx)}break;
@@ -5473,7 +5505,7 @@ function step(){
   const keepSong=(G.mode==='howto'&&G.howFrom==='pause')||(G.mode==='settings'&&(G.setFrom==='pause'||G.setFrom==='bonus'));
   if(!keepSong)setTrack(G.mode==='ending'||G.mode==='gameover'?(G.end&&G.end.mus||'ending'):G.mode==='fight'?'s'+G.stage:G.mode==='bonus'?'bonus':(G.mode==='stagesel'&&G.stageSel>=0)?'s'+G.stageSel:'menu');
   if(G.mode==='splash'||G.mode==='title'||G.mode==='shop'||G.mode==='costumes'){stepFight()}
-  else if(G.mode==='vs'){G.vsT++;if(G.vsT===1){vsSndStop();play('vs',1,{vary:0,hold:VSND})}if(G.b4)b4Pump();if(G.vsT>=VS_LEN){if(G.vsT>VS_LEN)vsSndStop();G.mode='fight';G.hint=IN.touch?G.hint:0;if(!(G.b4&&G.b4.cfg))startRound();/* rooms set the round up when the match was built */if(G.net)G.net.live=true}}
+  else if(G.mode==='vs'){G.vsT++;if(G.vsT===1){vsSndStop();play('vs',1,{vary:0,hold:VSND});try{WARM.match()}catch(e){WARM.reset()}}if(G.b4)b4Pump();if(G.vsT>=VS_LEN){if(G.vsT>VS_LEN)vsSndStop();G.mode='fight';G.hint=IN.touch?G.hint:0;if(!(G.b4&&G.b4.cfg))startRound();/* rooms set the round up when the match was built */if(G.net)G.net.live=true}}
   else if(G.mode==='fight'&&G.b4&&(G.b4.N||G.b4.S)){b4Pump();if(G.b4)b4Tick();G.hint++}
   else if(G.b4&&(G.mode==='b4lobby'||G.mode==='b4sel'||G.mode==='fight'))b4Pump();
   else if(G.mode==='fight'&&G.net&&G.net.live){netTick();G.hint++}
