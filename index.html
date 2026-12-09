@@ -4846,7 +4846,8 @@ function renderTagSelect(g){menuBg(g);sel2Floor(g,true);
 }
 /* ---------- ARCADE fighter select (new layout): big fighter on the left, mystery opponent on the right, two-row portrait roster along the bottom ---------- */
 const SEL2={obj:{},big:{},sil:null,silG:null};
-function sel2Big(g,c,ci,x,f,col,sil,q,sc=1.6,fy=164){const sk=skinOf(c,ci),b=Math.sin(G.tick*0.07+(f>0?0:2)+x*0.05),pz=Object.assign({},POSES.idle),k=sc/1.6;/* standing idle, breathing gently */pz.lean+=b*1.5;pz.fa1+=b*3;
+function sel2Big(g,c,ci,x,f,col,sil,q,sc=1.6,fy=164,off){/* a hidden pick (RANDOM, or not chosen yet) cycles through the roster as an outline, so nobody can tell who it is */if(sil){c=CHARS[(Math.floor(G.tick/50)+(off==null?Math.round(x/37):off))%CHARS.length];ci=0}
+  const sk=skinOf(c,ci),b=Math.sin(G.tick*0.07+(f>0?0:2)+x*0.05),pz=Object.assign({},POSES.idle),k=sc/1.6;/* standing idle, breathing gently */pz.lean+=b*1.5;pz.fa1+=b*3;
   const gy=fy-56*k,rg=g.createRadialGradient(x,gy,6*k,x,gy,88*k);rg.addColorStop(0,col+(sil?'33':'66'));rg.addColorStop(1,col+'00');g.fillStyle=rg;g.fillRect(x-90*k,gy-90*k,180*k,180*k);
   const key=c.id+(f>0?'L':'R')+x,o=SEL2.big[key]||(SEL2.big[key]={});
   if(sil){if(!SEL2.sil){SEL2.sil=mkCanvas(W,H);SEL2.silG=SEL2.sil.getContext('2d')}const og=SEL2.silG;og.setTransform(1,0,0,1,0,0);og.globalCompositeOperation='source-over';og.clearRect(0,0,W,H);og.translate(x,fy);og.scale(sc,sc);drawChar(og,sk.ch,pz,0,0,f,o,{pal:sk.pal});
@@ -4855,7 +4856,7 @@ function sel2Big(g,c,ci,x,f,col,sil,q,sc=1.6,fy=164){const sk=skinOf(c,ci),b=Mat
 /* an empty slot: a dim question mark */
 function sel2Empty(g,x,y,l){bigTxt(g,'?',x,y,28,'#6a5a9a','#3a2a5a');if(l)txt(g,l,x,y+24,8,'#9a8fc8','center')}
 /* mystery opponent: a dark outline that cycles through the roster */
-function sel2Mystery(g,x,f,col,sc,fy,off){sel2Big(g,CHARS[(Math.floor(G.tick/50)+(off||0))%CHARS.length],0,x,f,col,true,true,sc,fy)}
+function sel2Mystery(g,x,f,col,sc,fy,off){sel2Big(g,CHARS[0],0,x,f,col,true,true,sc,fy,off||0)}
 /* < swatch > colour picker; al 'right' = x is its right edge, 'center' = its middle. Returns nothing. cyc(d) steps the colour */
 function selPicker(g,x,y,c,ci,cyc,al,nl){const lock=!nl&&NATIVE&&COSTUMES[c.id]&&!COS.has(c.id),w=13+2+18+2+13+(lock?13:0),x0=al==='right'?x-w:al==='center'?Math.round(x-w/2):x,sk=skinOf(c,ci),grow=()=>{const B=BTN[BTN.length-1];B.x-=3;B.w+=6;B.y-=4;B.h+=8};
   button(g,x0,y,13,11,'<',()=>{cyc(-1);SFX.sel();vib(8,1)},{});grow();sqBox(g,x0+15,y+1,18,9,outfit(sk.ch,sk.col),isCos(ci)?'#ffd23f':'#fff');if(isCos(ci)){g.fillStyle=sk.col.accent;g.fillRect(x0+18,y+6,12,2)}
