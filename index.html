@@ -5889,15 +5889,15 @@ function renderBonusHUD(g){const B=G.bonus;if(!B)return;drawBanner(g);
   sqBox(g,W/2-20,2,40,26,'#120a16');sqBox(g,W/2-19,3,38,24,'#2a1440','#ffd23f');
   txt(g,String(Math.max(0,B.timer)).padStart(2,'0'),W/2,8,16,B.timer<=10&&G.tick%30<15?'#ff4040':'#ffd23f','center');
   if(!B.res){BTN.push({x:W/2-20,y:0,w:40,h:34,cb:()=>{G.paused=true;SFX.sel()}});g.fillStyle='rgba(255,255,255,0.45)';g.fillRect(W/2-4,29,3,6);g.fillRect(W/2+1,29,3,6)}
-  txt(g,'BONUS STAGE',W/2,by+bh+28,8,'#ffd23f','center');
+  if(!B.res)txt(g,'BONUS STAGE',W/2,by+bh+28,8,'#ffd23f','center');
   {const mw=96,my=H-12,mx=10,m=clamp(P.meter/100,0,1),full=m>=1;sqBox(g,mx-2,my-2,mw+4,8,'#120a16');g.save();sqPath(g,mx,my,mw,4);g.clip();g.fillStyle='#101a40';g.fillRect(mx,my,mw,4);
     g.fillStyle=full?(G.tick%10<5?'#ffffff':'#7fd8ff'):'#3a7aff';g.fillRect(mx,my,Math.round(mw*m),4);g.restore();txt(g,full?'SUPER!':'SA',mx+mw+4,my-2,8,full?'#ffd23f':'#7fa0ff')}
-  if(B.res){sqBox(g,W/2-120,56,240,100,'rgba(8,4,20,0.82)');bigTxt(g,B.res.good?(B.type==='barrels'&&B.res.broken>=B.res.total?'PERFECT!':'EXCELLENT!'):'NICE TRY',W/2,64,16,B.res.good?'#fff6a0':'#fff',B.res.good?'#ff7a1a':'#5a5a7a');
-    txt(g,B.type==='car'?(B.res.good?'CAR DESTROYED WITH '+B.res.time+'s LEFT':'THE CAR SURVIVED'):('BARRELS BROKEN: '+B.res.broken+'/'+B.res.total),W/2,90,8,'#fff','center');
-    if(B.free){button(g,W/2-114,108,112,18,'AGAIN',()=>{startFreeBonus()},{def:true});button(g,W/2+2,108,112,18,B.type==='car'?'BARRELS':'CAR',()=>{G.bonusType=B.type==='car'?'barrels':'car';startFreeBonus()},{col:'#ffd23f'});
-      button(g,W/2-114,130,112,18,'CHARACTERS',()=>{G.bonus=null;G.selMode='bonus';G.training=false;G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')},{col:'#ff8a3a'});button(g,W/2+2,130,112,18,'MENU',()=>{G.bonus=null;newDemo();go('title')},{col:'#ff4a4a'});return}
-    txt(g,B.res.good?'REWARD: FULL SUPER METER NEXT FIGHT':'NO REWARD THIS TIME',W/2,104,8,B.res.good?'#9dffcf':'#aaa','center');
-    button(g,W/2-60,124,120,20,'NEXT FIGHT',()=>{const a=B.after;G.bonus=null;a&&a()},{def:true});return}
+  if(B.res){sqBox(g,W/2-150,48,300,116,'rgba(8,4,20,0.86)','#ffd23f');txt(g,'BONUS STAGE',W/2,57,8,'#ffd23f','center');bigTxt(g,B.res.good?(B.type==='barrels'&&B.res.broken>=B.res.total?'PERFECT!':'EXCELLENT!'):'NICE TRY',W/2,80,16,B.res.good?'#fff6a0':'#fff',B.res.good?'#ff7a1a':'#5a5a7a');
+    txt(g,B.type==='car'?(B.res.good?'CAR DESTROYED WITH '+B.res.time+'s LEFT':'THE CAR SURVIVED'):('BARRELS BROKEN: '+B.res.broken+'/'+B.res.total),W/2,98,8,'#fff','center');
+    if(B.free){button(g,W/2-116,114,112,18,'AGAIN',()=>{startFreeBonus()},{def:true});button(g,W/2+4,114,112,18,B.type==='car'?'BARRELS':'CAR',()=>{G.bonusType=B.type==='car'?'barrels':'car';startFreeBonus()},{col:'#ffd23f'});
+      button(g,W/2-116,138,112,18,'CHARACTERS',()=>{G.bonus=null;G.selMode='bonus';G.training=false;G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')},{col:'#ff8a3a'});button(g,W/2+4,138,112,18,'MAIN MENU',()=>askMenu(()=>{G.bonus=null;newDemo();go('title')}),{col:'#ff4a4a'});return}
+    txt(g,B.res.good?'REWARD: FULL SUPER METER NEXT FIGHT':'NO REWARD THIS TIME',W/2,112,8,B.res.good?'#9dffcf':'#aaa','center');
+    button(g,W/2-60,132,120,20,'NEXT FIGHT',()=>{const a=B.after;G.bonus=null;a&&a()},{def:true});return}
   if(G.paused&&G.ml){renderMoveList(g);return}
   if(G.paused){g.fillStyle='rgba(6,3,16,0.8)';g.fillRect(0,0,W,H);bigTxt(g,'PAUSE',W/2,34,16);button(g,W/2-70,56,140,18,'RESUME',()=>{G.paused=false},{def:true});button(g,W/2-70,80,140,18,'RESTART',()=>{G.paused=false;startBonus(B.type,B.after)});
     button(g,W/2-70,104,140,18,'MOVE LIST',()=>{G.ml={tag:0,stance:null};SFX.sel()},{col:'#ffd23f'});
