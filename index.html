@@ -4368,7 +4368,7 @@ function renderHUD(g){if(G.brawl)return brawlHUD(g);
     const m=clamp(f.meter/100,0,1),full=m>=1;g.fillStyle=full?(G.tick%10<5?'#ffffff':'#7fd8ff'):'#3a7aff';const mww=Math.round(mw*m);right?g.fillRect(mx+mw-mww,my,mww,4):g.fillRect(mx,my,mww,4);g.restore();
     txt(g,full?'SUPER!':'SA',right?mx-4:mx+mw+4,my-2,8,full?'#ffd23f':'#7fa0ff',right?'right':'left')};
   bar(p1,12,false);bar(p2,W-12-158,true);
-  sqBox(g,W/2-17,2,34,26,'#120a16');sqBox(g,W/2-15,4,30,22,'#2a1440','#ffd23f');
+  sqBox(g,W/2-20,2,40,26,'#120a16');sqBox(g,W/2-19,3,38,24,'#2a1440','#ffd23f');
   if(!G.training&&matchRules().time===0&&!(dbgLive()&&DBG.timer==='off'))drawInf(g,W/2,16,'#ffd23f');else txt(g,(G.training||(dbgLive()&&DBG.timer==='off'))?'--':String(G.timer).padStart(2,'0'),W/2,8,16,G.timer<=10&&G.tick%30<15?'#ff4040':'#ffd23f','center');
   if(!G.demo)BTN.push({x:W/2-20,y:0,w:40,h:34,cb:()=>{if(G.rec)recStop();G.paused=true;SFX.sel()}});
   if(!G.demo){g.fillStyle='rgba(255,255,255,0.45)';g.fillRect(W/2-4,29,3,6);g.fillRect(W/2+1,29,3,6)}
@@ -4583,10 +4583,10 @@ function tutHint(g,kind,side,k){const x0=side==='R'?W*0.78:W*0.2,y0=H*0.7+k*0,ph
     else{pts=[];for(let i=0;i<=6;i++){const a=Math.PI*i/12;pts.push({x:x0-fc*14+fc*Math.sin(a)*14,y:y0-14+(1-Math.cos(a))*14+14-14})}pts.push({x:x0+fc*20,y:y0+0})}
     trail(pts);if(ph<0.8)dot(along(pts,mv).x,along(pts,mv).y)}}
 function tutRender(g){const T=G.tut;if(!T)return;const L=TUT[T.i];
-  sqBox(g,3,37,W-6,17,'rgba(11,8,32,0.85)','#ffd23f');/* below the pause button */
+  sqBox(g,3,37,W-6,18,'rgba(11,8,32,0.85)','#ffd23f');/* below the pause button */
   /* label lines up with the fighter name above, the button with the end of the health bar, and the title sits centred in the space between them */
-  {const lb='LESSON '+(T.i+1)+'/'+TUT.length;txt(g,lb,11,41,8,'#ffd23f');g.font='8px '+FONT;const x0=11+g.measureText(lb).width,x1=W-11-56;txt(g,L.t,Math.round((x0+x1)/2),41,8,'#fff','center')}
-  button(g,W-11-56,39,56,12,'SKIP >',()=>{SFX.sel();if(T.i+1<TUT.length)tutStart(T.i+1);else{tutLeave();go('tutsel')}},{col:'#9a8fc8'});
+  {const lb='LESSON '+(T.i+1)+'/'+TUT.length;txt(g,lb,11,42,8,'#ffd23f');g.font='8px '+FONT;const x0=11+g.measureText(lb).width,x1=W-11-56;txt(g,L.t,Math.round((x0+x1)/2),42,8,'#fff','center')}
+  button(g,W-11-56,40,56,12,'SKIP >',()=>{SFX.sel();if(T.i+1<TUT.length)tutStart(T.i+1);else{tutLeave();go('tutsel')}},{col:'#9a8fc8'});
   const busy=G.banner||G.superFlash||G.cine;/* start/finish banners and super cut-ins get the screen to themselves */
   if(!T.done&&!busy){const tw=Math.max(...L.l.map(q=>q.length))*8+20,bx=Math.round(W/2-tw/2);
     sqBox(g,bx,58,tw,38,'rgba(20,14,46,0.9)','#7fd8ff');
@@ -4667,10 +4667,10 @@ function trialBot(p1,p2){const T=G.trial,inp=EMPTY();if(!T)return inp;if(T.demo&
   if(k==='cL'){inp.down=true;inp.act='L'}else if(k==='dH'){inp.down=true;inp.act='H'}else inp.act=k;return inp}
 function trialRender(g){const T=G.trial;if(!T)return;const steps=(TRIAL_DATA[T.id]||[])[T.n];if(!steps)return;const ch=G.p1.ch,[dn,dc]=trialDiff(T.n),N=TRIAL_DATA[T.id].length;
   /* bar sits below the pause button; DEMO and RESET live in it (trial choice is in the pause menu's TRIAL SETTINGS) */
-  sqBox(g,3,37,W-6,17,'rgba(11,8,32,0.85)','#ff4fa3');
-  {/* label under the fighter name; name + difficulty are one group, centred between the label and the buttons */const lb=T.demo?'DEMO':'TRIAL',nm=ch.name+' '+(T.n+1)+'/'+N;txt(g,lb,11,41,8,T.demo?'#7fd8ff':'#ff4fa3');g.font='8px '+FONT;
-    const x0=11+g.measureText('TRIAL').width,x1=W-11-98,wn=g.measureText(nm).width,wd=g.measureText(dn).width,gap=10,gx=Math.round((x0+x1)/2-(wn+gap+wd)/2);txt(g,nm,gx,41,8,'#fff');txt(g,dn,gx+wn+gap,41,8,dc)}if((TRIAL_CORNER[T.id]||[]).includes(T.n))txt(g,'CORNER TRIAL',W-11,57,8,'#7fd8ff','right');else if(ch.stances){const both=steps.includes('SW'),cr=(TRIAL_STANCE[T.id]||{})[T.n];txt(g,both?(cr?'CRANE > MANTIS':'MANTIS > CRANE'):cr?'CRANE STANCE':'MANTIS STANCE',W-11,57,8,both?'#ffd23f':cr?'#a0e0ff':'#7dff5a','right')}
-  button(g,W-11-98,39,48,12,'DEMO',()=>{SFX.sel();trialReset(true)},{col:'#7fd8ff'});button(g,W-11-48,39,48,12,'RESET',()=>{SFX.sel();trialReset(false)},{col:'#9a8fc8'});
+  sqBox(g,3,37,W-6,18,'rgba(11,8,32,0.85)','#ff4fa3');
+  {/* label under the fighter name; name + difficulty are one group, centred between the label and the buttons */const lb=T.demo?'DEMO':'TRIAL',nm=ch.name+' '+(T.n+1)+'/'+N;txt(g,lb,11,42,8,T.demo?'#7fd8ff':'#ff4fa3');g.font='8px '+FONT;
+    const x0=11+g.measureText('TRIAL').width,x1=W-11-100,wn=g.measureText(nm).width,wd=g.measureText(dn).width,gap=10,gx=Math.round((x0+x1)/2-(wn+gap+wd)/2);txt(g,nm,gx,42,8,'#fff');txt(g,dn,gx+wn+gap,42,8,dc)}if((TRIAL_CORNER[T.id]||[]).includes(T.n))txt(g,'CORNER TRIAL',W-11,58,8,'#7fd8ff','right');else if(ch.stances){const both=steps.includes('SW'),cr=(TRIAL_STANCE[T.id]||{})[T.n];txt(g,both?(cr?'CRANE > MANTIS':'MANTIS > CRANE'):cr?'CRANE STANCE':'MANTIS STANCE',W-11,58,8,both?'#ffd23f':cr?'#a0e0ff':'#7dff5a','right')}
+  button(g,W-11-96,40,46,12,'DEMO',()=>{SFX.sel();trialReset(true)},{col:'#7fd8ff'});button(g,W-11-46,40,46,12,'RESET',()=>{SFX.sel();trialReset(false)},{col:'#9a8fc8'});
   const TO=trialOpts();
   if(G.banner&&!T.demo)return;
   /* steps drawn as text only, straight on the stage */
@@ -4970,7 +4970,7 @@ function goRules(next,back){G.rulesNext=next;G.rulesBack=back;G.mode='rules';SFX
 function rulesSeg(g,y,label,key,opts,show,note,x0=150,bw=40){txt(g,label,40,y+4,8,'#fff');opts.forEach((v,i)=>{const x=x0+i*(bw+4),on=SET[key]===v;
     button(g,x,y,bw,16,show(v),()=>{SET[key]=v;saveSettings();SFX.sel()},{col:on?'#ffd23f':'#4a3a6a'});if(v===0)drawInf(g,x+bw/2,y+8,on?'#ffd23f':'#8a80b0')});if(note)txt(g,note,x0+opts.length*(bw+4)+6,y+4,8,'#8a80b0')}
 /* CPU difficulty: EASY / NORMAL / HARD buttons (rules pages) */
-function cpuSeg(g,y,x0,bw,gap,label='CPU'){txt(g,label,40,y+4,8,'#fff');const W3=bw*4/3+gap/3;['EASY','NORMAL','HARD'].forEach((n,i)=>{const on=G.diff===i,x=x0+i*(W3+gap);button(g,x,y,W3,16,n,()=>{G.diff=i;SFX.sel()},{col:on?'#ff8a3a':'#4a3a6a'})})}
+function cpuSeg(g,y,x0,bw,gap,label='CPU',bh=16){txt(g,label,40,y+4,8,'#fff');const W3=bw*4/3+gap/3;['EASY','NORMAL','HARD'].forEach((n,i)=>{const on=G.diff===i,x=x0+i*(W3+gap);button(g,x,y,W3,bh,n,()=>{G.diff=i;SFX.sel()},{col:on?'#ff8a3a':'#4a3a6a'})})}
 function renderRules(g){
   menuBg(g);
   button(g,4,2,24,13,'<',()=>{const b=G.rulesBack;if(typeof b==='function')b();else go(b||'title')});
@@ -5016,7 +5016,7 @@ function renderBrawlOpt(g){
   const row=(y,l,v,cb,col)=>{txt(g,l,40,y+4,8,'#fff');button(g,196,y,148,14,v,()=>{cb();brSaveOpt(o);SFX.sel()},{col})};
   row(20,'MODE',o.teams?'TEAM BRAWL':'FREE-FOR-ALL',()=>{o.teams=!o.teams},o.teams?'#7fd8ff':'#ff8aa8');
   row(35,'PLAYERS',n+' PLAYERS',()=>{o.n=n===4?3:4;if(o.n===3){const u=o.tm.slice(0,3);if(!u.includes(0)||!u.includes(1))o.tm=[0,0,1,1]}},'#ffd23f');
-  cpuSeg(g,50,196,34,4);
+  cpuSeg(g,50,188,38.5,2,'CPU',14);
   if(o.teams)row(66,'FRIENDLY FIRE',o.ff?'ON':'OFF',()=>{o.ff=!o.ff},o.ff?'#ff4a4a':'#9dffcf');
   else{txt(g,'FRIENDLY FIRE',40,70,8,'#5a4a7a');txt(g,'TEAMS ONLY',270,70,8,'#5a4a7a','center')}
   const RL={lms:'LAST ONE STANDING',stock:'STOCKS (LIVES)',time:'TIMED KOS'},RN={lms:'stock',stock:'time',time:'lms'};
@@ -5067,7 +5067,7 @@ function brawlHUD(g){const R=G.brawl,F=R.F,bw=81,L=[2,85],Rt=[W-2-bw,W-2-bw-83],
     else{const wn=R.wins[f.team]||0;for(let j=0;j<np;j++){sqBox(g,x+bw-8-j*7,by+7,5,5,j<wn?'#ffd23f':'#3a2a40')}}
     if(dead){sqBox(g,x,2,bw,bh,'rgba(0,0,0,0.5)');txt(g,f.respT>0?'BACK IN '+Math.ceil(f.respT/60):R.rule==='stock'?'OUT':'K.O.',x+bw/2,bh/2-1,8,'#ff5a6a','center')}});
   /* the same framed timer box as the other modes; stock/timed matches show minutes, so their box is a little wider */
-  const tw=R.rule!=='lms'?24:16;sqBox(g,W/2-tw-1,2,tw*2+2,26,'#120a16');sqBox(g,W/2-tw+1,4,tw*2-2,22,'#2a1440','#ffd23f');
+  const tw=R.rule!=='lms'?24:20;sqBox(g,W/2-tw-1,2,tw*2+2,26,'#120a16');sqBox(g,W/2-tw,3,tw*2,24,'#2a1440','#ffd23f');
   if(R.rule!=='lms'){const off=dbgLive()&&DBG.timer==='off';txt(g,off?'--':Math.floor(G.timer/60)+':'+String(G.timer%60).padStart(2,'0'),W/2,11,8,G.timer<=10&&G.tick%30<15?'#ff4040':'#ffd23f','center')}
   else if(matchRules().time===0&&!(dbgLive()&&DBG.timer==='off'))drawInf(g,W/2,16,'#ffd23f');else txt(g,(dbgLive()&&DBG.timer==='off')?'--':String(G.timer).padStart(2,'0'),W/2,8,16,G.timer<=10&&G.tick%30<15?'#ff4040':'#ffd23f','center');
   if(R.popT>0){R.popT--;g.globalAlpha=Math.min(1,R.popT/15);bigTxt(g,R.pop,W/2,46,8,'#fff6a0','#ff7a1a');g.globalAlpha=1}
@@ -5864,7 +5864,7 @@ function renderBonusHUD(g){const B=G.bonus;if(!B)return;drawBanner(g);
   if(B.type==='car'){const t=B.targets[0],k=Math.max(0,t.hp/t.max);B.redK=Math.max(k,Math.min(B.redK??1,(B.redK??1)-0.004));
     frame(rx,k,B.redK,true,t.flash?['#ffffff','#ffd0d0','#ff8080']:['#ffd0a0','#ff7a4a','#c02020']);txt(g,'CAR',rx+bw,by+bh+4,8,'#fff','right')}
   else{const left=B.total-B.broken;frame(rx,left/B.total,null,true,['#ffe0b0','#c08040','#7a4a22']);txt(g,'BARRELS  '+B.broken+'/'+B.total,rx+bw,by+bh+4,8,'#fff','right')}
-  sqBox(g,W/2-17,2,34,26,'#120a16');sqBox(g,W/2-15,4,30,22,'#2a1440','#ffd23f');
+  sqBox(g,W/2-20,2,40,26,'#120a16');sqBox(g,W/2-19,3,38,24,'#2a1440','#ffd23f');
   txt(g,String(Math.max(0,B.timer)).padStart(2,'0'),W/2,8,16,B.timer<=10&&G.tick%30<15?'#ff4040':'#ffd23f','center');
   if(!B.res){BTN.push({x:W/2-20,y:0,w:40,h:34,cb:()=>{G.paused=true;SFX.sel()}});g.fillStyle='rgba(255,255,255,0.45)';g.fillRect(W/2-4,29,3,6);g.fillRect(W/2+1,29,3,6)}
   txt(g,'BONUS STAGE',W/2,by+bh+28,8,'#ffd23f','center');
@@ -6478,14 +6478,14 @@ function renderB4Sel(g){const B=G.b4;if(!B||!B.L){G.mode='b4lobby';return}const 
       LS.set('b4pick',meP.c);rmSendPick()}})}
 /* watching overlay on the fight screen */
 function renderB4Ask(g){const B=G.b4;if(!B||!B.cfg)return;
-  if(B.ask){if(performance.now()>B.ask.until||G.result||G.mode!=='fight')B.ask=null;else{const x=W/2-110,y=66,left=Math.ceil((B.ask.until-performance.now())/1000);
-    sqBox(g,x,y,220,62,'rgba(10,6,24,0.92)','#5aff8a');
-    txt(g,(B.ask.name+' JOINED!').slice(0,26),W/2,y+6,8,'#5aff8a','center');txt(g,'END THIS CPU FIGHT AND PLAY THEM?',W/2,y+18,8,'#fff','center');
-    button(g,x+8,y+34,98,20,'PLAY THEM',()=>rmAnswer(true),{col:'#5aff8a'});button(g,x+114,y+34,98,20,'KEEP ('+left+')',()=>rmAnswer(false),{col:'#ff8a3a'})}}}
+  if(B.ask){if(performance.now()>B.ask.until||G.result||G.mode!=='fight')B.ask=null;else{const x=W/2-140,y=64,left=Math.ceil((B.ask.until-performance.now())/1000);
+    sqBox(g,x,y,280,68,'rgba(10,6,24,0.92)','#5aff8a');
+    txt(g,(B.ask.name+' JOINED!').slice(0,32),W/2,y+8,8,'#5aff8a','center');txt(g,'END THIS CPU FIGHT AND PLAY THEM?',W/2,y+21,8,'#fff','center');
+    button(g,x+36,y+38,100,20,'PLAY THEM',()=>rmAnswer(true),{col:'#5aff8a'});button(g,x+144,y+38,100,20,'KEEP ('+left+')',()=>rmAnswer(false),{col:'#ff8a3a'})}}}
 function renderB4Overlay(g){const B=G.b4;if(!B||!B.cfg)return;
-  if(B.spec&&!G.result){sqBox(g,W/2-110,40,220,22,'rgba(10,6,24,0.75)','#ff4a4a');if((G.tick>>5)&1){g.fillStyle='#ff4a4a';g.beginPath();g.arc(W/2-50,47,3,0,7);g.fill()}
-    txt(g,'SPECTATING',W/2+6,43,8,'#fff','center');const nm=B.cfg.names;txt(g,rmDuo(B.cfg.kind)?fitS(nm[0],11)+' VS '+fitS(nm[1],11):nm.length+' PLAYER BRAWL',W/2,53,8,'#9a8fc8','center');
-    const L=B.L;if(L){const who=B.cfg.who.filter(x=>!isCpuId(x)),q=L.order.indexOf(B.id)-who.length;const ql=q<=0?'YOU ARE NEXT IN LINE':'YOU ARE '+(q+1)+(q===1?'ND':q===2?'RD':'TH')+' IN LINE';sqBox(g,W/2-ql.length*4-6,63,ql.length*8+12,12,'rgba(10,6,24,0.75)');txt(g,ql,W/2,65,8,q<=0?'#5aff8a':'#9a8fc8','center')}}
+  if(B.spec&&!G.result){sqBox(g,W/2-120,39,240,29,'rgba(10,6,24,0.8)','#ff4a4a');if((G.tick>>5)&1){g.fillStyle='#ff4a4a';g.beginPath();g.arc(W/2-50,48,3,0,7);g.fill()}
+    txt(g,'SPECTATING',W/2+6,44,8,'#fff','center');const nm=B.cfg.names;txt(g,rmDuo(B.cfg.kind)?fitS(nm[0],11)+' VS '+fitS(nm[1],11):nm.length+' PLAYER BRAWL',W/2,56,8,'#9a8fc8','center');
+    const L=B.L;if(L){const who=B.cfg.who.filter(x=>!isCpuId(x)),q=L.order.indexOf(B.id)-who.length;const ql=q<=0?'YOU ARE NEXT IN LINE':'YOU ARE '+(q+1)+(q===1?'ND':q===2?'RD':'TH')+' IN LINE';sqBox(g,W/2-ql.length*4-8,71,ql.length*8+16,14,'rgba(10,6,24,0.8)');txt(g,ql,W/2,74,8,q<=0?'#5aff8a':'#9a8fc8','center')}}
   else if(!G.brawl&&!G.tag&&G.me){txt(g,'YOU',G.me.side?W-12:12,32,8,'#4aa0ff',G.me.side?'right':'left')}}
 
 // ---------- DOM panel for typing codes
