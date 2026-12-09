@@ -4804,11 +4804,11 @@ function renderTagSelect(g){menuBg(g);sel2Floor(g,true);
   const s=G.sel;s.c1=s.c1||0;s.c1b=s.c1b||0;s.c2=s.c2||0;s.c2b=s.c2b||0;if(s.r2){s.p2=null;s.r2=false}if(s.r2b){s.p2b=null;s.r2b=false}/* CPU fighters the game rolled last time go back to RANDOM */
   const A=s.p1?CH[s.p1]:null,Bc=s.p1b?CH[s.p1b]:null,ready=!!(s.p1&&s.p1b),E1=ready&&s.p2?CH[s.p2]:null,E2=ready&&s.p2b?CH[s.p2b]:null,RC='#ff6a6a';
   /* left: your team, second fighter standing behind the first */
-  if(Bc)sel2Big(g,Bc,s.c1b,124,1,'#7fd8ff',!!s.h1b,true,1.4,150);else if(A)sel2Empty(g,128,88);
+  if(Bc)sel2Big(g,Bc,s.c1b,124,1,'#7fd8ff',!!s.h1b,true,1.4,162);else if(A)sel2Empty(g,128,88);
   if(A)sel2Big(g,A,s.c1,70,1,'#4aa0ff',!!s.h1,true);else sel2Empty(g,92,84,'TAP A FIGHTER');
   /* right: the CPU team. Each one is a mystery until you pick it (or stays random) */
-  if(E2)sel2Big(g,E2,s.c2b,262,-1,RC,false,false,1.4,150);else sel2Mystery(g,262,-1,'#b48cff',1.4,150,5);
-  if(E1)sel2Big(g,E1,s.c2,314,-1,RC,false,false);else sel2Mystery(g,314,-1,'#b48cff',1.6,152,0);
+  if(E2)sel2Big(g,E2,s.c2b,262,-1,RC,false,false,1.4,162);else sel2Mystery(g,262,-1,'#b48cff',1.4,162,5);
+  if(E1)sel2Big(g,E1,s.c2,314,-1,RC,false,false);else sel2Mystery(g,314,-1,'#b48cff',1.6,164,0);
   sel2Floor(g,false);
   const BK='rgba(8,4,24,0.7)',plate=(y,l,col,c,hid,ci,cyc)=>{const nm=hid?'RANDOM':c.name;sqBox(g,7,y-2,19+nm.length*8+(hid?4:56),15,BK);sqBox(g,10,y,12,11,col);txt(g,l,13,y+2,8,'#fff','left',false);txt(g,nm,26,y+2,8,'#fff');if(!hid)selPicker(g,26+nm.length*8+6,y,c,ci,cyc)};
   if(A)plate(119,'1','#4aa0ff',A,s.h1,s.c1,d=>{s.c1=stepCi(A,s.c1,d)});
@@ -4837,7 +4837,7 @@ function renderTagSelect(g){menuBg(g);sel2Floor(g,true);
 }
 /* ---------- ARCADE fighter select (new layout): big fighter on the left, mystery opponent on the right, two-row portrait roster along the bottom ---------- */
 const SEL2={obj:{},big:{},sil:null,silG:null};
-function sel2Big(g,c,ci,x,f,col,sil,q,sc=1.6,fy=152){const sk=skinOf(c,ci),b=Math.sin(G.tick*0.07+(f>0?0:2)+x*0.05),pz=Object.assign({},POSES.idle),k=sc/1.6;/* standing idle, breathing gently */pz.lean+=b*1.5;pz.fa1+=b*3;
+function sel2Big(g,c,ci,x,f,col,sil,q,sc=1.6,fy=164){const sk=skinOf(c,ci),b=Math.sin(G.tick*0.07+(f>0?0:2)+x*0.05),pz=Object.assign({},POSES.idle),k=sc/1.6;/* standing idle, breathing gently */pz.lean+=b*1.5;pz.fa1+=b*3;
   const gy=fy-56*k,rg=g.createRadialGradient(x,gy,6*k,x,gy,88*k);rg.addColorStop(0,col+(sil?'33':'66'));rg.addColorStop(1,col+'00');g.fillStyle=rg;g.fillRect(x-90*k,gy-90*k,180*k,180*k);
   const key=c.id+(f>0?'L':'R')+x,o=SEL2.big[key]||(SEL2.big[key]={});
   if(sil){if(!SEL2.sil){SEL2.sil=mkCanvas(W,H);SEL2.silG=SEL2.sil.getContext('2d')}const og=SEL2.silG;og.setTransform(1,0,0,1,0,0);og.globalCompositeOperation='source-over';og.clearRect(0,0,W,H);og.translate(x,fy);og.scale(sc,sc);drawChar(og,sk.ch,pz,0,0,f,o,{pal:sk.pal});
@@ -4855,7 +4855,7 @@ function selPicker(g,x,y,c,ci,cyc,al){const lock=NATIVE&&COSTUMES[c.id]&&!COS.ha
     BTN.push({x:sx-3,y:sy-4,w:16,h:16,cb:()=>{G.cosSel=c.id;G.cosFrom=G.mode;ADS.checkPurchases();go('costumes')}})}}
 /* the dark fade under the big fighters and over the roster strip */
 function sel2Floor(g,pre){if(pre){const gr=g.createLinearGradient(0,118,0,H);gr.addColorStop(0,'rgba(8,4,24,0)');gr.addColorStop(0.35,'rgba(8,4,24,0.82)');gr.addColorStop(1,'rgba(8,4,24,0.96)');g.fillStyle=gr;g.fillRect(0,118,W,H-118)}
-  else{const gr=g.createLinearGradient(0,132,0,160);gr.addColorStop(0,'rgba(8,4,24,0)');gr.addColorStop(1,'rgba(8,4,24,0.9)');g.fillStyle=gr;g.fillRect(0,132,W,28)}}
+  else{const gr=g.createLinearGradient(0,132,0,160);gr.addColorStop(0,'rgba(8,4,24,0)');gr.addColorStop(1,'rgba(8,4,24,0.9)');g.fillStyle=gr;g.fillRect(0,132,W,H-132)}}
 /* the two-row portrait roster shared by the new select screens. Same options as drawRoster:
    tag(c) -> {sel:frame colour, ci, l/lc: label + colour (top left), r/rc: label + colour (top right)} for a picked fighter,
    rtag() the same for the RANDOM card, tap(c,i,isRandom). Archon takes the last slot once he is unlocked (or picked) */
@@ -4885,7 +4885,7 @@ function renderArcadeSelect(g){menuBg(g);const s=G.sel;s.c1=s.c1||0;
   else{bigTxt(g,'?',92,84,28,'#6a5a9a','#3a2a5a');txt(g,'TAP A FIGHTER',92,108,8,'#9a8fc8','center')}
   /* right: the opponent is a mystery, the outline cycles through the roster */
   sel2Big(g,list[Math.floor(G.tick/50)%list.length],0,292,-1,'#b48cff',true,true);
-  gr=g.createLinearGradient(0,132,0,160);gr.addColorStop(0,'rgba(8,4,24,0)');gr.addColorStop(1,'rgba(8,4,24,0.9)');g.fillStyle=gr;g.fillRect(0,132,W,28);
+  gr=g.createLinearGradient(0,132,0,160);gr.addColorStop(0,'rgba(8,4,24,0)');gr.addColorStop(1,'rgba(8,4,24,0.9)');g.fillStyle=gr;g.fillRect(0,132,W,H-132);
   if(C1)sel2Name(g,s.h1?'RANDOM':C1.name,10,'left','#4aa0ff','P1');sel2Name(g,'???',W-10,'right','#b48cff','CPU');
   txt(g,R?'FIGHT '+(R.idx+1)+' OF '+R.ladder.length:ARCADE_FIGHTS+' FIGHTS',W-10,137,8,'#9a8fc8','right');
   /* colour picker under your name */
@@ -4991,7 +4991,7 @@ function brawlModeSel(){LS.set('vsMode','brawl');LS.set('vsTag',false);G.selMode
 function renderBrawlSelect(g){menuBg(g);sel2Floor(g,true);
   if(!G.sel||!G.sel.b)brSelReset(false);const n=brOpt().n,s=G.sel,k=s.b.slice(0,n).indexOf(null),lab=i=>i?'C'+i:'1P',inM=i=>i<n,xs=n===3?[64,192,320]:[48,144,240,336],ready=!!s.b[0];
   /* every slot stands in a row: you, then the CPUs */
-  for(let i=0;i<n;i++){const x=xs[i],id=s.b[i],f=x<W/2?1:-1;if(id)sel2Big(g,CH[id],s.bc[i],x,f,BR_COL[i],!!s.bh[i],true,1.0,118);else sel2Empty(g,x,80,i===k?(i?'PICK CPU '+i:'TAP A FIGHTER'):i?'RANDOM':'')}
+  for(let i=0;i<n;i++){const x=xs[i],id=s.b[i],f=x<W/2?1:-1;if(id)sel2Big(g,CH[id],s.bc[i],x,f,BR_COL[i],!!s.bh[i],true,1.0,118);else sel2Empty(g,x,80,i===k?(i?'PICK CPU '+i:'YOUR PICK'):i?'RANDOM':'')}
   sel2Floor(g,false);
   for(let i=0;i<n;i++){const x=xs[i],id=s.b[i],c=id?CH[id]:null,l=lab(i),nm=c?(s.bh[i]?'RANDOM':c.name):(i?'CPU '+i:'YOU'),tw=l.length*6+5,w=tw+4+nm.length*8,x0=Math.round(x-w/2);
     sqBox(g,x0,121,tw,10,BR_COL[i]);txt(g,l,x0+3,123,6,'#fff','left',false);txt(g,nm,x0+tw+4,122,8,c?'#fff':'#9a8fc8');
