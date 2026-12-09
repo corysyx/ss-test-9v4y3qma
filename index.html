@@ -4447,7 +4447,7 @@ function renderCostumes(g){menuBg(g);let gr=g.createLinearGradient(0,118,0,H);gr
   txt(g,'DLC COSTUMES - '+PK.name,W/2+22,7,8,'#ffd23f','center');
   if(COS_PACKS.length>1){const n=COS_PACKS.length,tw=('DLC COSTUMES - '+PK.name).length*4;button(g,W/2+22-tw-20,4,14,13,'<',()=>{G.cosPack=(pk+n-1)%n;G.cosSel=null;SFX.sel()},{});button(g,W/2+22+tw+6,4,14,13,'>',()=>{G.cosPack=(pk+1)%n;G.cosSel=null;SFX.sel()},{})}
   /* the costume, large: it cross-fades between its main colours and the alternate every few seconds */
-  const CY=300,FD=36,ph=G.tick%CY,half=CY/2,aAlt=ph<half-FD?0:ph<half?(ph-(half-FD))/FD:ph<CY-FD?1:1-(ph-(CY-FD))/FD,showAlt=aAlt>=0.5;
+  const CY=432,FD=36,ph=G.tick%CY,/* each colourway holds 3 seconds (180 frames), fades take 36 */half=CY/2,aAlt=ph<half-FD?0:ph<half?(ph-(half-FD))/FD:ph<CY-FD?1:1-(ph-(CY-FD))/FD,showAlt=aAlt>=0.5;
   {const x=96,sc=1.55,pz=Object.assign({},POSES.idle),b=Math.sin(G.tick*0.07);pz.lean+=b*1.5;pz.fa1+=b*3;const o=cosCardObj['big_'+sel]||(cosCardObj['big_'+sel]={});
     const hex=c=>(c&&c.length===7)?c:'#ffd23f',glow=(c,a)=>{if(a<=0)return;const rg=g.createRadialGradient(x,100,6,x,100,108);rg.addColorStop(0,c+'55');rg.addColorStop(1,c+'00');g.globalAlpha=a;g.fillStyle=rg;g.fillRect(x-110,-10,220,220);/* the whole circle: a shorter box cut the glow off in a straight line near the top */g.globalAlpha=1};
     glow(hex(v.col.accent),1-aAlt);glow(hex(va.col.accent),aAlt);
