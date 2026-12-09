@@ -811,7 +811,7 @@ const ADS={ok:false,noAds:LS.get('noads',false),goldUntil:LS.get('gold',0),match
   async restore(){const P=CP('NativePurchases');if(!P){this.say('STORE NOT AVAILABLE');return}
     try{await P.restorePurchases()}catch(e){}const had=this.noAds,hadC=COS.owned.length;await this.checkPurchases();this.say(this.noAds!==had||COS.owned.length>hadC?'PURCHASES RESTORED':(this.noAds||COS.owned.length?'ALL PURCHASES UP TO DATE':'NO PURCHASES FOUND'))},
   async buyCostume(id){const P=CP('NativePurchases');if(!P||this.busy){this.say('STORE NOT AVAILABLE IN THIS VERSION');return}this.busy=true;
-    try{await P.purchaseProduct({productIdentifier:id==='all'?COS_ALL:COS_PREFIX+id,productType:'inapp',quantity:1});COS.grant(id);this.say(id==='all'?'ALL COSTUMES UNLOCKED!':'COSTUME UNLOCKED!')}catch(e){this.say('PURCHASE CANCELLED')}this.busy=false},
+    try{await P.purchaseProduct({productIdentifier:id==='all'?COS_ALL:COS_PREFIX+id,productType:'inapp',quantity:1});COS.grant(id);this.say(id==='all'?'COSTUME PACK 1 UNLOCKED!':'COSTUME UNLOCKED!')}catch(e){this.say('PURCHASE CANCELLED')}this.busy=false},
   privacyForm(){const A=CP('AdMob');A&&A.showPrivacyOptionsForm().catch(()=>{})}};
 
 
@@ -4460,7 +4460,7 @@ function renderCostumes(g){
   else button(g,px,180,104,16,'BUY'+(price?' '+price:''),()=>ADS.buyCostume(sel),{def:true});
   /* bundle + restore */
   const all=COS.owned.includes('all')||ids.every(id=>COS.has(id)),pa=COS.prices[COS_ALL];
-  if(!all)button(g,6,158,264,16,'ALL COSTUMES'+(pa?'  '+pa:''),()=>ADS.buyCostume('all'),{col:'#ff8a3a'});else txt(g,'ALL COSTUMES OWNED - THANK YOU!',138,163,8,'#9dffcf','center');
+  if(!all)button(g,6,158,264,16,'COSTUME PACK 1'+(pa?'  '+pa:''),()=>ADS.buyCostume('all'),{col:'#ff8a3a'});else txt(g,'COSTUME PACK 1 OWNED - THANK YOU!',138,163,8,'#9dffcf','center');
   button(g,6,180,128,16,'RESTORE',()=>ADS.restore(),{col:'#7fd8ff'});
   if(!NATIVE)txt(g,'PURCHASES: IN THE APP ONLY',204,206,8,'#8a80b0','center');
   if(ADS.msgT>0){ADS.msgT--;txt(g,ADS.msg,W/2,H-12,8,'#fff','center')}
