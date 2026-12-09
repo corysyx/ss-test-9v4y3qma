@@ -1620,7 +1620,7 @@ function drawRig(g,ch,Q,pal,opt={}){
   }
   /* hair detail for every style (like Riot's): darker strand lines that follow the shape, a shine, and texture to suit the cut */
   {const lum=(c=>{if(typeof c!=='string'||!/^#[0-9a-f]{6}$/i.test(c))return 128;const n=parseInt(c.slice(1),16);return 0.3*(n>>16)+0.59*((n>>8)&255)+0.11*(n&255)})(pal.hair),
-    HL=pal.hairL||pal.hair,HD=lum<70?HL:(pal.hairD||OL),ln=(a,b,c,col,w)=>{if(w==null&&!opt.ghost&&(G.fpsAvg||16.7)>22)return;/* a phone under 45fps skips the finest strand lines */const p0=at(...a),p2=at(...c);g.beginPath();g.moveTo(p0.x,p0.y);if(b){const p1=at(...b);g.quadraticCurveTo(p1.x,p1.y,p2.x,p2.y)}else g.lineTo(p2.x,p2.y);g.strokeStyle=col;g.lineWidth=w||1;g.stroke()},px=(u,f,col)=>{const q=at(u,f);g.fillStyle=col;g.fillRect(Math.round(q.x),Math.round(q.y),1,1)};
+    HL=pal.hairL||pal.hair,HD=lum<70?HL:(pal.hairD||OL),ln=(a,b,c,col,w)=>{if(w==null&&!opt.ghost&&SLOW())return;/* a phone under 45fps skips the finest strand lines */const p0=at(...a),p2=at(...c);g.beginPath();g.moveTo(p0.x,p0.y);if(b){const p1=at(...b);g.quadraticCurveTo(p1.x,p1.y,p2.x,p2.y)}else g.lineTo(p2.x,p2.y);g.strokeStyle=col;g.lineWidth=w||1;g.stroke()},px=(u,f,col)=>{const q=at(u,f);g.fillStyle=col;g.fillRect(Math.round(q.x),Math.round(q.y),1,1)};
     const H=st.hair;
     if(H==='spiky'){/* a strand running into each spike, plus strands down the forelocks */for(const a of[-111,-73,-35,3,40]){const r=a*D2R,c=Math.cos(r),sn=Math.sin(r);ln([c*0.55,sn*0.55],[c*1.0+sn*0.08,sn*1.0-c*0.08],[c*1.42,sn*1.42],HD)}
       ln([0.52,0.45],null,[0.36,0.38],HD);ln([0.36,0.2],null,[0.2,0.1],HD);ln([0.95,-0.15],null,[1.15,0.2],HL)}
@@ -2423,7 +2423,7 @@ const FXSTYLE={riot:{a:'accent',b:'hair',smoke:[255,150,205],line:'#ffffff'},nyx
 const VFX=new WeakMap();
 function fighterFx(f,Q,fc){const st=FXSTYLE[f.ch.id];let v=VFX.get(f);if(!v){v={tk:-1,st:'',mv:null,ht:0};VFX.set(f,v)}
   const m=f.state==='attack'?f.move:null,S=f.S,act=m&&f.t>m.s&&f.t<=m.s+m.a;
-  const lite=G.selMode==='brawl'||(G.fpsAvg||16.7)>22;/* 4 fighters or a struggling phone: fewer particles */
+  const lite=G.selMode==='brawl'||SLOW();/* 4 fighters or a struggling phone: fewer particles */
   if(G.tick!==v.tk&&!G.hitstop){v.tk=G.tick;
     const sm=`rgba(${st.smoke[0]},${st.smoke[1]},${st.smoke[2]},`;
     /* dust kicked up behind the back foot as a grounded attack or dash starts */
@@ -2569,7 +2569,7 @@ function drawFx(g,ox){
         if(t<7&&s>=2){g.strokeStyle=t<2?'#ffffff':c;g.lineWidth=1;for(const q of f.parts){const r0=(9+t*7)*s*0.7,r1=r0+q.l*s*(1-t/7);g.beginPath();g.moveTo(x+Math.cos(q.a)*r0,y+Math.sin(q.a)*r0*0.8);g.lineTo(x+Math.cos(q.a)*r1,y+Math.sin(q.a)*r1*0.8);g.stroke()}}
         if(t<5){g.fillStyle='#ffffff';g.globalAlpha=1-t/5;for(let i=-1;i<=1;i++){const L=(20+t*8)*s*(1-Math.abs(i)*0.3),yy=y+i*4*s;g.beginPath();g.moveTo(x-f.dir*6,yy-1);g.lineTo(x+f.dir*L,yy+i*t*0.5);g.lineTo(x-f.dir*6,yy+1);g.fill()}g.globalAlpha=1}
         break}
-      case'lflare':{/* coloured lens flare on the first frames of a hit: bloom, anamorphic streaks, expanding halo, ghost discs */if((G.fpsAvg||16.7)>22)break;const s=f.s,c=f.col||'#ff9a3a',e=1-Math.pow(1-k,2),a=1-k;
+      case'lflare':{/* coloured lens flare on the first frames of a hit: bloom, anamorphic streaks, expanding halo, ghost discs */if(SLOW())break;const s=f.s,c=f.col||'#ff9a3a',e=1-Math.pow(1-k,2),a=1-k;
         g.save();g.globalCompositeOperation='lighter';
         let gr=g.createRadialGradient(x,y,0,x,y,(10+26*e)*s);gr.addColorStop(0,'#ffffff');gr.addColorStop(0.25,c);gr.addColorStop(1,'rgba(0,0,0,0)');g.globalAlpha=a*0.85;g.fillStyle=gr;g.beginPath();g.arc(x,y,(10+26*e)*s,0,7);g.fill();
         const L=(24+80*e)*s,hh=Math.max(0.8,2.6*s*(1-k*0.6));gr=g.createLinearGradient(x-L,y,x+L,y);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(0.5,c);gr.addColorStop(1,'rgba(0,0,0,0)');g.globalAlpha=a;g.fillStyle=gr;g.beginPath();g.ellipse(x,y,L,hh,0,0,7);g.fill();
@@ -2682,7 +2682,7 @@ function archonBurst(p){const t=p.type;if(t==='cryo'){for(let i=0;i<10;i++){cons
   for(let i=0;i<3;i++){const f=addFx('fsmoke',p.x+rnd(-6,6),p.y+rnd(-6,4),rnd(4,6));if(f)f.vx=rnd(-0.3,0.3)}}}
 let BLADE_CV=null;
 /* soft additive glow (skipped on a struggling phone) */
-function fxGlow(g,x,y,r,col,a){if((G.fpsAvg||16.7)>22||r<1||a<=0.01)return;g.save();g.globalCompositeOperation='lighter';g.globalAlpha=Math.min(1,a);const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,col);gr.addColorStop(0.45,col);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.restore()}
+function fxGlow(g,x,y,r,col,a){if(SLOW()||r<1||a<=0.01)return;g.save();g.globalCompositeOperation='lighter';g.globalAlpha=Math.min(1,a);const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,col);gr.addColorStop(0.45,col);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.restore()}
 /* Sol's orbs pop out of his palm: a white point bursts into the orb, which overshoots with a squash-and-stretch bounce and settles (render only) */
 const ORB_POP_N=10;
 function orbPop(g,p,ox){const t=(p.t||0)+0.5,x=p.x-ox,y=p.y,damp=Math.exp(-t*0.42),w=t*1.25,
@@ -2693,7 +2693,7 @@ const PTRAIL=new WeakMap();/* render-only flight history per projectile */
 function drawProj(g,p,ox){
   const x=p.x-ox,y=p.y,c=p.owner.col.accent,fl=(G.tick%4<2);
   if(!p.dead)fxGlow(g,x,y,p.beam?0:Math.max(14,Math.min(30,(p.h||14)*1.4)),c,0.42+(fl?0.08:0));
-  if(p.type==='orb'&&!p.dead&&(G.fpsAvg||16.7)<=22){/* Sol's orbs: no wind trail, a slow-breathing lens flare in his colour instead */const k=0.5+0.5*Math.sin(G.tick*0.18),sz=(p.size||1);
+  if(p.type==='orb'&&!p.dead&&!SLOW()){/* Sol's orbs: no wind trail, a slow-breathing lens flare in his colour instead */const k=0.5+0.5*Math.sin(G.tick*0.18),sz=(p.size||1);
     g.save();g.globalCompositeOperation='lighter';let gr=g.createRadialGradient(x,y,0,x,y,26*sz);gr.addColorStop(0,'#ffffff');gr.addColorStop(0.22,c);gr.addColorStop(1,'rgba(0,0,0,0)');g.globalAlpha=0.55+0.15*k;g.fillStyle=gr;g.beginPath();g.arc(x,y,26*sz,0,7);g.fill();
     const L=(46+16*k)*sz,hh=2.2*sz;gr=g.createLinearGradient(x-L,y,x+L,y);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(0.5,c);gr.addColorStop(1,'rgba(0,0,0,0)');g.globalAlpha=0.8;g.fillStyle=gr;g.beginPath();g.ellipse(x,y,L,hh,0,0,7);g.fill();
     g.fillStyle='#ffffff';g.globalAlpha=0.7;g.beginPath();g.ellipse(x,y,L*0.4,hh*0.4,0,0,7);g.fill();
@@ -4174,7 +4174,12 @@ function ghostLayer(g,alpha,draw,glow,at){if(alpha<=0.01)return;const w=g.canvas
   const m=g.getTransform();let bx=0,by=0,bw=w,bh=h;if(at){const sc=Math.hypot(m.a,m.b),px=m.a*at.x+m.c*at.y+m.e,py=m.b*at.x+m.d*at.y+m.f,r=at.r*sc+8;bx=Math.max(0,Math.floor(px-r));by=Math.max(0,Math.floor(py-r));bw=Math.min(w,Math.ceil(px+r))-bx;bh=Math.min(h,Math.ceil(py+r))-by;if(bw<=0||bh<=0)return}
   const lg=GL.g;lg.setTransform(1,0,0,1,0,0);lg.clearRect(bx,by,bw,bh);lg.save();lg.beginPath();lg.rect(bx,by,bw,bh);lg.clip();lg.setTransform(m);draw(lg);lg.restore();
   g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=alpha;if(glow&&!SLOW()){g.shadowColor=glow;g.shadowBlur=5}/* soft glow round the edge (one blur, skipped on a struggling phone) */g.drawImage(GL.c,bx,by,bw,bh,bx,by,bw,bh);g.restore()}
-const SLOW=()=>(G.fpsAvg||16.7)>20;/* the phone is running under about 50 frames a second */
+/* EFFECTS setting. FULL: everything. LITE: no glows, blurs, lens flares or super aura, fewer after-images and particles.
+   AUTO (default): full until the phone shows it cannot keep up - under about 50 frames a second for a second of fighting
+   in total - and then lite for the rest of the session, so it does not flip back and forth in the middle of a super. */
+const LITE={n:0,on:false};
+const SLOW=()=>{const q=SET.fxq;if(q==='lite')return true;if(q==='full')return false;return LITE.on||(G.fpsAvg||16.7)>20};
+function liteWatch(){if(LITE.on||(SET.fxq&&SET.fxq!=='auto')||G.mode!=='fight'||G.paused||G.result)return;if((G.fpsAvg||16.7)>20){if(++LITE.n>=60)LITE.on=true}}
 /* FRAME INFO (debug menu) also shows where each frame's time goes, in thousandths of a second, smoothed: whole picture, stage, fighters, effects, game logic */
 const PF={v:{},m:(k,t0)=>{const d=performance.now()-t0;PF.v[k]=PF.v[k]==null?d:PF.v[k]*0.95+d*0.05},s:k=>(PF.v[k]||0).toFixed(1)};
 const FPSC={n:0,t:0,v:60};/* pictures actually drawn per second, for the FPS COUNTER setting */
@@ -4248,7 +4253,7 @@ function drawFighterWorld(g,f,camX,opt={}){
      if(fly){w.h.unshift({x:cxw,y:cyw});if(w.h.length>12)w.h.length=12}else if(w.h.length)w.h.length=Math.max(0,w.h.length-2)}
    const sp=Math.hypot(f.vx,f.vy);if(w.h.length>2&&(fly||w.h.length>3)&&(w.a||0)>0.03){const WA=w.a;const H=w.h,tail=Math.min(H.length,3+Math.round(Math.min(9,sp*1.6)));
      const ux=-(f.vx||0.001)/(sp||1),uy=-(f.vy||0.001)/(sp||1),nx=-uy,ny=ux;
-     const wl=(G.fpsAvg||16.7)>22;/* struggling phone: fewer streaks, no dark edge */
+     const wl=SLOW();/* struggling phone: fewer streaks, no dark edge */
      /* curved streaks through the flight history: they bend round the arc and ripple like moving air, thick near the body and fading to the tail */
      const P=H.slice(0,tail).map((q,k,A)=>{const a=A[Math.max(0,k-1)],b=A[Math.min(A.length-1,k+1)],tx=a.x-b.x,ty=a.y-b.y,tl=Math.hypot(tx,ty)||1;return{x:q.x-camX,y:q.y,nx:-ty/tl,ny:tx/tl}});
      /* the head of the streak is always pinned to the body's centre, and the trail is pulled in towards it so it never drifts off to one side */
@@ -5216,7 +5221,8 @@ function renderSettings(g){
   txt(g,'CRT',250,114,8,'#fff');button(g,290,110,86,16,CRT.failed?'N/A':!SET.crt?'OFF':SET.crtMode==='rgb'?'SHARP':SET.crtMode==='rainbow'?'RAINBOW':'BLENDED',()=>{if(CRT.failed)return;if(!SET.crt){SET.crt=true;SET.crtMode='rgb'}else if(SET.crtMode==='rgb')SET.crtMode='comp';else if(SET.crtMode==='comp')SET.crtMode='rainbow';else SET.crt=false;saveSettings();CRT.apply();SFX.sel()},{col:CRT.failed?'#555':SET.crt?'#9dffcf':'#ff4a4a'});tag('crt');
   const seg=(y,label,key,opts,show,note)=>{txt(g,label,40,y+4,8,'#fff');opts.forEach((v,i)=>{const x=126+i*42,on=SET[key]===v;button(g,x,y,38,16,show(v),()=>{if(SET[key]===v)return;if(midRun()&&!G.setRestart){G.setWarn={key,v};SFX.sel();return}SET[key]=v;saveSettings();SFX.sel()},{col:on?'#ffd23f':'#4a3a6a'});tag(key[0]+v);if(v===0)drawInf(g,x+19,y+8,on?'#ffd23f':'#8a80b0')});txt(g,note,300,y+4,8,'#8a80b0')};
   txt(g,'SCREEN',40,146,8,'#fff');button(g,126,142,80,16,SET.screen==='stretch'?'STRETCH':'NORMAL',()=>{SET.screen=SET.screen==='stretch'?'normal':'stretch';saveSettings();resize();SFX.sel()},{col:SET.screen==='stretch'?'#ff8aff':'#7fd8ff'});tag('scr');txt(g,'DRAW',250,146,8,'#fff');button(g,290,142,86,16,(SET.draw==='cpu'?'CPU':'GPU')+(DRAW_CPU===(SET.draw==='cpu')?'':' *'),()=>{SET.draw=SET.draw==='cpu'?'gpu':'cpu';saveSettings();SFX.sel();/* takes effect when the game starts: from the main menu that is straight away */if(G.setFrom!=='pause'&&G.setFrom!=='bonus'&&!G.net&&!G.b4)setTimeout(()=>location.reload(),150)},{col:SET.draw==='cpu'?'#9dffcf':'#7fd8ff'});
-  {const O=['off','tl','tr','bl','br'],N={off:'OFF',tl:'TOP LEFT',tr:'TOP RIGHT',bl:'BOTTOM LEFT',br:'BOTTOM RIGHT'},cur=O.includes(SET.fps)?SET.fps:'off';txt(g,'FPS COUNTER',40,166,8,'#fff');button(g,146,162,120,16,N[cur],()=>{SET.fps=O[(O.indexOf(cur)+1)%O.length];saveSettings();SFX.sel()},{col:cur==='off'?'#4a3a6a':'#5aff8a'})}
+  {const O=['off','tl','tr','bl','br'],N={off:'OFF',tl:'TOP LEFT',tr:'TOP RIGHT',bl:'BOTTOM LEFT',br:'BOTTOM RIGHT'},cur=O.includes(SET.fps)?SET.fps:'off';txt(g,'FPS',40,166,8,'#fff');button(g,126,162,108,16,N[cur],()=>{SET.fps=O[(O.indexOf(cur)+1)%O.length];saveSettings();SFX.sel()},{col:cur==='off'?'#4a3a6a':'#5aff8a'})}
+  {const O=['auto','full','lite'],cur=O.includes(SET.fxq)?SET.fxq:'auto';txt(g,'EFFECTS',242,166,8,'#fff');button(g,302,162,74,16,cur==='auto'?(LITE.on?'AUTO-LITE':'AUTO'):cur.toUpperCase(),()=>{SET.fxq=O[(O.indexOf(cur)+1)%3];LITE.on=false;LITE.n=0;saveSettings();SFX.sel()},{col:cur==='lite'?'#9dffcf':cur==='full'?'#ff8aff':'#7fd8ff'})}
   if(DRAW_CPU!==(SET.draw==='cpu'))txt(g,'* DRAW CHANGES WHEN YOU RESTART THE GAME',W/2,206,8,'#ffb070','center');
   button(g,DBG_UI?40:W/2-70,184,140,18,'TEST SOUND',()=>{initAudio();SFX.hit(1)},{col:'#ffd23f'});tag('snd');
   if(DBG_UI)button(g,204,184,140,18,dbgAny()?'DEBUG MENU (ON)':'DEBUG MENU',()=>{G.mode='debug';SFX.sel()},{col:dbgAny()?'#ff8aff':'#b48cff'});
@@ -6793,7 +6799,7 @@ const nextIn=(o,ci)=>o[(o.indexOf(ci)+1)%o.length];
 
 let last=performance.now(),acc=0;
 let dbgSlowN=0;function dbgStepOK(){if(DBG.speed<=1||!dbgLive()||(G.mode!=='fight'&&G.mode!=='bonus')||G.paused)return true;return(++dbgSlowN%DBG.speed)===0}
-function frame(now){if(SET.crt&&CRT.ok)CRT.__pending=true;G.fpsAvg=lerp(G.fpsAvg||16.7,Math.min(100,now-last),0.05);acc+=Math.min(100,now-last);last=now;let n=0;const cap=(G.net&&G.net.live)||(G.b4&&G.b4.N)?10:4;/* online: catch up fully after a slow frame, otherwise the rival has to wait for us */{const t0=performance.now();while(acc>=1000/60&&n<cap){if(!window.__freeze&&dbgStepOK())step();acc-=1000/60;n++}if(n)PF.m('sim',t0)}if(n>=cap)acc=0;/* 90Hz and 120Hz screens: nothing has moved between game ticks, so the picture is only redrawn when a tick ran */if(n>0||!frame.drawn){frame.drawn=true;const t0=performance.now();render();PF.m('all',t0);FPSC.n++;if(now-FPSC.t>=500){FPSC.v=Math.round(FPSC.n*1000/(now-FPSC.t));FPSC.n=0;FPSC.t=now}CRT.draw()}requestAnimationFrame(frame)}
+function frame(now){if(SET.crt&&CRT.ok)CRT.__pending=true;G.fpsAvg=lerp(G.fpsAvg||16.7,Math.min(100,now-last),0.05);acc+=Math.min(100,now-last);last=now;let n=0;const cap=(G.net&&G.net.live)||(G.b4&&G.b4.N)?10:4;/* online: catch up fully after a slow frame, otherwise the rival has to wait for us */{const t0=performance.now();while(acc>=1000/60&&n<cap){if(!window.__freeze&&dbgStepOK())step();acc-=1000/60;n++}if(n)PF.m('sim',t0)}if(n>=cap)acc=0;/* 90Hz and 120Hz screens: nothing has moved between game ticks, so the picture is only redrawn when a tick ran */if(n>0||!frame.drawn){frame.drawn=true;liteWatch();const t0=performance.now();render();PF.m('all',t0);FPSC.n++;if(now-FPSC.t>=500){FPSC.v=Math.round(FPSC.n*1000/(now-FPSC.t));FPSC.n=0;FPSC.t=now}CRT.draw()}requestAnimationFrame(frame)}
 function boot(){ADS.init();setTimeout(()=>UPD.check(true),3000);resize();CRT.resize();STAGES=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14].map(buildStage);try{document.fonts&&document.fonts.ready.then(()=>{STAGES[TRAIN_STAGE]=buildStage(TRAIN_STAGE)})}catch(e){}newDemo();requestAnimationFrame(frame)}
 if(document.fonts&&document.fonts.load){Promise.race([document.fonts.load('8px "Press Start 2P"'),new Promise(r=>setTimeout(r,1500))]).then(boot,boot)}else boot();
 window.__G=G;
