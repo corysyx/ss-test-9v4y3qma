@@ -4782,7 +4782,62 @@ function renderTagSelect(g){
   modeCtl(g);
   button(g,258,198,120,20,ready?'NEXT: RULES':(s.p1?'PICK 2ND':'PICK 2'),()=>{if(ready)goRules(()=>openStageSel(()=>startTagMatch(false)),'select')},{col:ready?'#ffd23f':'#555',def:true});
 }
+/* ---------- ARCADE fighter select (new layout): big fighter on the left, mystery opponent on the right, two-row portrait roster along the bottom ---------- */
+const SEL2={obj:{},big:{},sil:null,silG:null};
+function sel2Big(g,c,ci,x,f,col,sil,q){const sk=skinOf(c,ci),b=Math.sin(G.tick*0.07+(f>0?0:2)),pz=Object.assign({},POSES.stance||POSES.idle);pz.lean=(pz.lean||0)+b*1.2;
+  const rg=g.createRadialGradient(x,96,6,x,96,88);rg.addColorStop(0,col+(sil?'33':'66'));rg.addColorStop(1,col+'00');g.fillStyle=rg;g.fillRect(x-90,6,180,150);
+  const key=c.id+(f>0?'L':'R'),o=SEL2.big[key]||(SEL2.big[key]={});
+  if(sil){if(!SEL2.sil){SEL2.sil=mkCanvas(W,H);SEL2.silG=SEL2.sil.getContext('2d')}const og=SEL2.silG;og.setTransform(1,0,0,1,0,0);og.globalCompositeOperation='source-over';og.clearRect(0,0,W,H);og.translate(x,152);og.scale(1.6,1.6);drawChar(og,sk.ch,pz,0,0,f,o,{pal:sk.pal});
+    og.setTransform(1,0,0,1,0,0);og.globalCompositeOperation='source-in';og.fillStyle='#0a0618';og.fillRect(0,0,W,H);g.save();g.shadowColor=col;g.shadowBlur=6;g.drawImage(SEL2.sil,0,0);g.restore();if(q)bigTxt(g,'?',x,84,28,'#fff6a0','#ff7a1a')}
+  else{g.save();g.translate(x,152);g.scale(1.6,1.6);drawChar(g,sk.ch,pz,0,0,f,o,{pal:sk.pal});g.restore()}}
+function sel2Name(g,name,x,al,pc,pl){const tw=pl.length*8+4;sqBox(g,al==='left'?x:x-tw,127,tw,11,pc);txt(g,pl,al==='left'?x+2:x-tw+2,129,8,'#fff','left',false);
+  const sz=name.length>7?12:16,w=name.length*sz;bigTxt(g,name,al==='left'?x+tw+6+w/2:x-tw-6-w/2,133,sz,'#ffffff',pc)}
+function renderArcadeSelect(g){menuBg(g);const s=G.sel;s.c1=s.c1||0;
+  let gr=g.createLinearGradient(0,118,0,H);gr.addColorStop(0,'rgba(8,4,24,0)');gr.addColorStop(0.35,'rgba(8,4,24,0.82)');gr.addColorStop(1,'rgba(8,4,24,0.96)');g.fillStyle=gr;g.fillRect(0,118,W,H-118);
+  const R=G.arcResume,list=CHARS.filter(c=>c.id!==BOSS_ID),C1=s.p1?CH[s.p1]:null,boss=s.p1===BOSS_ID;
+  /* left: your fighter (a locked-in random pick stays hidden) */
+  if(C1)sel2Big(g,C1,s.c1,92,1,'#4aa0ff',!!s.h1,true);
+  else{bigTxt(g,'?',92,84,28,'#6a5a9a','#3a2a5a');txt(g,'TAP A FIGHTER',92,108,8,'#9a8fc8','center')}
+  /* right: the opponent is a mystery, the outline cycles through the roster */
+  sel2Big(g,list[Math.floor(G.tick/50)%list.length],0,292,-1,'#b48cff',true,true);
+  gr=g.createLinearGradient(0,132,0,160);gr.addColorStop(0,'rgba(8,4,24,0)');gr.addColorStop(1,'rgba(8,4,24,0.9)');g.fillStyle=gr;g.fillRect(0,132,W,28);
+  if(C1)sel2Name(g,s.h1?'RANDOM':C1.name,10,'left','#4aa0ff','P1');sel2Name(g,'???',W-10,'right','#b48cff','CPU');
+  txt(g,R?'FIGHT '+(R.idx+1)+' OF '+R.ladder.length:ARCADE_FIGHTS+' FIGHTS',W-10,142,8,'#9a8fc8','right');
+  /* colour picker under your name */
+  if(C1&&!s.h1){const sk=skinOf(C1,s.c1),bx=10,cyc=d=>{s.c1=stepCi(C1,s.c1,d);SFX.sel();vib(8,1)};txt(g,'COLOUR',bx,142,8,'#9a8fc8');button(g,bx+54,140,13,11,'<',()=>cyc(-1),{});BTN[BTN.length-1].x-=4;BTN[BTN.length-1].w+=6;BTN[BTN.length-1].y-=4;BTN[BTN.length-1].h+=8;
+    sqBox(g,bx+69,141,18,9,outfit(sk.ch,sk.col),isCos(s.c1)?'#ffd23f':'#fff');if(isCos(s.c1)){g.fillStyle=sk.col.accent;g.fillRect(bx+72,146,12,2)}
+    button(g,bx+89,140,13,11,'>',()=>cyc(1),{});BTN[BTN.length-1].w+=6;BTN[BTN.length-1].y-=4;BTN[BTN.length-1].h+=8;
+    if(NATIVE&&COSTUMES[C1.id]&&!COS.has(C1.id)){const sx=bx+108,sy=141;g.fillStyle='#ffd23f';g.fillRect(sx,sy,9,8);g.fillStyle='#2a1a3a';g.fillRect(sx+1,sy+1,7,6);g.fillStyle='#ffd23f';g.fillRect(sx+3,sy+4,3,3);g.strokeStyle='#ffd23f';g.lineWidth=1;g.beginPath();g.arc(sx+4.5,sy+4,1.6,Math.PI,0);g.stroke();
+      BTN.push({x:sx-3,y:sy-4,w:16,h:16,cb:()=>{G.cosSel=C1.id;G.cosFrom=G.mode;ADS.checkPurchases();go('costumes')}})}}
+  /* centre */
+  bigTxt(g,'VS',W/2,96,20,'#fff6a0','#ff7a1a');
+  const ready=!!s.p1;button(g,W/2-40,115,80,17,ready?'FIGHT!':'PICK 1P',()=>{if(!s.p1)return;if(!s.p2)s.p2=pick(CHARS.filter(q=>q.id!==s.p1)).id;
+    const R=G.arcResume;G.arcResume=null;
+    if(R){/* same ladder from the fight you lost; if you picked a fighter who is still ahead in the ladder, they are swapped for an unused one */
+      const L=R.ladder.slice();for(let i=R.idx;i<L.length;i++)if(L[i]===s.p1){const used=new Set(L);L[i]=pick(CHARS.filter(q=>q.id!==s.p1&&!used.has(q.id))).id}
+      G.ladder=L;G.ladderIdx=R.idx;s.p2=L[R.idx];s.c2=0;G.stage=R.stage;G.lastFightStage=R.last;startMatch()}
+    else{G.ladder=buildLadder(s.p1,s.p2);G.ladderIdx=0;G.stageSel=-1;stageResolve();startMatch()}},{col:ready?'#ffd23f':'#555',def:true});
+  /* top bar */
+  txt(g,R?(!s.p1?'CONTINUE - PICK YOUR FIGHTER':'CONTINUE FROM FIGHT '+(R.idx+1)):(!s.p1?'ARCADE - CHOOSE YOUR FIGHTER':s.h1?'RANDOM FIGHTER LOCKED IN!':'ARCADE - CHOOSE YOUR FIGHTER'),W/2+26,7,8,'#ffd23f','center');
+  button(g,6,4,56,14,'<',()=>{if(G.sel.p1){G.sel={p1:null,p2:null,c1:0,c2:0,info:Math.max(0,G.sel.info)}}else go('title')});
+  /* roster: two rows of head portraits */
+  const tap=(c,i,h)=>{const sc=secretTap(h?'random':c.id);if(sc==='swallow'){SFX.sel();return}
+    if(sc==='unlock'){s.p1=BOSS_ID;s.c1=0;s.h1=false;s.info=-2;s.p2=null;s.h2=false;return}
+    SFX.sel();s.info=i;if(!h&&s.p1===c.id&&!s.h1)s.c1=nextCi(c,s.c1);else{s.p1=h?rndPick():c.id;s.c1=h?rndCol():0;s.h1=!!h}s.p2=null;s.h2=false};
+  const cells=[...list.slice(0,7),null,...list.slice(7),'lock'],cw=40,ch=31,gap=3;
+  const row=(arr,y)=>{const x0=Math.round((W-(arr.length*cw+(arr.length-1)*gap))/2);arr.forEach((c,i)=>{const x=x0+i*(cw+gap),isC=c&&c!=='lock',hi=isC?(s.p1===c.id&&!s.h1):c===null?!!s.h1:boss,bc=hi?(c==='lock'?'#ffd23f':'#4aa0ff'):'#5a4a8a';
+      g.save();sqPath(g,x+0.5,y+0.5,cw-1,ch-1);g.clip();g.fillStyle='#0e0820';g.fillRect(x,y,cw,ch);
+      if(isC){const sk=skinOf(c,hi?s.c1:0),lg=g.createLinearGradient(0,y,0,y+ch);lg.addColorStop(0,shade(outfit(sk.ch,sk.col),hi?0.05:-0.35));lg.addColorStop(1,'#120a26');g.fillStyle=lg;g.fillRect(x,y,cw,ch);
+        const Q=rigPts(sk.ch,POSES.idle,false),sc=0.95,o=SEL2.obj[c.id]||(SEL2.obj[c.id]={});g.save();g.translate(x+cw/2-Q.head.x*sc-2,y+ch/2+3-Q.head.y*sc);g.scale(sc,sc);drawChar(g,sk.ch,POSES.idle,0,0,1,o,{pal:sk.pal});g.restore();
+        if(!hi){g.fillStyle='rgba(8,4,24,0.25)';g.fillRect(x,y,cw,ch)}}
+      else{g.fillStyle='#1c1436';g.fillRect(x,y,cw,ch);const lk=c==='lock'&&!boss;bigTxt(g,'?',x+cw/2,y+ch/2+(c==='lock'?1:-3),16,lk?'#6a5a9a':'#fff6a0',lk?'#3a2a5a':'#ff7a1a');if(c!=='lock')txt(g,'RANDOM',x+cw/2,y+ch-9,6,'#c8c0e8','center')}
+      g.restore();sqBox(g,x,y,cw,ch,null,bc,hi?2:1);
+      if(hi&&c!=='lock'){sqBox(g,x+3,y+3,20,10,'#4aa0ff');txt(g,'P1',x+5,y+4,8,'#fff','left',false)}
+      if(c!=='lock')BTN.push({x,y,w:cw+gap,h:ch+gap,cb:()=>tap(c,c?CHARS.indexOf(c):-1,c===null)})})};
+  row(cells.slice(0,8),153);row(cells.slice(8),188);
+  if(DBG.me==='archon')txt(g,'DEBUG: PLAYING AS ARCHON',W/2,24,8,'#ff8aff','center')}
 function renderSelect(g){
+  if(G.selMode==='arcade')return renderArcadeSelect(g);
   if(G.selMode==='brawl')return renderBrawlSelect(g);if(G.selMode==='tag')return renderTagSelect(g);
   g.fillStyle='#0b0820';g.fillRect(0,0,W,H);
   for(let i=-H;i<W;i+=16){g.fillStyle='rgba(80,40,140,0.18)';g.beginPath();g.moveTo(i+(G.tick*0.5%16),0);g.lineTo(i+8+(G.tick*0.5%16),0);g.lineTo(i+8+H+(G.tick*0.5%16),H);g.lineTo(i+H+(G.tick*0.5%16),H);g.fill()}
