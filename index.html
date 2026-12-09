@@ -4181,7 +4181,7 @@ function liteWatch(){if(LITE.on||(SET.fxq&&SET.fxq!=='auto')||G.mode!=='fight'||
 /* FRAME INFO (debug menu) also shows where each frame's time goes, in thousandths of a second, smoothed: whole picture, stage, fighters, effects, game logic */
 const PF={v:{},m:(k,t0)=>{const d=performance.now()-t0;PF.v[k]=PF.v[k]==null?d:PF.v[k]*0.95+d*0.05},s:k=>(PF.v[k]||0).toFixed(1)};
 const FPSC={n:0,t:0,v:60};/* pictures actually drawn per second, for the FPS COUNTER setting */
-function drawFps(g){const k=SET.fps;if(!k||k==='off')return;const t=FPSC.v+' FPS',w=t.length*8+6,x=k[1]==='l'?2:W-2-w,y=k[0]==='t'?2:H-13;g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;sqBox(g,x,y,w,11,'rgba(0,0,0,0.6)');txt(g,t,x+3,y+2,8,'#5aff8a');g.restore()}
+function drawFps(g){const k=SET.fps;if(!k||k==='off')return;const t=FPSC.v+' FPS',w=t.length*8+6,x=k[1]==='l'?2:k[1]==='m'?Math.round(W/2-w/2):W-2-w,y=k[0]==='t'?2:H-13;g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;sqBox(g,x,y,w,11,'rgba(0,0,0,0.6)');txt(g,t,x+3,y+2,8,'#5aff8a');g.restore()}
 const GSPR={of:new WeakMap(),pool:[],fr:0};/* after-image sprites: gh -> sprite, with a small pool of canvases that get reused */
 const WIND=new WeakMap();/* render-only flight history for the wind lines */
 function drawFighterWorld(g,f,camX,opt={}){
@@ -5223,7 +5223,7 @@ function renderSettings(g){
   const seg=(y,label,key,opts,show,note)=>{txt(g,label,40,y+4,8,'#fff');opts.forEach((v,i)=>{const x=126+i*42,on=SET[key]===v;button(g,x,y,38,16,show(v),()=>{if(SET[key]===v)return;if(midRun()&&!G.setRestart){G.setWarn={key,v};SFX.sel();return}SET[key]=v;saveSettings();SFX.sel()},{col:on?'#ffd23f':'#4a3a6a'});tag(key[0]+v);if(v===0)drawInf(g,x+19,y+8,on?'#ffd23f':'#8a80b0')});txt(g,note,300,y+4,8,'#8a80b0')};
   opt(0,1,'SCREEN',SET.screen==='stretch'?'STRETCH':'NORMAL',SET.screen==='stretch'?'#ff8aff':'#7fd8ff',()=>{SET.screen=SET.screen==='stretch'?'normal':'stretch';saveSettings();resize();SFX.sel()});tag('scr');
   {const O=['auto','full','lite'],cur=O.includes(SET.fxq)?SET.fxq:'auto';opt(1,1,'EFFECTS',cur==='auto'?(LITE.on?'AUTO-LITE':'AUTO'):cur.toUpperCase(),cur==='lite'?'#9dffcf':cur==='full'?'#ff8aff':'#7fd8ff',()=>{SET.fxq=O[(O.indexOf(cur)+1)%3];LITE.on=false;LITE.n=0;LS.set('fxLite',false);/* choosing a mode by hand forgets the remembered result, so AUTO measures again */saveSettings();SFX.sel()})}
-  {const O=['off','tl','tr','bl','br'],N={off:'OFF',tl:'TOP LEFT',tr:'TOP RIGHT',bl:'BTM LEFT',br:'BTM RIGHT'},cur=O.includes(SET.fps)?SET.fps:'off';opt(0,2,'FPS',N[cur],cur==='off'?'#4a3a6a':'#5aff8a',()=>{SET.fps=O[(O.indexOf(cur)+1)%O.length];saveSettings();SFX.sel()})}
+  {const O=['off','tl','tr','bl','bm','br'],N={off:'OFF',tl:'TOP LEFT',tr:'TOP RIGHT',bl:'BTM LEFT',bm:'BTM MID',br:'BTM RIGHT'},cur=O.includes(SET.fps)?SET.fps:'off';opt(0,2,'FPS',N[cur],cur==='off'?'#4a3a6a':'#5aff8a',()=>{SET.fps=O[(O.indexOf(cur)+1)%O.length];saveSettings();SFX.sel()})}
   opt(1,2,'SOUND','TEST SOUND','#ffd23f',()=>{initAudio();SFX.hit(1)});tag('snd');
   txt(g,CRT.failed?'SLOW PHONE? SET EFFECTS TO LITE':'SLOW PHONE? TRY CRT OFF AND EFFECTS LITE',W/2,174,8,'#ffb070','center');
   if(DBG_UI)button(g,W/2-70,190,140,18,dbgAny()?'DEBUG MENU (ON)':'DEBUG MENU',()=>{G.mode='debug';SFX.sel()},{col:dbgAny()?'#ff8aff':'#b48cff'});
