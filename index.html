@@ -4424,47 +4424,54 @@ function renderTitle(g){
     button(g,W/2-120,124,116,20,'TRY TUTORIAL',()=>{LS.set('tutOffered',true);go('tutsel')},{def:true});
     button(g,W/2+4,124,116,20,'MAYBE LATER',()=>{LS.set('tutOffered',true);SFX.sel()},{col:'#9a8fc8'})}
 }
-function renderShop(g){
-  g.fillStyle='rgba(8,4,20,0.8)';g.fillRect(0,0,W,H);bigTxt(g,'SHOP',W/2,14,16,'#fff6a0','#ff7a1a');
-  let y=50;const b=(l,cb,o)=>{button(g,W/2-90,y,180,18,l,cb,o);y+=24};
-  if(ADS.noAds)txt(g,'ADS REMOVED - THANK YOU!  GOLD COLOURS UNLOCKED',W/2,y+5,8,'#9dffcf','center'),y+=24;
-  else b('REMOVE ADS'+(ADS.price?'  '+ADS.price:''),()=>ADS.buy(),{def:true});
-  if(!ADS.noAds){const left=ADS.goldUntil-Date.now();
-    if(left>0)txt(g,'GOLD COLOURS: '+Math.ceil(left/3600e3)+'H LEFT',W/2,y+5,8,'#ffd23f','center'),y+=24;
-    else b('AD GOLD COLOURS 24H',()=>ADS.watchForGold(),{col:'#ffd23f'})}
-  b('COSTUMES',()=>{G.cosSel=G.cosSel||'kaito';G.cosFrom=null;go('costumes')},{col:'#ff8a3a'});
-  b('RESTORE PURCHASES',()=>ADS.restore(),{col:'#7fd8ff'});
-  if(ADS.privacy)b('PRIVACY SETTINGS',()=>ADS.privacyForm(),{col:'#b48cff'});
-  button(g,W-122,2,118,13,'PRIVACY POLICY',()=>openURL(PRIVACY_URL),{col:'#7fd8ff'});
-  txt(g,'GOLD COLOURS: TAP YOUR FIGHTER AGAIN ON SELECT',W/2,H-30,8,'#8a80b0','center');
-  if(ADS.msgT>0){ADS.msgT--;txt(g,ADS.msg,W/2,H-46,8,'#fff','center')}
-  button(g,4,2,24,13,'<',()=>go('title'),{def:true});
+function renderShop(g){menuBg(g);txt(g,'SHOP',W/2+22,7,8,'#ffd23f','center');
+  /* one squircle row per item: name, one line on what it gives you, and its button (or an OWNED tag) on the right */
+  const x=36,w=312;let y=26;const row=(l,d,bl,cb,c,done,o)=>{sqBox(g,x,y,w,30,'#1a1236',done?'#2a8a4a':'#3a3460');txt(g,l,x+10,y+6,8,done?'#9dffcf':'#fff');txt(g,d,x+10,y+18,8,'#9a8fc8');
+    if(done){const tw=done.length*8+12;sqBox(g,x+w-10-tw,y+8,tw,14,'#143a22','#3fdc6a');txt(g,done,x+w-10-tw/2,y+11,8,'#9dffcf','center')}else button(g,x+w-98,y+6,88,18,bl,cb,Object.assign({col:c},o));y+=34};
+  const left=ADS.goldUntil-Date.now();
+  row('REMOVE ADS',ADS.noAds?'THANK YOU!':'NO ADS + GOLD COLOURS',ADS.price||'BUY',()=>ADS.buy(),'#ffd23f',ADS.noAds?'OWNED':null,{def:true});
+  row('GOLD COLOURS'+(ADS.noAds?'':' 24H'),ADS.noAds?'YOURS FOR GOOD':left>0?'UNLOCKED FOR NOW':'FREE: WATCH ONE AD','WATCH AD',()=>ADS.watchForGold(),'#ffd23f',ADS.noAds?'OWNED':left>0?Math.ceil(left/3600e3)+'H LEFT':null);
+  row('DLC COSTUMES','NEW LOOKS FOR FIGHTERS','OPEN',()=>{G.cosSel=G.cosSel||'kaito';G.cosFrom=null;go('costumes')},'#ff8a3a');
+  row('RESTORE PURCHASES','GET YOUR PURCHASES BACK','RESTORE',()=>ADS.restore(),'#7fd8ff');
+  if(ADS.msgT>0){ADS.msgT--;txt(g,ADS.msg,W/2,168,8,'#fff','center')}else txt(g,'GOLD COLOURS: USE THE COLOUR ARROWS ON SELECT',W/2,168,8,'#8a80b0','center');
+  /* privacy: the policy page, plus Google's ad-consent form where the law requires one */
+  if(ADS.privacy){button(g,W/2-156,188,150,18,'PRIVACY POLICY',()=>openURL(PRIVACY_URL),{col:'#7fd8ff'});button(g,W/2+6,188,150,18,'PRIVACY SETTINGS',()=>ADS.privacyForm(),{col:'#b48cff'})}
+  else button(g,W/2-75,188,150,18,'PRIVACY POLICY',()=>openURL(PRIVACY_URL),{col:'#7fd8ff'});
+  button(g,6,4,56,14,'<',()=>go('title'),{def:true});
 }
+/* DLC costume packs. One pack today; when there are more, < > arrows by the title step through them */
+const COS_PACKS=[{name:'PACK 1',ids:()=>Object.keys(COSTUMES).filter(id=>id!==BOSS_ID||archonOpen())}];
 const cosCardObj={};
-function renderCostumes(g){
-  g.fillStyle='rgba(8,4,20,0.85)';g.fillRect(0,0,W,H);bigTxt(g,'COSTUMES',W/2,14,16,'#fff6a0','#ff7a1a');
-  const ids=Object.keys(COSTUMES).filter(id=>id!==BOSS_ID||archonOpen()),sel=ids.includes(G.cosSel)?G.cosSel:ids[0];
-  /* grid of mini previews */
-  ids.forEach((id,i)=>{const col=i%7,row=Math.floor(i/7),x=6+col*38,y=34+row*60,cw=36,chh=56,own=COS.has(id),v=costumeChar(CH[id]);
-    g.fillStyle=id===sel?'#ffd23f':'#2a1a4a';g.fillRect(x,y,cw,chh);g.fillStyle=shade(outfit(v,v.col),-0.45);g.fillRect(x+1,y+1,cw-2,chh-2);
-    g.save();g.beginPath();g.rect(x+1,y+1,cw-2,chh-2);g.clip();g.translate(x+cw/2-2,y+chh-3);g.scale(0.36,0.36);drawChar(g,v,POSES.idle,0,0,1,cosCardObj[id]||(cosCardObj[id]={}),{pal:v.pal});g.restore();
-    if(own){g.fillStyle='#2a8a4a';g.fillRect(x+cw-9,y+2,7,7);txt(g,'+',x+cw-8,y+1,8,'#fff','left',false)}
-    BTN.push({x,y,w:cw,h:chh,cb:()=>{G.cosSel=id;SFX.sel()}})});
-  /* big preview of the selected costume */
-  const v=costumeChar(CH[sel]),own=COS.has(sel),px=276;
-  sqBox(g,px,34,104,118,'#1a1030');g.save();sqPath(g,px,34,104,118);g.clip();g.translate(px+50,148);g.scale(0.95,0.95);
-  const pz=Object.assign({},POSES.idle),bb=Math.sin(G.tick*0.08);pz.lean+=bb*1.5;pz.fa1+=bb*3;drawChar(g,v,pz,0,0,1,cosCardObj['big_'+sel]||(cosCardObj['big_'+sel]={}),{pal:v.pal});g.restore();
-  txt(g,CH[sel].name,px+52,158,8,'#fff','center');txt(g,COSTUMES[sel].name,px+52,168,8,'#ffd23f','center');
-  const price=COS.prices[COS_PREFIX+sel];
-  if(own)txt(g,'OWNED - TAP YOUR FIGHTER',px+52,182,8,'#9dffcf','center'),txt(g,'ON SELECT TO WEAR IT',px+52,191,8,'#9dffcf','center');
-  else button(g,px,180,104,16,'BUY'+(price?' '+price:''),()=>ADS.buyCostume(sel),{def:true});
-  /* bundle + restore */
-  const all=COS.owned.includes('all')||ids.every(id=>COS.has(id)),pa=COS.prices[COS_ALL];
-  if(!all)button(g,6,158,264,16,'COSTUME PACK 1'+(pa?'  '+pa:''),()=>ADS.buyCostume('all'),{col:'#ff8a3a'});else txt(g,'COSTUME PACK 1 OWNED - THANK YOU!',138,163,8,'#9dffcf','center');
-  button(g,6,180,128,16,'RESTORE',()=>ADS.restore(),{col:'#7fd8ff'});
-  if(!NATIVE)txt(g,'PURCHASES: IN THE APP ONLY',204,206,8,'#8a80b0','center');
-  if(ADS.msgT>0){ADS.msgT--;txt(g,ADS.msg,W/2,H-12,8,'#fff','center')}
-  button(g,4,2,24,13,'<',()=>{const f=G.cosFrom;G.cosFrom=null;go(f||'shop')},{def:true});
+function renderCostumes(g){menuBg(g);let gr=g.createLinearGradient(0,118,0,H);gr.addColorStop(0,'rgba(8,4,24,0)');gr.addColorStop(0.35,'rgba(8,4,24,0.82)');gr.addColorStop(1,'rgba(8,4,24,0.96)');g.fillStyle=gr;g.fillRect(0,118,W,H-118);
+  const pk=clamp(G.cosPack|0,0,COS_PACKS.length-1),PK=COS_PACKS[pk],ids=PK.ids(),sel=ids.includes(G.cosSel)?G.cosSel:ids[0],C=CH[sel],cs=COSTUMES[sel],own=COS.has(sel),v=costumeChar(C),va=costumeChar(C,true);
+  txt(g,'DLC COSTUMES - '+PK.name,W/2+22,7,8,'#ffd23f','center');
+  if(COS_PACKS.length>1){const n=COS_PACKS.length,tw=('DLC COSTUMES - '+PK.name).length*4;button(g,W/2+22-tw-20,4,14,13,'<',()=>{G.cosPack=(pk+n-1)%n;G.cosSel=null;SFX.sel()},{});button(g,W/2+22+tw+6,4,14,13,'>',()=>{G.cosPack=(pk+1)%n;G.cosSel=null;SFX.sel()},{})}
+  /* the costume, large, with its alternate colour beside it */
+  const big=(ch,x,sc,ph,key)=>{const pz=Object.assign({},POSES.idle),b=Math.sin(G.tick*0.07+ph);pz.lean+=b*1.5;pz.fa1+=b*3;const ac=(ch.col.accent&&ch.col.accent.length===7)?ch.col.accent:'#ffd23f',rg=g.createRadialGradient(x,100,6,x,100,70*sc);rg.addColorStop(0,ac+'55');rg.addColorStop(1,ac+'00');g.fillStyle=rg;g.fillRect(x-80,10,160,140);
+    g.save();g.translate(x,150);g.scale(sc,sc);drawChar(g,ch,pz,0,0,1,cosCardObj[key]||(cosCardObj[key]={}),{pal:ch.pal});g.restore()};
+  big(v,66,1.55,0,'big_'+sel);big(va,172,1.05,2,'alt_'+sel);txt(g,'ALT',172,52,8,'#9a8fc8','center');
+  gr=g.createLinearGradient(0,132,0,160);gr.addColorStop(0,'rgba(8,4,24,0)');gr.addColorStop(1,'rgba(8,4,24,0.9)');g.fillStyle=gr;g.fillRect(0,132,W,28);
+  {const sz=C.name.length>7?12:16;sqBox(g,10,127,28,11,'#ffd23f');txt(g,'DLC',12,129,8,'#1a1030','left',false);bigTxt(g,C.name,44+C.name.length*sz/2,133,sz,'#ffffff','#ffd23f');txt(g,cs.name,10,142,8,'#ffd23f')}
+  /* buy panel */
+  const px=214,pw=162,cxp=px+pw/2,price=COS.prices[COS_PREFIX+sel],all=COS.owned.includes('all')||ids.every(id=>COS.has(id)),pa=COS.prices[COS_ALL];
+  sqBox(g,px,22,pw,124,'#1a1236',own?'#2a8a4a':'#3a3460');
+  {const t=C.name+': '+cs.name;txt(g,t.length*8>pw-8?cs.name:t,cxp,29,8,'#fff','center')}
+  if(own){sqBox(g,cxp-34,42,68,14,'#143a22','#3fdc6a');txt(g,'OWNED',cxp,45,8,'#9dffcf','center');txt(g,'WEAR IT WITH THE',cxp,62,8,'#9a8fc8','center');txt(g,'COLOUR ARROWS',cxp,72,8,'#9a8fc8','center')}
+  else{button(g,px+12,42,pw-24,20,'BUY'+(price?'  '+price:''),()=>ADS.buyCostume(sel),{def:true});txt(g,'THIS COSTUME ONLY',cxp,67,8,'#9a8fc8','center')}
+  g.fillStyle='rgba(157,255,207,0.2)';g.fillRect(px+10,83,pw-20,1);
+  if(all){sqBox(g,cxp-58,93,116,14,'#143a22','#3fdc6a');txt(g,PK.name+' OWNED',cxp,96,8,'#9dffcf','center');txt(g,'THANK YOU!',cxp,114,8,'#9dffcf','center')}
+  else{button(g,px+12,90,pw-24,20,PK.name+(pa?'  '+pa:''),()=>ADS.buyCostume('all'),{col:'#ff8a3a'});txt(g,'EVERY COSTUME',cxp,114,8,'#9a8fc8','center')}
+  if(NATIVE)button(g,px+34,126,pw-68,14,'RESTORE',()=>ADS.restore(),{col:'#7fd8ff'});else txt(g,'IN THE APP ONLY',cxp,130,8,'#8a80b0','center');
+  /* roster: every fighter's head, wearing the costume */
+  const cw=40,ch=31,gap=3,row=(arr,y)=>{const x0=Math.round((W-(arr.length*cw+(arr.length-1)*gap))/2);arr.forEach((id,i)=>{const x=x0+i*(cw+gap),k=costumeChar(CH[id]),hi=id===sel,ow=COS.has(id);
+    g.save();sqPath(g,x+0.5,y+0.5,cw-1,ch-1);g.clip();const lg=g.createLinearGradient(0,y,0,y+ch);lg.addColorStop(0,shade(outfit(k,k.col),hi?0.05:-0.35));lg.addColorStop(1,'#120a26');g.fillStyle=lg;g.fillRect(x,y,cw,ch);
+    const Q=rigPts(k,POSES.idle,false),sc=0.95,tk=G.tick;g.save();g.translate(x+cw/2-Q.head.x*sc-2,y+ch/2+3-Q.head.y*sc);g.scale(sc,sc);G.tick=0;try{drawChar(g,k,POSES.idle,0,0,1,{},{pal:k.pal})}finally{G.tick=tk}g.restore();if(!hi){g.fillStyle='rgba(8,4,24,0.25)';g.fillRect(x,y,cw,ch)}
+    g.restore();sqBox(g,x,y,cw,ch,null,hi?'#ffd23f':ow?'#3fdc6a':'#5a4a8a',hi?2:1);
+    if(ow){sqBox(g,x+cw-13,y+3,10,10,'#2a8a4a');g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.moveTo(x+cw-11,y+8);g.lineTo(x+cw-9,y+10);g.lineTo(x+cw-5,y+5);g.stroke()}
+    BTN.push({x,y,w:cw+gap,h:ch+gap,cb:()=>{G.cosSel=id;SFX.sel()}})})};
+  const h=Math.ceil(ids.length/2);row(ids.slice(0,h),153);row(ids.slice(h),188);
+  if(ADS.msgT>0){ADS.msgT--;const tw=ADS.msg.length*8+16;sqBox(g,W/2-tw/2,104,tw,14,'rgba(8,4,24,0.9)','#ffd23f');txt(g,ADS.msg,W/2,107,8,'#fff','center')}
+  button(g,6,4,56,14,'<',()=>{const f=G.cosFrom;G.cosFrom=null;go(f||'shop')},{def:true});
 }
 /* left-thumb movement icons: an arcade stick seen from above (red ball in an octagon gate, leaning the way you push).
    'st:f' one direction, 'st:b+f' both ways, 'st:d>u' one push then another */
