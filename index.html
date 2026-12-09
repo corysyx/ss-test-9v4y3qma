@@ -4728,15 +4728,24 @@ function renderTrialPick(g){if(G.trial)trialLeave();const id=G.trPickId||'kaito'
   else{sqBox(g,100,210,6,6,'#c86bff');txt(g,'EXPERT',109,209,8,'#9a8fc8')}
   /* pages */if(pages>1)pageArrows(g,W-66,pg,pages,v=>{G.trPage=v});}
 function renderTrialSel(g){if(G.trial)trialLeave();
-  menuBg(g);
-  txt(g,'COMBO TRIALS',W/2,6,8,'#ffd23f','center');button(g,6,4,32,12,'<',()=>go('learn'),{def:true});
-  const ids=trialIds();
-  ids.forEach((id,i)=>{const col=i%7,row=Math.floor(i/7),x=3+col*54,y=22+row*96,n=TRIAL_DATA[id].length,d=trialsDone(id).filter(Boolean).length,ch=CH[id];
-    sqBox(g,x,y,50,90,'#1a1236',d>=n?'#ffd23f':'#3a3460');
-    g.save();g.beginPath();g.rect(x+1,y+1,48,56);g.clip();g.translate(x+25,y+54);g.scale(0.5,0.5);drawChar(g,ch,idlePoseOf(ch,G.tick+i*13),0,0,1,null,{});g.restore();
-    fitTxt(g,ch.name,x+25,y+59,46,'#fff');g.save();sqPath(g,x+5,y+70,40,4);g.clip();g.fillStyle='#3a3460';g.fillRect(x+5,y+70,40,4);g.fillStyle=d>=n?'#ffd23f':'#ff4fa3';g.fillRect(x+5,y+70,Math.round(40*d/n),4);g.restore();txt(g,d+'/'+n,x+25,y+77,8,d>=n?'#ffd23f':'#c8c0e8','center');
-    BTN.push({x,y,w:50,h:90,cb:()=>{G.trPickId=id;go('trialpick')}})});
-  /* legend with the same colours as the trial lists */{const L=[['20+ TRIALS EACH:','#9a8fc8'],['EASY','#3fdc6a'],['MEDIUM','#ffd23f'],['HARD','#ff4a4a'],['EXPERT','#c86bff']];g.font='8px '+FONT;const gap=10,tw=L.reduce((a,[t])=>a+g.measureText(t).width,0)+gap*(L.length-1);let x=Math.round(W/2-tw/2);for(const [t,c] of L){txt(g,t,x,214,8,c);g.font='8px '+FONT;x+=g.measureText(t).width+gap}}}
+  menuBg(g);sel2Floor(g,true);
+  const ids=trialIds(),PK='#ff4fa3';if(!ids.includes(G.trSel))G.trSel=ids.includes(G.trPickId)?G.trPickId:ids[0];
+  const id=G.trSel,ch=CH[id],L=TRIAL_DATA[id],d=trialsDone(id),n=L.length,nd=d.filter(Boolean).length,open=()=>{G.trPickId=id;go('trialpick')};
+  /* left: the fighter you picked */
+  sel2Big(g,ch,0,92,1,PK,false,false);sel2Floor(g,false);
+  sel2Name(g,ch.name,10,'left',PK,'TRIAL');txt(g,'TAP AGAIN TO OPEN',10,137,8,'#9a8fc8');
+  /* right: how far you are with this fighter, by difficulty */
+  {const x=208,w=168,cxm=x+w/2;sqBox(g,x,26,w,120,'rgba(20,12,44,0.9)',nd>=n?'#ffd23f':PK);
+    txt(g,'TRIALS CLEARED',cxm,34,8,'#c8c0e8','center');bigTxt(g,nd+'/'+n,cxm,56,16,nd>=n?'#fff6a0':'#ffffff',nd>=n?'#ff7a1a':PK);
+    g.save();sqPath(g,x+14,70,w-28,6);g.clip();g.fillStyle='#3a3460';g.fillRect(x+14,70,w-28,6);g.fillStyle=nd>=n?'#ffd23f':PK;g.fillRect(x+14,70,Math.round((w-28)*nd/n),6);g.restore();
+    const T={};L.forEach((_,i)=>{const[nm,c]=trialDiff(i),q=T[nm]||(T[nm]={c,n:0,d:0});q.n++;if(d[i])q.d++});
+    Object.keys(T).forEach((nm,k)=>{const q=T[nm],y=86+k*14;sqBox(g,x+16,y+1,6,6,q.c);txt(g,nm,x+28,y,8,q.c);txt(g,q.d+'/'+q.n,x+w-16,y,8,q.d>=q.n?'#ffd23f':'#c8c0e8','right')})}
+  /* top bar */
+  button(g,6,3,56,15,'<',()=>go('learn'));txt(g,'COMBO TRIALS',(68+W-108)/2,7,8,'#ffd23f','center');
+  button(g,W-102,2,96,17,'TRIAL LIST',open,{col:'#ffd23f',def:true});
+  /* roster: every fighter shows how many trials are cleared */
+  drawRoster2(g,{boss:id===BOSS_ID,tag:c=>{if(!ids.includes(c.id))return null;const dd=trialsDone(c.id).filter(Boolean).length,nn=TRIAL_DATA[c.id].length,me=c.id===id;return{sel:me?PK:dd>=nn?'#ffd23f':'#5a4a8a',ci:0,bar:dd/nn,barc:dd>=nn?'#ffd23f':PK}},
+    tap:(c,i,h)=>{SFX.sel();if(h){G.trSel=pick(ids.filter(q=>q!==id));return}if(!ids.includes(c.id))return;if(c.id===id)open();else G.trSel=c.id}})}
 function renderTutSel(g){if(G.tut)tutLeave();
   menuBg(g);
   txt(g,'TUTORIAL',W/2,6,8,'#ffd23f','center');button(g,6,4,32,12,'<',()=>{G.tutFinish=false;go('learn')},{def:true});
@@ -4868,6 +4877,7 @@ function drawRoster2(g,opt){const open=archonOpen()||opt.boss,cells=[...CHARS.sl
         if(!hi){g.fillStyle='rgba(8,4,24,0.25)';g.fillRect(x,y,cw,ch)}}
       else{g.fillStyle='#1c1436';g.fillRect(x,y,cw,ch);bigTxt(g,'?',x+cw/2,y+ch/2+(lk?1:-3),16,lk?'#6a5a9a':'#fff6a0',lk?'#3a2a5a':'#ff7a1a');if(rnd)txt(g,'RANDOM',x+cw/2,y+ch-9,6,'#c8c0e8','center')}
       g.restore();sqBox(g,x,y,cw,ch,null,bc,hi?2:1);
+      if(hi&&t.bar!=null){/* progress strip along the bottom of the card */g.save();sqPath(g,x+0.5,y+0.5,cw-1,ch-1);g.clip();g.fillStyle='#1a1236';g.fillRect(x,y+ch-5,cw,5);g.fillStyle=t.barc;g.fillRect(x,y+ch-5,Math.round(cw*t.bar),5);g.restore();sqBox(g,x,y,cw,ch,null,bc,2)}
       if(hi){chip(t.l,t.lc||t.sel,x+3,y+3,false);chip(t.r,t.rc||t.sel,x+cw-3,y+(t.l&&t.r&&t.l.length+t.r.length>5?13:3),true)}
       if(!lk)BTN.push({x,y,w:cw+gap,h:ch+gap,cb:()=>opt.tap(rnd?null:c,rnd?-1:CHARS.indexOf(c),rnd)})})};
   row(cells.slice(0,8),155);row(cells.slice(8),190)}
