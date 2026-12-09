@@ -4176,6 +4176,8 @@ function ghostLayer(g,alpha,draw,glow,at){if(alpha<=0.01)return;const w=g.canvas
 const SLOW=()=>(G.fpsAvg||16.7)>20;/* the phone is running under about 50 frames a second */
 /* FRAME INFO (debug menu) also shows where each frame's time goes, in thousandths of a second, smoothed: whole picture, stage, fighters, effects, game logic */
 const PF={v:{},m:(k,t0)=>{const d=performance.now()-t0;PF.v[k]=PF.v[k]==null?d:PF.v[k]*0.95+d*0.05},s:k=>(PF.v[k]||0).toFixed(1)};
+const FPSC={n:0,t:0,v:60};/* pictures actually drawn per second, for the FPS COUNTER setting */
+function drawFps(g){const k=SET.fps;if(!k||k==='off')return;const t=FPSC.v+' FPS',w=t.length*8+6,x=k[1]==='l'?2:W-2-w,y=k[0]==='t'?2:H-13;g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;sqBox(g,x,y,w,11,'rgba(0,0,0,0.6)');txt(g,t,x+3,y+2,8,'#5aff8a');g.restore()}
 const GSPR={of:new WeakMap(),pool:[],fr:0};/* after-image sprites: gh -> sprite, with a small pool of canvases that get reused */
 const WIND=new WeakMap();/* render-only flight history for the wind lines */
 function drawFighterWorld(g,f,camX,opt={}){
@@ -5210,9 +5212,10 @@ function renderSettings(g){
   txt(g,'CRT',250,114,8,'#fff');button(g,290,110,86,16,CRT.failed?'N/A':!SET.crt?'OFF':SET.crtMode==='rgb'?'SHARP':SET.crtMode==='rainbow'?'RAINBOW':'BLENDED',()=>{if(CRT.failed)return;if(!SET.crt){SET.crt=true;SET.crtMode='rgb'}else if(SET.crtMode==='rgb')SET.crtMode='comp';else if(SET.crtMode==='comp')SET.crtMode='rainbow';else SET.crt=false;saveSettings();CRT.apply();SFX.sel()},{col:CRT.failed?'#555':SET.crt?'#9dffcf':'#ff4a4a'});tag('crt');
   const seg=(y,label,key,opts,show,note)=>{txt(g,label,40,y+4,8,'#fff');opts.forEach((v,i)=>{const x=126+i*42,on=SET[key]===v;button(g,x,y,38,16,show(v),()=>{if(SET[key]===v)return;if(midRun()&&!G.setRestart){G.setWarn={key,v};SFX.sel();return}SET[key]=v;saveSettings();SFX.sel()},{col:on?'#ffd23f':'#4a3a6a'});tag(key[0]+v);if(v===0)drawInf(g,x+19,y+8,on?'#ffd23f':'#8a80b0')});txt(g,note,300,y+4,8,'#8a80b0')};
   txt(g,'SCREEN',40,146,8,'#fff');button(g,126,142,80,16,SET.screen==='stretch'?'STRETCH':'NORMAL',()=>{SET.screen=SET.screen==='stretch'?'normal':'stretch';saveSettings();resize();SFX.sel()},{col:SET.screen==='stretch'?'#ff8aff':'#7fd8ff'});tag('scr');txt(g,'DRAW',250,146,8,'#fff');button(g,290,142,86,16,(SET.draw==='cpu'?'CPU':'GPU')+(DRAW_CPU===(SET.draw==='cpu')?'':' *'),()=>{SET.draw=SET.draw==='cpu'?'gpu':'cpu';saveSettings();SFX.sel();/* takes effect when the game starts: from the main menu that is straight away */if(G.setFrom!=='pause'&&G.setFrom!=='bonus'&&!G.net&&!G.b4)setTimeout(()=>location.reload(),150)},{col:SET.draw==='cpu'?'#9dffcf':'#7fd8ff'});
-  txt(g,DRAW_CPU!==(SET.draw==='cpu')?'* DRAW CHANGES WHEN YOU RESTART THE GAME':'SLOW PHONE? TRY CRT OFF AND DRAW CPU',W/2,164,8,'#ffb070','center');
-  button(g,DBG_UI?40:W/2-70,178,140,18,'TEST SOUND',()=>{initAudio();SFX.hit(1)},{col:'#ffd23f'});tag('snd');
-  if(DBG_UI)button(g,204,178,140,18,dbgAny()?'DEBUG MENU (ON)':'DEBUG MENU',()=>{G.mode='debug';SFX.sel()},{col:dbgAny()?'#ff8aff':'#b48cff'});
+  {const O=['off','tl','tr','bl','br'],N={off:'OFF',tl:'TOP LEFT',tr:'TOP RIGHT',bl:'BOTTOM LEFT',br:'BOTTOM RIGHT'},cur=O.includes(SET.fps)?SET.fps:'off';txt(g,'FPS COUNTER',40,166,8,'#fff');button(g,146,162,120,16,N[cur],()=>{SET.fps=O[(O.indexOf(cur)+1)%O.length];saveSettings();SFX.sel()},{col:cur==='off'?'#4a3a6a':'#5aff8a'})}
+  if(DRAW_CPU!==(SET.draw==='cpu'))txt(g,'* DRAW CHANGES WHEN YOU RESTART THE GAME',W/2,206,8,'#ffb070','center');
+  button(g,DBG_UI?40:W/2-70,184,140,18,'TEST SOUND',()=>{initAudio();SFX.hit(1)},{col:'#ffd23f'});tag('snd');
+  if(DBG_UI)button(g,204,184,140,18,dbgAny()?'DEBUG MENU (ON)':'DEBUG MENU',()=>{G.mode='debug';SFX.sel()},{col:dbgAny()?'#ff8aff':'#b48cff'});
   if(G.setRestart){button(g,4,2,66,13,'RESTART',()=>{G.setRestart=false;restartRun()},{col:'#ff8a3a',def:true})}else
   button(g,4,2,24,13,'<',()=>{const f=G.setFrom;if(f==='pause'){G.mode='fight'}else if(f==='bonus'){G.mode='bonus'}else go('title')},{def:true});
   if(G.setFrom!=='pause'&&G.setFrom!=='bonus')for(let i=btn0;i<BTN.length;i++){const e=BTN[i],orig=e.cb;e.cb=()=>{const fin=dbgCodeTap(e.tok);orig();fin&&fin()}}
@@ -5461,6 +5464,7 @@ function render0(){
   _secretOverlay();
   if(TR.on){/* opening on the new screen */const p=(performance.now()-TR.t0)/TR.dur,u=1-trEase(Math.min(1,(p-0.5)*2));cx.setTransform(1,0,0,1,0,0);trPixel(cx.canvas,u);trShutters(cx,u,u-TR.pu);TR.pu=u;BTN=[]}
   renderAsk(cx);
+  drawFps(cx);
   renderOverlay();
 }
 function step(){
@@ -6757,7 +6761,7 @@ const nextIn=(o,ci)=>o[(o.indexOf(ci)+1)%o.length];
 
 let last=performance.now(),acc=0;
 let dbgSlowN=0;function dbgStepOK(){if(DBG.speed<=1||!dbgLive()||(G.mode!=='fight'&&G.mode!=='bonus')||G.paused)return true;return(++dbgSlowN%DBG.speed)===0}
-function frame(now){if(SET.crt&&CRT.ok)CRT.__pending=true;G.fpsAvg=lerp(G.fpsAvg||16.7,Math.min(100,now-last),0.05);acc+=Math.min(100,now-last);last=now;let n=0;const cap=(G.net&&G.net.live)||(G.b4&&G.b4.N)?10:4;/* online: catch up fully after a slow frame, otherwise the rival has to wait for us */{const t0=performance.now();while(acc>=1000/60&&n<cap){if(!window.__freeze&&dbgStepOK())step();acc-=1000/60;n++}if(n)PF.m('sim',t0)}if(n>=cap)acc=0;/* 90Hz and 120Hz screens: nothing has moved between game ticks, so the picture is only redrawn when a tick ran */if(n>0||!frame.drawn){frame.drawn=true;const t0=performance.now();render();PF.m('all',t0);CRT.draw()}requestAnimationFrame(frame)}
+function frame(now){if(SET.crt&&CRT.ok)CRT.__pending=true;G.fpsAvg=lerp(G.fpsAvg||16.7,Math.min(100,now-last),0.05);acc+=Math.min(100,now-last);last=now;let n=0;const cap=(G.net&&G.net.live)||(G.b4&&G.b4.N)?10:4;/* online: catch up fully after a slow frame, otherwise the rival has to wait for us */{const t0=performance.now();while(acc>=1000/60&&n<cap){if(!window.__freeze&&dbgStepOK())step();acc-=1000/60;n++}if(n)PF.m('sim',t0)}if(n>=cap)acc=0;/* 90Hz and 120Hz screens: nothing has moved between game ticks, so the picture is only redrawn when a tick ran */if(n>0||!frame.drawn){frame.drawn=true;const t0=performance.now();render();PF.m('all',t0);FPSC.n++;if(now-FPSC.t>=500){FPSC.v=Math.round(FPSC.n*1000/(now-FPSC.t));FPSC.n=0;FPSC.t=now}CRT.draw()}requestAnimationFrame(frame)}
 function boot(){ADS.init();setTimeout(()=>UPD.check(true),3000);resize();CRT.resize();STAGES=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14].map(buildStage);try{document.fonts&&document.fonts.ready.then(()=>{STAGES[TRAIN_STAGE]=buildStage(TRAIN_STAGE)})}catch(e){}newDemo();requestAnimationFrame(frame)}
 if(document.fonts&&document.fonts.load){Promise.race([document.fonts.load('8px "Press Start 2P"'),new Promise(r=>setTimeout(r,1500))]).then(boot,boot)}else boot();
 window.__G=G;
