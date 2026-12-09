@@ -4806,7 +4806,7 @@ function renderTagSelect(g){
 }
 /* ---------- ARCADE fighter select (new layout): big fighter on the left, mystery opponent on the right, two-row portrait roster along the bottom ---------- */
 const SEL2={obj:{},big:{},sil:null,silG:null};
-function sel2Big(g,c,ci,x,f,col,sil,q){const sk=skinOf(c,ci),b=Math.sin(G.tick*0.07+(f>0?0:2)),pz=Object.assign({},POSES.stance||POSES.idle);pz.lean=(pz.lean||0)+b*1.2;
+function sel2Big(g,c,ci,x,f,col,sil,q){const sk=skinOf(c,ci),b=Math.sin(G.tick*0.07+(f>0?0:2)),pz=Object.assign({},POSES.idle);/* standing idle, breathing gently */pz.lean+=b*1.5;pz.fa1+=b*3;
   const rg=g.createRadialGradient(x,96,6,x,96,88);rg.addColorStop(0,col+(sil?'33':'66'));rg.addColorStop(1,col+'00');g.fillStyle=rg;g.fillRect(x-90,6,180,150);
   const key=c.id+(f>0?'L':'R'),o=SEL2.big[key]||(SEL2.big[key]={});
   if(sil){if(!SEL2.sil){SEL2.sil=mkCanvas(W,H);SEL2.silG=SEL2.sil.getContext('2d')}const og=SEL2.silG;og.setTransform(1,0,0,1,0,0);og.globalCompositeOperation='source-over';og.clearRect(0,0,W,H);og.translate(x,152);og.scale(1.6,1.6);drawChar(og,sk.ch,pz,0,0,f,o,{pal:sk.pal});
@@ -4850,7 +4850,7 @@ function renderArcadeSelect(g){menuBg(g);const s=G.sel;s.c1=s.c1||0;
   const row=(arr,y)=>{const x0=Math.round((W-(arr.length*cw+(arr.length-1)*gap))/2);arr.forEach((c,i)=>{const x=x0+i*(cw+gap),isC=c&&c!=='lock',hi=isC?(s.p1===c.id&&!s.h1):c===null?!!s.h1:boss,bc=hi?(c==='lock'?'#ffd23f':'#4aa0ff'):'#5a4a8a';
       g.save();sqPath(g,x+0.5,y+0.5,cw-1,ch-1);g.clip();g.fillStyle='#0e0820';g.fillRect(x,y,cw,ch);
       if(isC){const sk=skinOf(c,hi?s.c1:0),lg=g.createLinearGradient(0,y,0,y+ch);lg.addColorStop(0,shade(outfit(sk.ch,sk.col),hi?0.05:-0.35));lg.addColorStop(1,'#120a26');g.fillStyle=lg;g.fillRect(x,y,cw,ch);
-        const Q=rigPts(sk.ch,POSES.idle,false),sc=0.95,o=SEL2.obj[c.id]||(SEL2.obj[c.id]={});g.save();g.translate(x+cw/2-Q.head.x*sc-2,y+ch/2+3-Q.head.y*sc);g.scale(sc,sc);drawChar(g,sk.ch,POSES.idle,0,0,1,o,{pal:sk.pal});g.restore();
+        const Q=rigPts(sk.ch,POSES.idle,false),sc=0.95,o={},tk=G.tick;/* portraits are stills: a fresh object and a stopped clock, so hair, cloth and eye glow do not move */g.save();g.translate(x+cw/2-Q.head.x*sc-2,y+ch/2+3-Q.head.y*sc);g.scale(sc,sc);G.tick=0;try{drawChar(g,sk.ch,POSES.idle,0,0,1,o,{pal:sk.pal})}finally{G.tick=tk}g.restore();
         if(!hi){g.fillStyle='rgba(8,4,24,0.25)';g.fillRect(x,y,cw,ch)}}
       else{g.fillStyle='#1c1436';g.fillRect(x,y,cw,ch);const lk=c==='lock'&&!boss;bigTxt(g,'?',x+cw/2,y+ch/2+(c==='lock'?1:-3),16,lk?'#6a5a9a':'#fff6a0',lk?'#3a2a5a':'#ff7a1a');if(c!=='lock')txt(g,'RANDOM',x+cw/2,y+ch-9,6,'#c8c0e8','center')}
       g.restore();sqBox(g,x,y,cw,ch,null,bc,hi?2:1);
