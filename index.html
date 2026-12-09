@@ -5594,8 +5594,8 @@ function renderGameOver(g){const t=G.goT||0;g.fillStyle='#000';g.fillRect(0,0,W,
   const a1=clamp((t-20)/40,0,1),a2=clamp((t-60)/40,0,1);
   if(a1>0){g.globalAlpha=a1;bigTxt(g,'YOU WIN',W/2,78,24,'#fff6a0','#ff7a1a');g.globalAlpha=1}
   if(a2>0){g.globalAlpha=a2;bigTxt(g,'GAME OVER',W/2,116,16,'#ffffff','#b48cff');g.globalAlpha=1}
-  if(G.archonNew&&a2>0){g.globalAlpha=a2;sqBox(g,W/2-132,138,264,30,'#1c1436','#ffd860');txt(g,'NEW FIGHTER UNLOCKED',W/2,143,8,'#ffd860','center');txt(g,'ARCHON JOINS THE ROSTER!',W/2,155,8,'#ffffff','center');g.globalAlpha=1}
-  if(t>=110){g.globalAlpha=clamp((t-110)/20,0,1);button(g,W/2-70,156,140,18,'MAIN MENU',()=>ADS.gate(()=>{G.result=null;newDemo();go('title')}),{def:true,col:'#ff4a4a'});g.globalAlpha=1}}
+  if(G.archonNew&&a2>0){g.globalAlpha=a2;sqBox(g,W/2-132,136,264,30,'#1c1436','#ffd860');txt(g,'NEW FIGHTER UNLOCKED',W/2,142,8,'#ffd860','center');txt(g,'ARCHON JOINS THE ROSTER!',W/2,154,8,'#ffffff','center');g.globalAlpha=1}
+  if(t>=110){g.globalAlpha=clamp((t-110)/20,0,1);button(g,W/2-70,G.archonNew?176:156,140,18,'MAIN MENU',()=>ADS.gate(()=>{G.result=null;newDemo();go('title')}),{def:true,col:'#ff4a4a'});/* sits below the unlock notice when there is one */g.globalAlpha=1}}
 function startEnding(id,after){const E=ENDINGS[id];if(!E){after();return}
   G.end={id,sc:E,i:0,t:0,out:0,after,save:{stage:G.stage,camX:G.camX,mode:G.mode}};endScene();G.mode='ending'}
 function endScene(){const e=G.end,s=e.sc[e.i];e.t=0;e.out=0;e.flash=0;
