@@ -4115,14 +4115,16 @@ function bigTxt(g,s,x,y,size,c1='#fff6a0',c2='#ff7a1a',stroke='#1a0610'){g.font=
 /* a label in the button style that can't be tapped (e.g. which mode you are in on fighter select) */
 function modeLabel(g,x,y,w,h,label,c){g.fillStyle='#120a20';g.fillRect(x,y,w,h);g.fillStyle=shade(c,-0.62);g.fillRect(x+1,y+1,w-2,h-2);g.strokeStyle=c;g.lineWidth=1;g.strokeRect(x+0.5,y+0.5,w-1,h-1);txt(g,label,x+w/2,y+(h-8)/2,8,c,'center')}
 /* BACK buttons: every '<' button is drawn as a wider '< BACK' with a pixel chevron (same tap action) */
+/* squircle outline: straight sides that swell into the corners (handles sit almost on the corner point, so the curve is fuller than a plain rounded rectangle) */
+function sqPath(g,x,y,w,h){const r=Math.min(h/2,w/2,8),k=r*0.14;g.beginPath();g.moveTo(x+r,y);g.lineTo(x+w-r,y);g.bezierCurveTo(x+w-k,y,x+w,y+k,x+w,y+r);g.lineTo(x+w,y+h-r);g.bezierCurveTo(x+w,y+h-k,x+w-k,y+h,x+w-r,y+h);g.lineTo(x+r,y+h);g.bezierCurveTo(x+k,y+h,x,y+h-k,x,y+h-r);g.lineTo(x,y+r);g.bezierCurveTo(x,y+k,x+k,y,x+r,y);g.closePath()}
+/* button body: fill, darker lip along the bottom, 1px outline. extra(g) draws inside the shape before the outline */
+function sqButton(g,x,y,w,h,c,fill,extra){g.save();sqPath(g,x+0.5,y+0.5,w-1,h-1);g.fillStyle=fill;g.fill();g.save();g.clip();g.fillStyle=shade(c,-0.5);g.fillRect(x,y+h-3,w,3);if(extra)extra(g);g.restore();g.strokeStyle=c;g.lineWidth=1;g.stroke();g.restore()}
 function backButton(g,x,y,h,cb,opt){const w=56;h=Math.max(h,14);BTN.push({x,y,w,h,cb,def:opt.def,back:true});const c=opt.col||'#ffd23f';
-  g.fillStyle='#120a20';g.fillRect(x,y,w,h);g.fillStyle='#241640';g.fillRect(x+1,y+1,w-2,h-2);g.fillStyle=shade(c,-0.5);g.fillRect(x+1,y+h-3,w-2,2);
-  g.fillStyle=c;g.fillRect(x+1,y+1,13,h-2);/* accent tab behind the arrow */g.strokeStyle=c;g.lineWidth=1;g.strokeRect(x+0.5,y+0.5,w-1,h-1);
+  sqButton(g,x,y,w,h,c,'#241640',g2=>{g2.fillStyle=c;g2.fillRect(x,y,14,h)/* accent tab behind the arrow */});
   const cy=y+Math.floor((h-2)/2);g.fillStyle='#241640';for(let k=0;k<4;k++){g.fillRect(x+5+k,cy-k,2,1);g.fillRect(x+5+k,cy+1+k,2,1)}/* chevron cut out of the tab */
   txt(g,'BACK',x+16+(w-18)/2,y+(h-8)/2,8,'#fff','center')}
 function button(g,x,y,w,h,label,cb,opt={}){if(label==='<'&&w>=20)return backButton(g,x,y,h,cb,opt);/* small '<' arrows (team swap, colours) stay arrows */BTN.push({x,y,w,h,cb,def:opt.def});
-  const c=opt.col||'#ffd23f';g.fillStyle='#120a20';g.fillRect(x,y,w,h);g.fillStyle=opt.on?shade(c,-0.55):'#241640';g.fillRect(x+1,y+1,w-2,h-2);
-  g.strokeStyle=c;g.lineWidth=1;g.strokeRect(x+0.5,y+0.5,w-1,h-1);g.fillStyle=shade(c,-0.5);g.fillRect(x+1,y+h-3,w-2,2);
+  const c=opt.col||'#ffd23f';sqButton(g,x,y,w,h,c,opt.on?shade(c,-0.55):'#241640');
   txt(g,label,x+w/2,y+(h-8)/2,8,opt.tc||'#fff','center')}
 function wrap(g,s,maxW){g.font='8px '+FONT;const words=s.split(' '),lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(g.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t}if(cur)lines.push(cur);return lines}
 function uiTap(x,y){for(let i=BTN.length-1;i>=0;i--){const b=BTN[i];if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h){b.cb();return}}}
@@ -4486,7 +4488,7 @@ function renderHowBrawl(g){
   let y=22;for(const [t,c] of L){if(t==='WIN RULES'||t.startsWith('TIP'))y+=3;txt(g,t,W/2,y,8,c,'center');y+=c==='#ff8aa8'?13:11.3}
 }
 /* one page control for every paged screen: arrows either side of PAGE x/n with dots above, centred on cx; the touch areas are bigger than the arrows */
-function pageArrows(g,cx,pg,n,set){const arrow=(x,dir,v)=>{g.fillStyle='#2c2260';g.fillRect(x,205,18,13);g.fillStyle='#ffd23f';g.fillRect(x,205,18,1);g.fillRect(x,217,18,1);g.fillRect(x,205,1,13);g.fillRect(x+17,205,1,13);
+function pageArrows(g,cx,pg,n,set){const arrow=(x,dir,v)=>{sqButton(g,x,205,18,13,'#ffd23f','#2c2260');g.fillStyle='#ffd23f';
     for(let k=0;k<4;k++){const yy=211-k,xx=dir<0?x+6+k:x+11-k;g.fillRect(xx,yy,1,1+k*2)}BTN.push({x:x-6,y:199,w:30,h:24,cb:()=>{set(v);SFX.sel()}})};
   arrow(cx-56,-1,(pg+n-1)%n);arrow(cx+38,1,(pg+1)%n);txt(g,'PAGE '+(pg+1)+'/'+n,cx,208,8,'#fff','center');
   for(let i=0;i<n;i++){g.fillStyle=i===pg?'#ffd23f':'#3a3460';g.fillRect(Math.round(cx-n*5+i*10+2),199,6,3)}}
@@ -5123,7 +5125,7 @@ function renderPause(g){
   if(G.training&&G.pauseSub==='train')return renderTrainSettings(g);
   if(G.trial&&G.pauseSub==='trial')return renderTrialSettings(g);G.pauseSub=null;
   g.fillStyle='rgba(6,3,16,0.8)';g.fillRect(0,0,W,H);bigTxt(g,'PAUSE',W/2,30,16);
-  const bx=W/2-70,bw=140;let y=46;const b=(l,cb,o)=>{button(g,bx,y,bw,17,l,cb,o);y+=19};
+  const bx=W/2-78,bw=156;let y=46;const b=(l,cb,o)=>{button(g,bx,y,bw,17,l,cb,o);y+=19};
   b('RESUME',()=>{G.paused=false},{def:true});
   b('RESTART',()=>{G.paused=false;if(G.brawl){brawlRestart();return}G.wins=[0,0];G.round=1;G.p1.meter=0;G.p2.meter=0;G.pbT=0;G.blk=null;startRound()});
   if(G.tut)b('LESSON LIST',()=>{G.paused=false;tutLeave();go('tutsel')},{col:'#9dffcf'});
