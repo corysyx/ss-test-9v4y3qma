@@ -5083,7 +5083,7 @@ function renderBrawlOpt(g){
   else{txt(g,'EVERYONE FOR THEMSELVES',W/2,134,8,'#ff8aa8','center');for(let i=0;i<n;i++)txt(g,who(i),i%2?280:104,150+(i>>1)*14,8,i===0?'#9dffcf':BR_COL[i],'center')}
   button(g,W/2-70,196,140,22,'NEXT: STAGE',()=>openStageSel(()=>startBrawl()),{col:'#ffd23f',def:true});
 }
-function brawlVS(g){const R=G.brawl,t=G.vsT,n=R.F.length,F=R.teams?R.F.slice().sort((a,b)=>a.team-b.team||a.slot-b.slot):R.F,step=W/n,sl=22,slide=Math.max(0,20-t)*12;
+function brawlVS(g){const R=G.brawl,t=G.vsT,n=R.F.length,F=R.teams?R.F.slice().sort((a,b)=>a.team-b.team||a.slot-b.slot):R.F,step=W/n,sl=22,slide=Math.max(0,20-Math.max(0,t-(VSIN.ok?vsInLen()-2:0)))*12;
   g.fillStyle='#000';g.fillRect(0,0,W,H);
   /* one slanted panel per fighter, in their outfit colour, with moving scanlines - the same look as the 1 vs 1 card */
   const edge=(i,y)=>i<=0?-40:i>=n?W+40:i*step+sl/2-sl*y/H;
@@ -5097,7 +5097,8 @@ function brawlVS(g){const R=G.brawl,t=G.vsT,n=R.F.length,F=R.teams?R.F.slice().s
   g.strokeStyle='#fff';for(let i=1;i<n;i++){const team=R.teams&&F[i-1].team===F[i].team;g.lineWidth=team?1:3;g.globalAlpha=team?0.5:1;g.beginPath();g.moveTo(edge(i,0),0);g.lineTo(edge(i,H),H);g.stroke()}g.globalAlpha=1;
   bigTxt(g,R.teams?'TEAM BRAWL':'BRAWL',W/2,18,16,'#ffffff','#ff7a1a');if(R.teams&&R.ff)txt(g,'FRIENDLY FIRE ON',W/2,34,8,'#ff8a3a','center');
   /* VS slams in on every dividing line (one big VS between the two teams) */
-  if(t>14){const z=Math.max(1,t<24?3-(t-14)*0.2:1),vs=(x,sz)=>{g.save();g.translate(x,H/2);g.scale(z,z);bigTxt(g,'VS',0,0,sz,'#ffffff','#ff2a5a');g.restore()};
+  const tv=t-(VSIN.ok?vsInLen()+VSIN.F-10:0);/* the VS marks wait for the panels and the flash */
+  if(tv>14){const z=Math.max(1,tv<24?3-(tv-14)*0.2:1),vs=(x,sz)=>{g.save();g.translate(x,H/2);g.scale(z,z);bigTxt(g,'VS',0,0,sz,'#ffffff','#ff2a5a');g.restore()};
     if(R.teams){const nr=F.filter(f=>f.team===0).length;vs(nr*step,32)}else for(let i=1;i<n;i++)vs(i*step,n===3?24:20)}
 }
 
@@ -5174,9 +5175,26 @@ function renderStageSel(g){
   else{if(G.tick%60<40)txt(g,'TAP AGAIN TO CONFIRM',ix+iw/2,166,8,'#ffd23f','center');
   button(g,214,198,164,20,'FIGHT!',stageConfirm,{col:'#ffd23f',def:true})}
 }
+/* VS SPLASH TRANSITION: the splash's colour panels slam shut over whatever screen came before (stage select, rules,
+   a result screen, online match found), with a white flash where they meet. 1 v 1 and tag: two panels from the sides.
+   Brawl: each fighter's panel drops in one after another, alternating from the top and the bottom. Picture only. */
+const VSIN={prev:null,last:'',N:12,F:8,gap:3};
+function vsInSnap(){/* called at the top of a frame, while the canvas still holds the last frame of the old screen */if(!VSIN.prev)VSIN.prev=mkCanvas(W,H);const q=VSIN.prev.getContext('2d');q.setTransform(1,0,0,1,0,0);q.globalAlpha=1;q.drawImage(cx.canvas,0,0);VSIN.ok=true}
+const vsInLen=()=>G.brawl?(G.brawl.F.length-1)*VSIN.gap+VSIN.N:VSIN.N;/* frames until every panel is shut */
+function vsInDraw(g){const t=G.vsT,P=VSIN.prev;if(!P||!VSIN.ok)return;const N=VSIN.N,T=vsInLen(),ez=x=>x*x*(3-2*x);if(t>T+VSIN.F){VSIN.ok=false;return}
+  g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;
+  if(t<=T){if(G.brawl){const n=G.brawl.F.length,step=W/n,sl=22,edge=(i,y)=>i<=0?-40:i>=n?W+40:i*step+sl/2-sl*y/H;
+      for(let i=0;i<n;i++){const k=ez(clamp((t-i*VSIN.gap)/N,0,1));if(k>=1)continue;const top=i%2===0,y0=top?k*H:0,y1=top?H:H-k*H;
+        g.save();g.beginPath();g.moveTo(edge(i,y0),y0);g.lineTo(edge(i+1,y0),y0);g.lineTo(edge(i+1,y1),y1);g.lineTo(edge(i,y1),y1);g.closePath();g.clip();g.drawImage(P,0,0);g.fillStyle='rgba(0,0,0,'+(0.5*k).toFixed(2)+')';g.fillRect(0,0,W,H);g.restore();
+        if(k>0){const ye=top?y0:y1;g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.moveTo(edge(i,ye),ye);g.lineTo(edge(i+1,ye),ye);g.stroke()}}}
+    else{const k=ez(t/N),ox=(1-k)*(W/2+60);
+      g.save();g.beginPath();g.moveTo(W/2+30-ox,0);g.lineTo(W/2+30+ox,0);g.lineTo(W/2-30+ox,H);g.lineTo(W/2-30-ox,H);g.closePath();g.clip();g.drawImage(P,0,0);g.fillStyle='rgba(0,0,0,'+(0.5*k).toFixed(2)+')';g.fillRect(0,0,W,H);g.restore();
+      g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.moveTo(W/2+30-ox,0);g.lineTo(W/2-30-ox,H);g.moveTo(W/2+30+ox,0);g.lineTo(W/2-30+ox,H);g.stroke()}}
+  else{g.globalAlpha=(1-(t-T)/VSIN.F)*0.9;g.fillStyle='#fff';g.fillRect(0,0,W,H)}
+  g.restore()}
 function renderVS(g){if(G.brawl)return brawlVS(g);
   const k=G.vsT,a=G.p1.ch,b=G.p2.ch;g.fillStyle='#000';g.fillRect(0,0,W,H);
-  const slide=Math.max(0,20-k)*12;
+  const slide=Math.max(0,20-Math.max(0,k-(VSIN.ok?10:0)))*12;/* the fighters wait for the panels to shut */
   g.save();g.beginPath();g.moveTo(0,0);g.lineTo(W/2+30,0);g.lineTo(W/2-30,H);g.lineTo(0,H);g.clip();
   let gr=g.createLinearGradient(0,0,W/2,0);gr.addColorStop(0,shade(outfit(G.p1.ch,G.p1.col),-0.6));gr.addColorStop(1,shade(outfit(G.p1.ch,G.p1.col),-0.1));g.fillStyle=gr;g.fillRect(0,0,W,H);
   for(let i=0;i<H;i+=6){g.fillStyle='rgba(255,255,255,0.05)';g.fillRect(0,i+(k%6),W,2)}
@@ -5462,7 +5480,7 @@ function renderAsk(g){const A=G.ask;if(!A)return;if(A.mode!==G.mode){G.ask=null;
 const RSNAP={on:false,c:null};
 function resSnap(){if(!RSNAP.c)RSNAP.c=mkCanvas(cx.canvas.width,cx.canvas.height);const q=RSNAP.c.getContext('2d');q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,RSNAP.c.width,RSNAP.c.height);q.drawImage(cx.canvas,0,0);RSNAP.on=true}
 function render(){const real=G.camX;G.camX=dispCam(real);try{render0()}finally{G.camX=real}}
-function render0(){
+function render0(){if(G.mode==='vs'&&VSIN.last!=='vs'){if(G.vsT<=2)vsInSnap();else VSIN.ok=false}VSIN.last=G.mode;
   trCheck();
   if(TR.on){const p=(performance.now()-TR.t0)/TR.dur;if(p>=1)TR.on=false;
     else if(p<0.5){/* closing over the old screen */const u=trEase(p*2);BTN=[];cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#000';cx.fillRect(0,0,W,H);trPixel(TR.old,u);trShutters(cx,u,u-TR.pu);TR.pu=u;renderOverlay();return}}
@@ -5490,7 +5508,7 @@ function render0(){
     case'brawlopt':renderBrawlOpt(cx);break;
     case'rules':renderRules(cx);break;
     case'stagesel':renderStageSel(cx);break;
-    case'vs':renderVS(cx);WARM.run(6);break;
+    case'vs':renderVS(cx);vsInDraw(cx);WARM.run(6);break;
     case'bonus':{const fr=!!(G.bonus&&G.bonus.res);if(fr&&RSNAP.on)cx.drawImage(RSNAP.c,0,0);else{renderWorld(cx);RSNAP.on=false;if(fr)resSnap()}BTN=[];renderBonusHUD(cx);break}
     case'ending':renderEnding(cx);break;
     case'gameover':renderGameOver(cx);break;
