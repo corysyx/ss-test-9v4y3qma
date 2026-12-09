@@ -4140,11 +4140,14 @@ function bigTxt(g,s,x,y,size,c1='#fff6a0',c2='#ff7a1a',stroke='#1a0610'){g.font=
 function modeLabel(g,x,y,w,h,label,c){sqBox(g,x,y,w,h,shade(c,-0.62),c);txt(g,label,x+w/2,y+(h-8)/2,8,c,'center')}
 /* BACK buttons: every '<' button is drawn as a wider '< BACK' with a pixel chevron (same tap action) */
 /* squircle outline: straight sides that swell into the corners (handles sit almost on the corner point, so the curve is fuller than a plain rounded rectangle) */
-function sqPath(g,x,y,w,h){const r=Math.min(h/2,w/2,8),k=r*0.14;g.beginPath();g.moveTo(x+r,y);g.lineTo(x+w-r,y);g.bezierCurveTo(x+w-k,y,x+w,y+k,x+w,y+r);g.lineTo(x+w,y+h-r);g.bezierCurveTo(x+w,y+h-k,x+w-k,y+h,x+w-r,y+h);g.lineTo(x+r,y+h);g.bezierCurveTo(x+k,y+h,x,y+h-k,x,y+h-r);g.lineTo(x,y+r);g.bezierCurveTo(x,y+k,x+k,y,x+r,y);g.closePath()}
+function sqSub(g,x,y,w,h){const r=Math.min(h/2,w/2,8),k=r*0.14;g.moveTo(x+r,y);g.lineTo(x+w-r,y);g.bezierCurveTo(x+w-k,y,x+w,y+k,x+w,y+r);g.lineTo(x+w,y+h-r);g.bezierCurveTo(x+w,y+h-k,x+w-k,y+h,x+w-r,y+h);g.lineTo(x+r,y+h);g.bezierCurveTo(x+k,y+h,x,y+h-k,x,y+h-r);g.lineTo(x,y+r);g.bezierCurveTo(x,y+k,x+k,y,x+r,y);g.closePath()}
+function sqPath(g,x,y,w,h){g.beginPath();sqSub(g,x,y,w,h)}
+/* outlines are filled rings (outer shape minus inner shape), not stroked paths: stroking left dim pixels where each corner curve met a straight edge */
+function sqRing(g,x,y,w,h,lw,c){if(w<=lw*2||h<=lw*2){sqPath(g,x,y,w,h);g.fillStyle=c;g.fill();return}g.beginPath();sqSub(g,x,y,w,h);sqSub(g,x+lw,y+lw,w-lw*2,h-lw*2);g.fillStyle=c;g.fill('evenodd')}
 /* button body: fill, darker lip along the bottom, 1px outline. extra(g) draws inside the shape before the outline */
-function sqButton(g,x,y,w,h,c,fill,extra){g.save();sqPath(g,x+0.5,y+0.5,w-1,h-1);g.fillStyle=fill;g.fill();g.save();g.clip();g.fillStyle=shade(c,-0.5);g.fillRect(x,y+h-3,w,3);if(extra)extra(g);g.restore();g.strokeStyle=c;g.lineWidth=1;g.stroke();g.restore()}
+function sqButton(g,x,y,w,h,c,fill,extra){g.save();sqPath(g,x,y,w,h);g.fillStyle=fill;g.fill();g.save();g.clip();g.fillStyle=shade(c,-0.5);g.fillRect(x,y+h-3,w,3);if(extra)extra(g);g.restore();sqRing(g,x,y,w,h,1,c);g.restore()}
 /* squircle panel / text box: optional fill, optional outline */
-function sqBox(g,x,y,w,h,fill,stroke,lw){g.save();const o=stroke?(lw||1)/2:0;sqPath(g,x+o,y+o,w-o*2,h-o*2);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw||1;g.stroke()}g.restore()}
+function sqBox(g,x,y,w,h,fill,stroke,lw){g.save();if(fill){sqPath(g,x,y,w,h);g.fillStyle=fill;g.fill()}if(stroke)sqRing(g,x,y,w,h,lw||1,stroke);g.restore()}
 function backButton(g,x,y,h,cb,opt){const w=56;h=Math.max(h,14);BTN.push({x,y,w,h,cb,def:opt.def,back:true});const c=opt.col||'#ffd23f';
   sqButton(g,x,y,w,h,c,'#241640',g2=>{g2.fillStyle=c;g2.fillRect(x,y,14,h)/* accent tab behind the arrow */});
   const cy=y+Math.floor((h-2)/2);g.fillStyle='#241640';for(let k=0;k<4;k++){g.fillRect(x+5+k,cy-k,2,1);g.fillRect(x+5+k,cy+1+k,2,1)}/* chevron cut out of the tab */
