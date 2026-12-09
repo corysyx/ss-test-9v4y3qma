@@ -5285,7 +5285,7 @@ function renderPause(g){
   if(dbgAny())b('DEBUG: RESET ALL',()=>{Object.assign(DBG,JSON.parse(JSON.stringify(DBG_DEF)));saveDbg()},{col:'#ff8aff'});
   if(!G.tut&&!G.trial)b('CHARACTER SELECT',()=>{G.paused=false;G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')},{col:'#ff8a3a'});
   b('SETTINGS',()=>{G.setFrom='pause';G.setWarn=null;G.setRestart=false;G.mode='settings'},{col:'#b48cff'});
-  b('MAIN MENU',()=>{G.paused=false;tutLeave();trialLeave();newDemo();go('title')},{col:'#ff4a4a'});
+  b('MAIN MENU',()=>askMenu(()=>{G.paused=false;tutLeave();trialLeave();newDemo();go('title')}),{col:'#ff4a4a'});
 }
 /* arcade ladder: 8 fights - 7 random opponents, then the final boss (bonus stages still after every 3 wins) */
 const ARCADE_FIGHTS=8;
@@ -5312,17 +5312,17 @@ function renderResult(g){
   else if(G.b4){y=134;const B=G.b4,left=B.host&&B.endT?Math.max(0,Math.ceil((RM_RES_MS-(performance.now()-B.endT))/1000)):null;txt(g,'NEXT MATCH'+(left!=null?' IN '+left:' SOON'),W/2,y-13,8,'#ffd23f','center');
     if(B.host){b('NEXT MATCH NOW',()=>rmAfter(),{def:true});b('BACK TO LOBBY',()=>b4ToLobby(),{col:'#7fd8ff'});b('CLOSE ROOM',()=>b4Lost(''),{col:'#ff4a4a'})}
     else b('LEAVE ROOM',()=>b4Lost(''),{col:'#ff4a4a'});return}
-  else if(r.brawl){y=134;b('REMATCH',()=>ADS.gate(()=>startBrawl()),{def:true});b('NEW FIGHTERS',()=>ADS.gate(()=>{brSelReset();go('select')}),{col:'#ff8a3a'});b('MAIN MENU',()=>ADS.gate(()=>{newDemo();go('title')}),{col:'#ff4a4a'});return}
-  else if(G.selMode==='vs'){y=126;b('REMATCH',()=>ADS.gate(()=>startMatch()),{def:true});b('NEW FIGHTERS',()=>ADS.gate(()=>{G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')}),{col:'#ff8a3a'});b('MAIN MENU',()=>ADS.gate(()=>{newDemo();go('title')}),{col:'#ff4a4a'});return}
-  else if(G.selMode==='tag'){y=126;b('REMATCH',()=>ADS.gate(()=>startTagMatch(true)),{def:true});b('NEW TEAMS',()=>ADS.gate(()=>{G.sel={p1:null,p1b:null,p2:null,p2b:null,c1:0,c1b:0,c2:0,c2b:0,info:0};go('select')}),{col:'#7fd8ff'});b('MAIN MENU',()=>ADS.gate(()=>{newDemo();go('title')}),{col:'#ff4a4a'});return}
-  else if(champ){y=126;b('AGAIN?',()=>ADS.gate(()=>arcadeAgain()),{def:true});b('MAIN MENU',()=>ADS.gate(()=>{newDemo();go('title')}),{col:'#ff8a3a'});return}
+  else if(r.brawl){y=134;b('REMATCH',()=>ADS.gate(()=>startBrawl()),{def:true});b('NEW FIGHTERS',()=>ADS.gate(()=>{brSelReset();go('select')}),{col:'#ff8a3a'});b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff4a4a'});return}
+  else if(G.selMode==='vs'){y=126;b('REMATCH',()=>ADS.gate(()=>startMatch()),{def:true});b('NEW FIGHTERS',()=>ADS.gate(()=>{G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')}),{col:'#ff8a3a'});b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff4a4a'});return}
+  else if(G.selMode==='tag'){y=126;b('REMATCH',()=>ADS.gate(()=>startTagMatch(true)),{def:true});b('NEW TEAMS',()=>ADS.gate(()=>{G.sel={p1:null,p1b:null,p2:null,p2b:null,c1:0,c1b:0,c2:0,c2b:0,info:0};go('select')}),{col:'#7fd8ff'});b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff4a4a'});return}
+  else if(champ){y=126;b('AGAIN?',()=>ADS.gate(()=>arcadeAgain()),{def:true});b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff8a3a'});return}
   else if(r.won){y=126;b('NEXT FIGHT',()=>ADS.gate(()=>{const go=()=>{G.sel.p2=G.ladder[G.ladderIdx];G.stage=G.sel.p2===BOSS_ID?BOSS_STAGE:nextFightStage(G.lastFightStage??G.stage);G.lastFightStage=G.stage;startMatch()};
     if(G.ladderIdx%3===0&&G.ladderIdx<G.ladder.length){G.selMode='arcade';const k=(G.ladderIdx/3-1)%BONUS_TYPES.length;startBonus(BONUS_TYPES[k],go)}else go()}),{def:true})}
   else{b('CONTINUE',()=>ADS.gate(()=>{startMatch()}),{def:true})}
   if(G.training||!r.won)b('CHARACTER SELECT',()=>ADS.gate(()=>{/* arcade loss: pick a new fighter and carry on from the fight you lost, not fight 1 */
     G.arcResume=(G.selMode==='arcade'&&!r.won&&G.ladder.length)?{ladder:G.ladder.slice(),idx:G.ladderIdx,stage:G.stage,last:G.lastFightStage}:null;
     G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')}),{col:'#ff8a3a'});
-  b('MAIN MENU',()=>ADS.gate(()=>{newDemo();go('title')}),{col:'#ff4a4a'});
+  b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff4a4a'});
 }
 function renderOverlay(){
   const g=ox;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,ov.width,ov.height);if(!inFightControls())return;
@@ -5369,6 +5369,11 @@ function dispCam(real){const now=performance.now(),dt=Math.min(0.05,Math.max(0,(
   if(DCAM.v==null||Math.abs(real-DCAM.v)>48||(G.mode!=='fight'&&G.mode!=='bonus')||G.cine||G.thr){DCAM.v=real;return real}
   const DZ=3,d=real-DCAM.v,goal=Math.abs(d)<=DZ?DCAM.v:real-Math.sign(d)*DZ;DCAM.v+=(goal-DCAM.v)*(1-Math.exp(-dt*12));
   DCAM.v=clamp(clamp(DCAM.v,real-6,real+6),0,STAGE_W-W);return DCAM.v}
+/* "are you sure?" before any MAIN MENU button leaves the current mode. NO (or the back key) just closes it */
+function askMenu(cb){G.ask={cb,mode:G.mode};SFX.sel()}
+function renderAsk(g){const A=G.ask;if(!A)return;if(A.mode!==G.mode){G.ask=null;return}BTN.length=0;g.fillStyle='rgba(4,2,12,0.78)';g.fillRect(0,0,W,H);const px=W/2-118,py=68;sqBox(g,px,py,236,78,'#1a1036','#ff4a4a',2);
+  txt(g,'ARE YOU SURE YOU WANT TO',W/2,py+12,8,'#ffffff','center');txt(g,'GO TO THE MAIN MENU?',W/2,py+25,8,'#ffffff','center');
+  button(g,px+18,py+46,92,20,'YES',()=>{G.ask=null;A.cb()},{col:'#ff4a4a'});button(g,px+126,py+46,92,20,'NO',()=>{G.ask=null;SFX.sel()},{col:'#9dffcf',def:true})}
 function render(){const real=G.camX;G.camX=dispCam(real);try{render0()}finally{G.camX=real}}
 function render0(){
   trCheck();
@@ -5406,6 +5411,7 @@ function render0(){
   }
   _secretOverlay();
   if(TR.on){/* opening on the new screen */const p=(performance.now()-TR.t0)/TR.dur,u=1-trEase(Math.min(1,(p-0.5)*2));cx.setTransform(1,0,0,1,0,0);trPixel(cx.canvas,u);trShutters(cx,u,u-TR.pu);TR.pu=u;BTN=[]}
+  renderAsk(cx);
   renderOverlay();
 }
 function step(){
@@ -5675,7 +5681,7 @@ function renderGameOver(g){const t=G.goT||0;g.fillStyle='#000';g.fillRect(0,0,W,
   if(a1>0){g.globalAlpha=a1;bigTxt(g,'YOU WIN',W/2,78,24,'#fff6a0','#ff7a1a');g.globalAlpha=1}
   if(a2>0){g.globalAlpha=a2;bigTxt(g,'GAME OVER',W/2,116,16,'#ffffff','#b48cff');g.globalAlpha=1}
   if(G.archonNew&&a2>0){g.globalAlpha=a2;sqBox(g,W/2-132,136,264,30,'#1c1436','#ffd860');txt(g,'NEW FIGHTER UNLOCKED',W/2,142,8,'#ffd860','center');txt(g,'ARCHON JOINS THE ROSTER!',W/2,154,8,'#ffffff','center');g.globalAlpha=1}
-  if(t>=110){g.globalAlpha=clamp((t-110)/20,0,1);button(g,W/2-70,G.archonNew?176:156,140,18,'MAIN MENU',()=>ADS.gate(()=>{G.result=null;newDemo();go('title')}),{def:true,col:'#ff4a4a'});/* sits below the unlock notice when there is one */g.globalAlpha=1}}
+  if(t>=110){g.globalAlpha=clamp((t-110)/20,0,1);button(g,W/2-70,G.archonNew?176:156,140,18,'MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{G.result=null;newDemo();go('title')})),{def:true,col:'#ff4a4a'});/* sits below the unlock notice when there is one */g.globalAlpha=1}}
 function startEnding(id,after){const E=ENDINGS[id];if(!E){after();return}
   G.end={id,sc:E,i:0,t:0,out:0,after,save:{stage:G.stage,camX:G.camX,mode:G.mode}};endScene();G.mode='ending'}
 function endScene(){const e=G.end,s=e.sc[e.i];e.t=0;e.out=0;e.flash=0;
@@ -6022,6 +6028,7 @@ window.addEventListener('pagehide',()=>appHidden(true));window.addEventListener(
 try{const A=CP('App');if(A&&A.addListener)A.addListener('appStateChange',st=>appHidden(!st.isActive))}catch(e){}
 /* Android back key: closes the move list, pauses or unpauses a fight, presses the screen's own back button, and on the title screen sends the app to the background (never quits mid-game) */
 function onHwBack(){try{
+  if(G.ask){G.ask=null;SFX.sel();return}
   if(G.ml){G.ml=null;SFX.sel();return}
   const fightish=(G.mode==='fight'||G.mode==='bonus')&&!G.demo&&!G.result;
   if(fightish){if(!G.paused){if(G.rec)recStop();G.paused=true;SFX.sel()}else if(G.pauseSub==='trial')trialSetLeave();else if(G.pauseSub){G.pauseSub=null;SFX.sel()}else{G.paused=false;SFX.sel()}return}
