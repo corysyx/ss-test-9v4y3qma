@@ -5081,18 +5081,18 @@ function renderBrawlOpt(g){
   menuBg(g);
   const o=brOpt(),s=G.sel,n=o.n;button(g,4,2,24,13,'<',()=>go('select'));
   bigTxt(g,'BRAWL RULES',W/2,9,10,'#fff6a0','#ff7a1a');
-  const row=(y,l,v,cb,col)=>{txt(g,l,40,y+4,8,'#fff');button(g,196,y,148,14,v,()=>{cb();brSaveOpt(o);SFX.sel()},{col})};
+  const row=(y,l,v,cb,col)=>{txt(g,l,40,y+4,8,'#fff');button(g,196,y,154,14,v,()=>{cb();brSaveOpt(o);SFX.sel()},{col})};
   row(20,'MODE',o.teams?'TEAM BRAWL':'FREE-FOR-ALL',()=>{o.teams=!o.teams},o.teams?'#7fd8ff':'#ff8aa8');
   row(37,'PLAYERS',n+' PLAYERS',()=>{o.n=n===4?3:4;if(o.n===3){const u=o.tm.slice(0,3);if(!u.includes(0)||!u.includes(1))o.tm=[0,0,1,1]}},'#ffd23f');
   if(o.teams)row(54,'FRIENDLY FIRE',o.ff?'ON':'OFF',()=>{o.ff=!o.ff},o.ff?'#ff4a4a':'#9dffcf');
-  else{txt(g,'FRIENDLY FIRE',40,58,8,'#5a4a7a');txt(g,'TEAMS ONLY',270,58,8,'#5a4a7a','center')}
+  else{txt(g,'FRIENDLY FIRE',40,58,8,'#5a4a7a');txt(g,'TEAMS ONLY',273,58,8,'#5a4a7a','center')}
   const RL={lms:'LAST ONE STANDING',stock:'STOCKS (LIVES)',time:'TIMED KOS'},RN={lms:'stock',stock:'time',time:'lms'};
   row(71,'WIN RULE',RL[o.rule],()=>{o.rule=RN[o.rule]},'#ffd23f');
   const MR=matchRules();
   if(o.rule==='stock')row(88,'LIVES',o.stocks+' EACH',()=>{o.stocks=o.stocks===2?3:o.stocks===3?5:2},'#9dffcf');
   else if(o.rule==='time')row(88,'LENGTH',o.mins+' MIN',()=>{o.mins=o.mins%3+1},'#9dffcf');
-  else{rulesSeg(g,88,'ROUNDS','rounds',[1,3,5,7],v=>String(v),'',196,34);rulesSeg(g,106,'TIME','time',[30,60,99,0],v=>v?String(v):'','',196,34)}
-  /* CPU difficulty sits last, under the match rules */cpuSeg(g,o.rule==='lms'?124:106,196,(148-4)/4,2,'CPU',14);/* three buttons, same span as the rows above */
+  else{rulesSeg(g,88,'ROUNDS','rounds',[1,3,5,7],v=>String(v),'',196,35.5);rulesSeg(g,106,'TIME','time',[30,60,99,0],v=>v?String(v):'','',196,35.5)}
+  /* CPU difficulty sits last, under the match rules */cpuSeg(g,o.rule==='lms'?124:106,196,37,2,'CPU',14);/* three buttons, same span as the rows above */
   const names=s.b.map((id,i)=>i===0?'YOU':'CPU'+i),chs=s.b.map((id,i)=>id&&!s.bh[i]?CH[id].name:'RANDOM'),who=i=>names[i]+': '+chs[i];
   if(o.teams){
     /* move fighters between teams with the arrows; a team can never be left empty */
