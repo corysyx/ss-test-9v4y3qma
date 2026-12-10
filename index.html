@@ -4352,7 +4352,16 @@ function renderWorld0(g){
 /* online FRAME INFO: read-only numbers (changes nothing in the match). Per second: RB = rollbacks (MAX = longest, in frames),
    WAIT = frames held back to stay in step with a slower phone, STALL = frames frozen waiting for someone's moves */
 const NST={rb:0,rbF:0,wait:0,stall:0,t:0,o:{rb:0,rbF:0,wait:0,stall:0}};
-function netInfoHUD(g){const now=performance.now();if(now-NST.t>=1000){NST.o={rb:NST.rb,rbF:NST.rbF,wait:NST.wait,stall:NST.stall};NST.rb=NST.rbF=NST.wait=NST.stall=0;NST.t=now}
+function nstRoll(){const now=performance.now();if(now-NST.t>=1000){NST.o={rb:NST.rb,rbF:NST.rbF,wait:NST.wait,stall:NST.stall};NST.rb=NST.rbF=NST.wait=NST.stall=0;NST.t=now}}
+/* PING BADGE (online fights, switch in the pause menu): a small see-through squircle, bottom centre between the super bars.
+   Signal bars + round-trip time; underneath D = input delay in frames, RB = longest rollback in the last second (frames) */
+function netPing(){const B=G.b4;if(B&&B.L){if(B.host){const f=B.cfg?B.cfg.who:[],p=B.guests.filter(g=>g.id&&!g.dead&&(f.includes(g.id)||!f.length)).map(g=>g.ping|0);return p.length?Math.max(...p):B.guests.reduce((a,g)=>Math.max(a,g.ping|0),0)}return((rmMem(B.L,B.id)||{}).ping)|0}return G.net?G.net.ping|0:0}
+function renderNetBadge(g){if(!(G.net||(G.b4&&G.b4.cfg))||SET.netHud===false||G.mode!=='fight'||G.result||G.paused)return;nstRoll();
+  const B=G.b4,N=B?B.N:G.net,ms=netPing(),w=60,h=17,x=Math.round(W/2-w/2),y=H-19;/* fits between the two SUPER! labels */
+  sqBox(g,x,y,w,h,'rgba(10,6,24,0.45)','rgba(180,140,255,0.35)');g.save();g.translate(x+4,y+4);g.scale(0.65,0.9);sigBars(g,0,0,ms||1);g.restore();
+  txt(g,(ms?ms:'--')+'MS',x+w-4,y+2,6,'#ffffff','right',false);
+  txt(g,B&&B.S?'WATCH':'D'+(N&&N.delay|0)+' RB'+NST.o.rbF,x+w-4,y+9,6,'#9dffcf','right',false)}
+function netInfoHUD(g){nstRoll();
   const B=G.b4,N=B?B.N:G.net,o=NST.o,fps=Math.round(1000/Math.max(1,(G.fpsAvg||16.7)));
   let ping='';if(B&&B.L){const ms=B.L.members.filter(m=>m.id!=='H'&&m.ping).map(m=>m.ping);ping=B.host?(ms.length?'PING '+ms.join(' '):''):'PING '+(((rmMem(B.L,B.id)||{}).ping)|0)}else if(G.net)ping='PING '+(G.net.ping|0);
   const l1=fps+' FPS  DRAW '+PF.s('all')+' SIM '+PF.s('sim')+'  DELAY '+(N&&N.delay|0)+(SLOW()?' SLOW':''),l2=B&&B.S?'WATCHING  BUFFER '+(B.S.top-B.S.frame)+'F':'RB '+o.rb+'/S MAX '+o.rbF+'F  WAIT '+o.wait+'/S  STALL '+o.stall+'/S',l3=ping;
@@ -4407,7 +4416,7 @@ function renderHUD(g){if(G.brawl)return brawlHUD(g);
   if(G.training){if(G.rec){const r=G.rec;if(r.t<0)bigTxt(g,'RECORD IN '+Math.ceil(-r.t/20),W/2,70,14,'#ffffff','#ff2a4a');
       else{if((G.tick>>4)&1){g.fillStyle='#ff2a4a';g.beginPath();g.arc(W/2-46,36,3.5,0,7);g.fill()}txt(g,'REC '+Math.ceil((REC_MAX-r.t)/60)+'s  PAUSE = STOP',W/2+4,32+8,8,'#ff6a7a','center')}}
     else if(G.tut)tutRender(g);else if(G.trial)trialRender(g);else if(trnPanel(g)||1)txt(g,'TRAINING  DUMMY:'+(G.dummy==='playback'?(REC_BUF?'PLAYBACK':'PLAYBACK (EMPTY)'):G.dummy.toUpperCase()),W/2,32+8,8,'#9dffcf','center')}
-  if(G.net&&G.net.live){const N=G.net;txt(g,(N.ping||0)+'MS RB'+(N.rbLast||0)+' D'+(N.delay||NDELAY)+(N.resyncs||N.desyncs?' SYNC'+((N.resyncs||0)+(N.desyncs||0)):''),W/2,38,8,N.ping>150||N.resyncs||N.desyncs?'#ff8a3a':'#9dffcf','center');/* SYNC n = times the two phones disagreed and had to be corrected (should stay hidden) */{const mf=Math.round(1000/(G.fpsAvg||16.7)),rf=N.rfps||60;if(mf<52||rf<52)txt(g,(mf<52?'YOUR FPS '+mf:'')+(mf<52&&rf<52?'  ':'')+(rf<52?'RIVAL FPS '+rf:''),W/2,47,8,'#ff8a3a','center')}
+  if(G.net&&G.net.live){const N=G.net;/* ping, rollback and delay now live in the PING badge at the bottom; only a sync warning stays up here */if(N.resyncs||N.desyncs)txt(g,'SYNC '+((N.resyncs||0)+(N.desyncs||0)),W/2,38,8,'#ff8a3a','center');/* SYNC n = times the two phones disagreed and had to be corrected (should stay hidden) */{const mf=Math.round(1000/(G.fpsAvg||16.7)),rf=N.rfps||60;if(mf<52||rf<52)txt(g,(mf<52?'YOUR FPS '+mf:'')+(mf<52&&rf<52?'  ':'')+(rf<52?'RIVAL FPS '+rf:''),W/2,47,8,'#ff8a3a','center')}
     if(N.rec){const left=Math.max(0,Math.ceil((NET_GRACE-(performance.now()-N.rec.since))/1000));sqBox(g,4,78,W-8,40,'rgba(6,3,16,0.7)','#ffd23f');
       bigTxt(g,'RECONNECTING...',W/2,92,12,'#fff6a0','#ffd23f');txt(g,(NDIAG.oppAway?'RIVAL SWITCHED APPS  ':'')+left,W/2,104,8,'#ffffff','center')}
     else if(NDIAG.oppAway)txt(g,'RIVAL SWITCHED APPS',W/2,50,8,'#ffd23f','center');else if(NDIAG.weakSince&&G.tick%40<28)txt(g,'WEAK CONNECTION...',W/2,50,8,'#ff8a3a','center');
@@ -5351,12 +5360,14 @@ function renderMoveList(g){const L=G.ml;
   txt(g,'SUPERS NEED A FULL SUPER BAR',W/2,H-20,8,'#ffd23f','center');txt(g,'THROW, PARRY, DASH: SEE HOW TO PLAY',W/2,H-10,8,'#9a8fc8','center')}
 function renderPause(g){
   if(G.net||G.b4){g.fillStyle='rgba(6,3,16,0.6)';g.fillRect(0,0,W,H);bigTxt(g,'MENU',W/2,40,16);txt(g,'THE MATCH KEEPS RUNNING!',W/2,58,8,'#ffd23f','center');
-    button(g,W/2-70,80,140,18,'BACK TO FIGHT',()=>{G.paused=false},{def:true});
-    button(g,W/2-70,104,140,18,musicOn?'MUSIC: ON':'MUSIC: OFF',()=>setMusic(!musicOn),{col:'#b48cff'});
-    button(g,W/2-70,128,140,18,SET.sfx?'SOUND FX: ON':'SOUND FX: OFF',()=>{initAudio();if(SET.sfx){SET.sfxPrev=SET.sfx;SET.sfx=0}else SET.sfx=SET.sfxPrev||7;applyVolumes();saveSettings();SFX.sel()},{col:SET.sfx?'#ffd23f':'#ff4a4a'});
-    button(g,W/2-70,152,140,18,'CRT: '+(CRT.failed?'N/A':!SET.crt?'OFF':SET.crtMode==='rgb'?'SHARP':SET.crtMode==='rainbow'?'RAINBOW':'BLENDED'),()=>{if(CRT.failed)return;if(!SET.crt){SET.crt=true;SET.crtMode='rgb'}else if(SET.crtMode==='rgb')SET.crtMode='comp';else if(SET.crtMode==='comp')SET.crtMode='rainbow';else SET.crt=false;saveSettings();CRT.apply();SFX.sel()},{col:CRT.failed?'#555':SET.crt?'#9dffcf':'#7fd8ff'});
-    const solo=rmSolo();if(solo)button(g,W/2-70,176,140,18,'BACK TO LOBBY',()=>askMenu(()=>{G.paused=false;const L=G.b4&&G.b4.L;if(L){L.set=null;L.res=null}b4ToLobby()},'END THIS MATCH AND GO BACK TO THE LOBBY?'),{col:'#5aff8a'});
-    button(g,W/2-70,solo?200:184,140,18,G.b4?(G.b4.host?'CLOSE ROOM':'LEAVE ROOM'):'DISCONNECT',()=>{if(G.b4){b4Lost('');return}NX.ctrlSend({t:'bye'});netLost('')},{col:'#ff4a4a'});return}
+    let py=72;const pb=(l,cb,o)=>{button(g,W/2-70,py,140,17,l,cb,o);py+=21};
+    pb('BACK TO FIGHT',()=>{G.paused=false},{def:true});
+    pb(musicOn?'MUSIC: ON':'MUSIC: OFF',()=>setMusic(!musicOn),{col:'#b48cff'});
+    pb(SET.sfx?'SOUND FX: ON':'SOUND FX: OFF',()=>{initAudio();if(SET.sfx){SET.sfxPrev=SET.sfx;SET.sfx=0}else SET.sfx=SET.sfxPrev||7;applyVolumes();saveSettings();SFX.sel()},{col:SET.sfx?'#ffd23f':'#ff4a4a'});
+    pb('CRT: '+(CRT.failed?'N/A':!SET.crt?'OFF':SET.crtMode==='rgb'?'SHARP':SET.crtMode==='rainbow'?'RAINBOW':'BLENDED'),()=>{if(CRT.failed)return;if(!SET.crt){SET.crt=true;SET.crtMode='rgb'}else if(SET.crtMode==='rgb')SET.crtMode='comp';else if(SET.crtMode==='comp')SET.crtMode='rainbow';else SET.crt=false;saveSettings();CRT.apply();SFX.sel()},{col:CRT.failed?'#555':SET.crt?'#9dffcf':'#7fd8ff'});
+    pb('PING: '+(SET.netHud===false?'OFF':'ON'),()=>{SET.netHud=SET.netHud===false;saveSettings();SFX.sel()},{col:SET.netHud===false?'#4a3a6a':'#5aff8a'});
+    if(rmSolo())pb('BACK TO LOBBY',()=>askMenu(()=>{G.paused=false;const L=G.b4&&G.b4.L;if(L){L.set=null;L.res=null}b4ToLobby()},'END THIS MATCH AND GO BACK TO THE LOBBY?'),{col:'#5aff8a'});
+    py+=4;pb(G.b4?(G.b4.host?'CLOSE ROOM':'LEAVE ROOM'):'DISCONNECT',()=>{if(G.b4){b4Lost('');return}NX.ctrlSend({t:'bye'});netLost('')},{col:'#ff4a4a'});return}
   if(G.ml)return renderMoveList(g);
   if(G.training&&G.pauseSub==='train')return renderTrainSettings(g);
   if(G.trial&&G.pauseSub==='trial')return renderTrialSettings(g);G.pauseSub=null;
@@ -5558,7 +5569,7 @@ function render0(){if(G.mode==='vs'&&VSIN.last!=='vs'){if(G.vsT<=2)vsInSnap();el
     case'fight':if(G.phase==='intro')WARM.run(3);/* anything the VS splash did not get to */
       /* the result screen sits over a frozen picture of the fight: no auras, crowds or scenery moving behind it */
       if(G.result&&RSNAP.on)cx.drawImage(RSNAP.c,0,0);
-      else{renderWorld(cx);renderHUD(cx);renderTagBtn(cx);renderDbgHUD(cx);RSNAP.on=false;if(G.result)resSnap()}
+      else{renderWorld(cx);renderHUD(cx);renderTagBtn(cx);renderNetBadge(cx);renderDbgHUD(cx);RSNAP.on=false;if(G.result)resSnap()}
       if(G.result){BTN=[];renderResult(cx)}else if(G.paused){BTN=[];renderPause(cx)}break;
   }
   _secretOverlay();
