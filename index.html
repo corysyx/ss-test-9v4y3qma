@@ -4181,7 +4181,9 @@ function liteWatch(){if(LITE.on||(SET.fxq&&SET.fxq!=='auto')||G.mode!=='fight'||
 /* FRAME INFO (debug menu) also shows where each frame's time goes, in thousandths of a second, smoothed: whole picture, stage, fighters, effects, game logic */
 const PF={v:{},m:(k,t0)=>{const d=performance.now()-t0;PF.v[k]=PF.v[k]==null?d:PF.v[k]*0.95+d*0.05},s:k=>(PF.v[k]||0).toFixed(1)};
 const FPSC={n:0,t:0,v:60};/* pictures actually drawn per second, for the FPS COUNTER setting */
-function drawFps(g){const k=SET.fps;if(!k||k==='off')return;const t=FPSC.v+' FPS',w=t.length*8+6,x=k[1]==='l'?2:k[1]==='m'?Math.round(W/2-w/2):W-2-w,y=k[0]==='t'?2:H-13;g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;sqBox(g,x,y,w,11,'rgba(0,0,0,0.6)');txt(g,t,x+3,y+2,8,'#5aff8a');g.restore()}
+function drawFps(g){const k=SET.fps;if(!k||k==='off')return;const t=FPSC.v+' FPS',w=t.length*8+6,x=k[1]==='l'?2:k[1]==='m'?Math.round(W/2-w/2):W-2-w;
+  /* top corners: during a fight, sit under the HUD so fighter names aren't covered (Tag: under the partner name, or the TAG button on your side) */
+  let y=k[0]==='t'?2:H-13;if(k[0]==='t'&&(G.mode==='fight'||G.mode==='bonus')&&!G.demo){if(G.brawl)y=29;else if(G.tag){const mine=G.me&&((G.me.side===1)===(k[1]==='r'));y=mine?62:46}else y=32}g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;sqBox(g,x,y,w,11,'rgba(0,0,0,0.6)');txt(g,t,x+3,y+2,8,'#5aff8a');g.restore()}
 const GSPR={of:new WeakMap(),pool:[],fr:0};/* after-image sprites: gh -> sprite, with a small pool of canvases that get reused */
 const WIND=new WeakMap();/* render-only flight history for the wind lines */
 function drawFighterWorld(g,f,camX,opt={}){
@@ -4366,7 +4368,7 @@ function netInfoHUD(g){nstRoll();
   let ping='';if(B&&B.L){const ms=B.L.members.filter(m=>m.id!=='H'&&m.ping).map(m=>m.ping);ping=B.host?(ms.length?'PING '+ms.join(' '):''):'PING '+(((rmMem(B.L,B.id)||{}).ping)|0)}else if(G.net)ping='PING '+(G.net.ping|0);
   const l1=fps+' FPS  DRAW '+PF.s('all')+' SIM '+PF.s('sim')+'  DELAY '+(N&&N.delay|0)+(SLOW()?' SLOW':''),l2=B&&B.S?'WATCHING  BUFFER '+(B.S.top-B.S.frame)+'F':'RB '+o.rb+'/S MAX '+o.rbF+'F  WAIT '+o.wait+'/S  STALL '+o.stall+'/S',l3=ping;
   [l1,l2,l3].filter(Boolean).forEach((t,i)=>{const y=H-44+i*11;g.fillStyle='rgba(0,0,0,0.6)';g.fillRect(W/2-t.length*4-4,y-2,t.length*8+8,11);txt(g,t,W/2,y,8,'#bfffbf','center')})}
-function renderDbgHUD(g){if((G.net||G.b4)&&DBG.info&&G.mode==='fight'&&!G.result){netInfoHUD(g);return}if(!dbgLive()||!dbgAny())return;if(!G.tut&&!G.trial)txt(g,'DEBUG',W/2,28,8,'#ff4aff','center');
+function renderDbgHUD(g){if((G.net||G.b4)&&DBG.info&&G.mode==='fight'&&!G.result){if(G.paused)return;netInfoHUD(g);return}if(!dbgLive()||!dbgAny())return;if(!G.tut&&!G.trial)txt(g,'DEBUG',W/2,28,8,'#ff4aff','center');
   if(!DBG.info)return;const fps=Math.round(1000/Math.max(1,(G.fpsAvg||16.7)));
   [G.p1,G.p2].forEach((f,i)=>{const x=i?W-4:4,al=i?'right':'left',m=f.move;
     const lines=[f.state.toUpperCase()+(m?' '+(m.key||'')+' F'+f.t+'/'+(m.s+m.a+m.r):' F'+f.t),'HP '+f.hp+'/'+f.ch.hp+'  SM '+Math.round(f.meter),'COMBO '+(f.combo||0)+(f.inv>0?'  INV '+f.inv:''),
@@ -4381,8 +4383,8 @@ function renderTagBtn(g){const T=G.tag,me=G.me;if(!T||!me||G.demo||G.phase!=='fi
   sqBox(g,x,y,w,h,null,ok?'#7fd8ff':'#4a4a60');txt(g,dead?'SOLO':'TAG',x+w/2,y+3,8,ok?'#ffffff':'#6a6a80','center');g.restore();
   BTN.push({x:x-4,y:y-4,w:w+8,h:h+8,cb:()=>{if(inFightControls()&&ok)IN.tag=true}})}
 /* big centre-screen announcer text (ROUND 1, FIGHT!, K.O., READY, GO!) - used by fights and bonus stages */
-function drawBanner(g){if(!G.banner)return;const b=G.banner;if(!G.paused)b.t++;const k=b.t/b.life;const sc=b.t<8?1+(8-b.t)*0.15:1;g.save();g.translate(W/2,H/2-14);g.scale(sc,sc);g.globalAlpha=k>0.85?(1-k)/0.15:1;
-  if(b.text==='K.O.')bigTxt(g,b.text,0,0,b.size,'#ffffff','#ff2a2a');else if(b.text==='PERFECT')bigTxt(g,b.text,0,0,b.size,'#fff6c0','#ffb000');else if(b.text==='TRIAL CLEAR!'||b.text==='GREAT!'||b.text==='TUTORIAL COMPLETE!')bigTxt(g,b.text,0,0,b.size,'#ffffff','#3fdc6a');else bigTxt(g,b.text,0,0,b.size);g.restore();g.globalAlpha=1;if(b.t>=b.life)G.banner=null}
+function drawBanner(g){if(!G.banner)return;if(G.paused&&(G.net||G.b4)){if(G.banner.t++>=G.banner.life)G.banner=null;return}/* online: still counts down under the menu, just not drawn */const b=G.banner;if(!G.paused)b.t++;if(b.fit==null){b.fit=Math.min(b.size,Math.floor((W-20)/Math.max(1,b.text.length)))}/* long text shrinks to fit the screen */const k=b.t/b.life;const sc=b.t<8?1+(8-b.t)*0.15:1;g.save();g.translate(W/2,H/2-14);g.scale(sc,sc);g.globalAlpha=k>0.85?(1-k)/0.15:1;
+  if(b.text==='K.O.')bigTxt(g,b.text,0,0,b.fit,'#ffffff','#ff2a2a');else if(b.text==='PERFECT')bigTxt(g,b.text,0,0,b.fit,'#fff6c0','#ffb000');else if(b.text==='TRIAL CLEAR!'||b.text==='GREAT!'||b.text==='TUTORIAL COMPLETE!')bigTxt(g,b.text,0,0,b.fit,'#ffffff','#3fdc6a');else bigTxt(g,b.text,0,0,b.fit);g.restore();g.globalAlpha=1;if(b.t>=b.life)G.banner=null}
 function renderHUD(g){if(G.brawl)return brawlHUD(g);
   const p1=G.p1,p2=G.p2;
   const bar=(f,x,right)=>{const w=158,h=10,y=G.tag?11:8;
@@ -4412,7 +4414,7 @@ function renderHUD(g){if(G.brawl)return brawlHUD(g);
   if(!G.training&&matchRules().time===0&&!(dbgLive()&&DBG.timer==='off'))drawInf(g,W/2,16,'#ffd23f');else txt(g,(G.training||(dbgLive()&&DBG.timer==='off'))?'--':String(G.timer).padStart(2,'0'),W/2,8,16,G.timer<=10&&G.tick%30<15?'#ff4040':'#ffd23f','center');
   if(!G.demo)BTN.push({x:W/2-20,y:0,w:40,h:34,cb:()=>{if(G.rec)recStop();G.paused=true;SFX.sel()}});
   if(!G.demo){g.fillStyle='rgba(255,255,255,0.45)';g.fillRect(W/2-4,29,3,6);g.fillRect(W/2+1,29,3,6)}
-  if(G.comboDisp&&!((G.trial||G.tut)&&G.comboDisp.side===0)){const c=G.comboDisp,right=c.side===1,x=right?W-10:10,cy=G.superFlash?106:64;g.globalAlpha=Math.min(1,c.t/20);bigTxt(g,c.n+' HITS',right?x-36:x+36,cy,8,'#ffffff','#ff5a5a');if(c.d)bigTxt(g,c.d+' DMG',right?x-36:x+36,cy+12,8,'#fff6a0','#ffb020');g.globalAlpha=1}
+  if(G.comboDisp&&!(G.paused&&(G.net||G.b4))&&!((G.trial||G.tut)&&G.comboDisp.side===0)){const c=G.comboDisp,right=c.side===1,x=right?W-10:10,cy=G.superFlash?106:64;g.globalAlpha=Math.min(1,c.t/20);bigTxt(g,c.n+' HITS',right?x-36:x+36,cy,8,'#ffffff','#ff5a5a');if(c.d)bigTxt(g,c.d+' DMG',right?x-36:x+36,cy+12,8,'#fff6a0','#ffb020');g.globalAlpha=1}
   if(G.training){if(G.rec){const r=G.rec;if(r.t<0)bigTxt(g,'RECORD IN '+Math.ceil(-r.t/20),W/2,70,14,'#ffffff','#ff2a4a');
       else{if((G.tick>>4)&1){g.fillStyle='#ff2a4a';g.beginPath();g.arc(W/2-46,36,3.5,0,7);g.fill()}txt(g,'REC '+Math.ceil((REC_MAX-r.t)/60)+'s  PAUSE = STOP',W/2+4,32+8,8,'#ff6a7a','center')}}
     else if(G.tut)tutRender(g);else if(G.trial)trialRender(g);else if((trnPanel(g)||1)&&!G.paused)txt(g,'TRAINING  DUMMY:'+(G.dummy==='playback'?(REC_BUF?'PLAYBACK':'PLAYBACK (EMPTY)'):G.dummy.toUpperCase()),W/2,32+8,8,'#9dffcf','center')}
@@ -5149,7 +5151,7 @@ function brawlHUD(g){const R=G.brawl,F=R.F,bw=81,L=[2,85],Rt=[W-2-bw,W-2-bw-83],
   if(R.popT>0){R.popT--;g.globalAlpha=Math.min(1,R.popT/15);bigTxt(g,R.pop,W/2,46,8,'#fff6a0','#ff7a1a');g.globalAlpha=1}
   BTN.push({x:W/2-20,y:0,w:40,h:34,cb:()=>{G.paused=true;SFX.sel()}});
   g.fillStyle='rgba(255,255,255,0.45)';g.fillRect(W/2-4,29,3,6);g.fillRect(W/2+1,29,3,6);
-  if(G.comboDisp){const c=G.comboDisp,right=c.side===1,x=right?W-10:10,cy=G.superFlash?106:64;g.globalAlpha=Math.min(1,c.t/20);bigTxt(g,c.n+' HITS',right?x-36:x+36,cy,8,'#ffffff','#ff5a5a');if(c.d)bigTxt(g,c.d+' DMG',right?x-36:x+36,cy+12,8,'#fff6a0','#ffb020');g.globalAlpha=1}
+  if(G.comboDisp&&!(G.paused&&(G.net||G.b4))){const c=G.comboDisp,right=c.side===1,x=right?W-10:10,cy=G.superFlash?106:64;g.globalAlpha=Math.min(1,c.t/20);bigTxt(g,c.n+' HITS',right?x-36:x+36,cy,8,'#ffffff','#ff5a5a');if(c.d)bigTxt(g,c.d+' DMG',right?x-36:x+36,cy+12,8,'#fff6a0','#ffb020');g.globalAlpha=1}
   if(G.me&&G.me.ko&&!(G.me.respT>0)&&G.brawl.rule!=='time'&&G.phase==='fight'&&G.tick%60<40)txt(g,'YOU ARE OUT - WATCH THE REST!',W/2,44,8,'#ffb070','center');
   if(G.b4)renderB4Overlay(g);drawBanner(g);if(G.b4)renderB4Ask(g);/* the pop-up goes over banners */
 }
@@ -5364,7 +5366,7 @@ function renderMoveList(g){const L=G.ml;
   (ML_NOTE[c.id]||[]).forEach((n,i)=>txt(g,n,W/2,y+1+i*10,8,'#8fe0ff','center'));
   txt(g,'SUPERS NEED A FULL SUPER BAR',W/2,H-20,8,'#ffd23f','center');txt(g,'THROW, PARRY, DASH: SEE HOW TO PLAY',W/2,H-10,8,'#9a8fc8','center')}
 function renderPause(g){
-  if(G.net||G.b4){g.fillStyle='rgba(6,3,16,0.6)';g.fillRect(0,0,W,H);bigTxt(g,'MENU',W/2,40,16);txt(g,'THE MATCH KEEPS RUNNING!',W/2,58,8,'#ffd23f','center');
+  if(G.net||G.b4){g.fillStyle='rgba(6,3,16,0.82)';/* darker: the match keeps running underneath, its flashes shouldn't fight the menu */g.fillRect(0,0,W,H);bigTxt(g,'MENU',W/2,40,16);txt(g,'THE MATCH KEEPS RUNNING!',W/2,58,8,'#ffd23f','center');
     let py=80;const pb=(l,cb,o)=>{button(g,W/2-70,py,140,17,l,cb,o);py+=21};
     pb('BACK TO FIGHT',()=>{G.paused=false},{def:true});
     pb('SETTINGS',()=>{G.setFrom='online';G.setWarn=null;G.setRestart=false;G.mode='settings';SFX.sel()},{col:'#b48cff'});/* music, sound, CRT and the rest live on the full settings page */
@@ -6386,7 +6388,7 @@ function netTick(){const N=G.net;if(!N||!N.connected)return;
      Late inputs = rollbacks = characters snapping on their screen, so we add a frame of delay until they arrive on time
      (max 4). Delay drops again once inputs have been on time for a while. */
   if(N.frame%30===0){if(N.lateW.length>=20){const w=N.lateW.slice().sort((a,b)=>a-b);N.lateP=w[Math.floor(w.length*0.8)]}
-    if(N.rlt!=null){const want=Math.max(NDELAY,Math.min(4,N.delay+N.rlt));if(want>N.delay){N.delay++;N.dDown=0}
+    if(N.rlt!=null){const fast=(N.ping||999)<40&&!N.rlt;N.fastN=fast?(N.fastN|0)+1:0;/* 1 frame of input delay once the ping has stayed under 40 ms for ~2 s */const want=Math.max(N.fastN>=4?1:NDELAY,Math.min(4,N.delay+N.rlt));if(want>N.delay){N.delay++;N.dDown=0}
       else if(want<N.delay){if(++N.dDown>=(G.phase!=='fight'?3:6)){N.delay--;N.dDown=0}}else N.dDown=0}}/* drops quickly between rounds, or after ~3s of on-time inputs mid-round (e.g. a hitch at fight start pushed it up) */
   const inp=(G.paused)?EMPTY():playerInput(),tf=N.frame+N.delay;
   if(tf<=N.ltop){if(inp.act)IN.q.unshift(inp.act)}  // delay just dropped: this frame is already filled, keep the tap for the next one
@@ -6484,7 +6486,7 @@ function b4GuestGone(g){const B=G.b4;if(!B||!B.host||g.gone)return;g.gone=true;g
   if(B.N&&!G.result){const N=B.N,k=B.cfg.who.indexOf(id);
     if(k>=0&&!N.local[k]){if(rmDuo(B.cfg.kind)){b4Bcast({t:'bend',w:1-k});rmForfeit(1-k)}
       else{/* Brawl: a CPU takes over their fighter from the last move we got from them */for(let fr=N.conf[k]+1;fr<=N.frame+N.delay;fr++)N.inp[k][fr]=N.used[k][fr]!==undefined?N.used[k][fr]:b4Predict(N,k,fr);
-        N.conf[k]=N.frame+N.delay;N.ctop[k]=N.conf[k];N.local[k]=true;const f=B.F[k];f.ai=makeAI(L.diff);f.dropped=true;banner((f.nick||'PLAYER')+' LEFT - CPU TAKES OVER',90,12);rmOppLeft()}}}
+        N.conf[k]=N.frame+N.delay;N.ctop[k]=N.conf[k];N.local[k]=true;const f=B.F[k];f.ai=makeAI(L.diff);f.dropped=true;banner(fitS(f.nick||'PLAYER',14)+' LEFT - CPU TAKES OVER',90,12);rmOppLeft()}}}
   if(L.res&&B.cfg&&B.cfg.who.includes(id)&&rmDuo(B.cfg.kind)){L.res.gone=true;rmResolve();return}
   if(L.phase==='stage'&&L.sp&&L.sp.by===id){L.sp.sel=-1;rmStageDone();return}/* the picker left: random stage */
   b4Push()}
@@ -6558,7 +6560,7 @@ function rmOppLeft(){const B=G.b4;if(!B||!B.host||!B.cfg||!B.F||G.result||B.cfg.
   const left=B.cfg.who.map((id,k)=>[id,k]).filter(([id])=>!isCpuId(id)&&rmMem(B.L,id));if(left.length>1)return;
   const k=left.length?left[0][1]:-1;b4Bcast({t:'bleft',m:B.cfg.mid,k,ms:RM_LEFT_MS});rmLeftShow(k,RM_LEFT_MS)}
 function rmLeftShow(k,ms){const B=G.b4,R=G.brawl;if(!B||!R||G.result)return;G.banner=null;/* no CPU TAKES OVER banner frozen behind the results */R.winTeam=k>=0&&B.F[k]?B.F[k].team:-1;G.result={won:!!G.me&&k>=0&&G.me===B.F[k],draw:k<0,t:0,brawl:true,left:true};B.leftEnd=performance.now()+ms}
-function rmForfeit(w){const B=G.b4;if(!B||!B.F||G.result)return;B.forfeitW=w;const me=B.cfg?B.cfg.who.indexOf(B.id):-1;G.result={won:me===w,t:0,forfeit:true};banner(((rmF(w)&&rmF(w).nick)||'PLAYER')+' WINS - OPPONENT LEFT',120,12);if(B.host)B.endT=performance.now()}
+function rmForfeit(w){const B=G.b4;if(!B||!B.F||G.result)return;B.forfeitW=w;const me=B.cfg?B.cfg.who.indexOf(B.id):-1;G.result={won:me===w,t:0,forfeit:true};banner(fitS((rmF(w)&&rmF(w).nick)||'PLAYER',14)+' WINS - OPPONENT LEFT',120,12);if(B.host)B.endT=performance.now()}
 /* ---------- guest ---------- */
 function b4GuestEnter(o){if(NX._pingT)clearInterval(NX._pingT);G.net=null;G.b4={host:false,id:String(o.id||''),code:o.code||'',L:null,last:performance.now()};G.mode='b4lobby';SFX.ok()}
 function b4GuestMsg(o){const B=G.b4;if(!B||!o)return;B.last=performance.now();
@@ -6622,12 +6624,16 @@ function b4SendInputs(N){const B=G.b4;
       if(g.sf===undefined)continue;const from=g.sf+1,to=Math.min(all,from+60);if(from>to)continue;const a=[];for(let f=from;f<=to;f++)a.push(N.inp.map(x=>x[f]));b4Send(g,{t:'bsi',m:N.mid,s:from,a});g.sf=to;continue}
     const ins={};for(let k=0;k<N.n;k++){if(k===gk)continue;const from=Math.max(NDELAY,(g.ack[k]|0)+1),to=Math.min(N.conf[k],from+70);if(from>to)continue;const a=[];for(let f=from;f<=to;f++)a.push(N.inp[k][f]);ins[k]=[from,a]}
     const adv=N.frame-(g.f+1);g.advA=g.advA==null?adv:g.advA*0.96+adv*0.04;b4Send(g,{t:'bi',m:N.mid,f:N.frame,adv:Math.round(g.advA*10)/10,ins,ack:N.conf[gk]},true)}}
+const me0ok=N=>N.me>=0;
+function b4DelayPing(B){const L=B.L;if(!L||!B.cfg)return 0;if(B.host){const p=B.guests.filter(g=>g.id&&!g.dead&&B.cfg.who.includes(g.id)).map(g=>g.ping|0);return p.length?(p.some(x=>!x)?0:Math.max(...p)):1}return((rmMem(L,B.id)||{}).ping)|0}
 function b4Tick(){const B=G.b4;if(B.S)return b4SpecTick();const N=B.N;if(!N)return;
   b4Rollback(N);b4Hash(N);if(G.result){b4SendInputs(N);if(B.host&&!B.endT)B.endT=performance.now();return}
   let diff=0;if(B.host){for(const g of B.guests)if(g.id&&!g.dead&&g.advA!=null&&B.cfg.who.includes(g.id))diff=Math.max(diff,(g.advA-(g.adv||0))/2)}
   else{const ladv=N.frame-(N.hf+1);N.advA=N.advA==null?ladv:N.advA*0.96+ladv*0.04;diff=(N.advA-N.hadv)/2}
   N.tk++;if(diff>=1.5&&N.tk%Math.max(6,Math.round(18/diff))===0){NST.wait++;b4SendInputs(N);return}
   if(N.frame-b4MinConf(N)>MAXRB){N.stalls++;NST.stall++;b4SendInputs(N);return}
+  if(N.frame%30===0&&me0ok(N)){/* INPUT DELAY: 1 frame while this phone's ping stays under 40 ms (host: every fighting guest), back to 2 above 55 ms */
+    const ms=b4DelayPing(B),now1=ms>0&&ms<40;N.fastN=now1?(N.fastN|0)+1:0;if(N.delay>1&&N.fastN>=4)N.delay=1;else if(N.delay<NDELAY&&(ms===0||ms>55))N.delay=NDELAY}
   const tf=N.frame+N.delay,me=N.me;
   if(me>=0){const inp=G.paused?EMPTY():playerInput();/* menu open: your fighter stands still, the match goes on */
     if(tf<=N.ctop[me]){if(inp.act)IN.q.unshift(inp.act)}else{const hold=N.inp[me][N.ctop[me]]&PREDICT_MASK|(1<<6);for(let f=N.ctop[me]+1;f<tf;f++)N.inp[me][f]=hold;N.inp[me][tf]=encI(inp);N.ctop[me]=tf;N.conf[me]=tf}}
