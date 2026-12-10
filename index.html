@@ -5271,8 +5271,9 @@ function renderSettings(g){
   txt(g,CRT.failed?'SLOW PHONE? SET EFFECTS TO LITE':'SLOW PHONE? TRY CRT OFF AND EFFECTS LITE',W/2,174,8,'#ffb070','center');
   if(DBG_UI)button(g,W/2-70,190,140,18,dbgAny()?'DEBUG MENU (ON)':'DEBUG MENU',()=>{G.mode='debug';SFX.sel()},{col:dbgAny()?'#ff8aff':'#b48cff'});
   if(G.setRestart){button(g,4,2,66,13,'RESTART',()=>{G.setRestart=false;restartRun()},{col:'#ff8a3a',def:true})}else
-  button(g,4,2,24,13,'<',()=>{const f=G.setFrom;if(f==='pause'){G.mode='fight'}else if(f==='bonus'){G.mode='bonus'}else go('title')},{def:true});
-  if(G.setFrom!=='pause'&&G.setFrom!=='bonus')for(let i=btn0;i<BTN.length;i++){const e=BTN[i],orig=e.cb;e.cb=()=>{const fin=dbgCodeTap(e.tok);orig();fin&&fin()}}
+  if(G.setFrom==='online'&&(G.tick>>5)%2)txt(g,'THE MATCH KEEPS RUNNING!',W/2,H-14,8,'#ffd23f','center');
+  button(g,4,2,24,13,'<',()=>{const f=G.setFrom;if(f==='pause'||f==='online'){G.mode='fight'}else if(f==='bonus'){G.mode='bonus'}else go('title')},{def:true});
+  if(G.setFrom!=='pause'&&G.setFrom!=='bonus'&&G.setFrom!=='online')for(let i=btn0;i<BTN.length;i++){const e=BTN[i],orig=e.cb;e.cb=()=>{const fin=dbgCodeTap(e.tok);orig();fin&&fin()}}
   if(DBGC.msg>0){DBGC.msg--;txt(g,DBGC.on?'DEBUG MENU ON':'DEBUG MENU OFF',W/2,214,8,'#ff8aff','center')}
   if(G.setWarn){BTN=[];g.fillStyle='rgba(4,2,12,0.85)';g.fillRect(0,0,W,H);sqBox(g,W/2-176,52,352,118,'#1a1236','#ff8a3a',2);
     bigTxt(g,'RESTART?',W/2,62,16,'#ffffff','#ff4a4a');
@@ -5360,11 +5361,9 @@ function renderMoveList(g){const L=G.ml;
   txt(g,'SUPERS NEED A FULL SUPER BAR',W/2,H-20,8,'#ffd23f','center');txt(g,'THROW, PARRY, DASH: SEE HOW TO PLAY',W/2,H-10,8,'#9a8fc8','center')}
 function renderPause(g){
   if(G.net||G.b4){g.fillStyle='rgba(6,3,16,0.6)';g.fillRect(0,0,W,H);bigTxt(g,'MENU',W/2,40,16);txt(g,'THE MATCH KEEPS RUNNING!',W/2,58,8,'#ffd23f','center');
-    let py=72;const pb=(l,cb,o)=>{button(g,W/2-70,py,140,17,l,cb,o);py+=21};
+    let py=80;const pb=(l,cb,o)=>{button(g,W/2-70,py,140,17,l,cb,o);py+=21};
     pb('BACK TO FIGHT',()=>{G.paused=false},{def:true});
-    pb(musicOn?'MUSIC: ON':'MUSIC: OFF',()=>setMusic(!musicOn),{col:'#b48cff'});
-    pb(SET.sfx?'SOUND FX: ON':'SOUND FX: OFF',()=>{initAudio();if(SET.sfx){SET.sfxPrev=SET.sfx;SET.sfx=0}else SET.sfx=SET.sfxPrev||7;applyVolumes();saveSettings();SFX.sel()},{col:SET.sfx?'#ffd23f':'#ff4a4a'});
-    pb('CRT: '+(CRT.failed?'N/A':!SET.crt?'OFF':SET.crtMode==='rgb'?'SHARP':SET.crtMode==='rainbow'?'RAINBOW':'BLENDED'),()=>{if(CRT.failed)return;if(!SET.crt){SET.crt=true;SET.crtMode='rgb'}else if(SET.crtMode==='rgb')SET.crtMode='comp';else if(SET.crtMode==='comp')SET.crtMode='rainbow';else SET.crt=false;saveSettings();CRT.apply();SFX.sel()},{col:CRT.failed?'#555':SET.crt?'#9dffcf':'#7fd8ff'});
+    pb('SETTINGS',()=>{G.setFrom='online';G.setWarn=null;G.setRestart=false;G.mode='settings';SFX.sel()},{col:'#b48cff'});/* music, sound, CRT and the rest live on the full settings page */
     pb('PING: '+(SET.netHud===false?'OFF':'ON'),()=>{SET.netHud=SET.netHud===false;saveSettings();SFX.sel()},{col:SET.netHud===false?'#4a3a6a':'#5aff8a'});
     if(rmSolo())pb('BACK TO LOBBY',()=>askMenu(()=>{G.paused=false;const L=G.b4&&G.b4.L;if(L){L.set=null;L.res=null}b4ToLobby()},'END THIS MATCH AND GO BACK TO THE LOBBY?'),{col:'#5aff8a'});
     py+=4;pb(G.b4?(G.b4.host?'CLOSE ROOM':'LEAVE ROOM'):'DISCONNECT',()=>{if(G.b4){b4Lost('');return}NX.ctrlSend({t:'bye'});netLost('')},{col:'#ff4a4a'});return}
@@ -5581,13 +5580,14 @@ function render0(){if(G.mode==='vs'&&VSIN.last!=='vs'){if(G.vsT<=2)vsInSnap();el
 function step(){
   G.tick++;pollTouch();if(G.ml&&!G.paused)G.ml=null;
   /* How to Play / Settings opened from a pause menu keep the stage (or bonus) song playing instead of switching to the menu tune */
-  const keepSong=(G.mode==='howto'&&G.howFrom==='pause')||(G.mode==='settings'&&(G.setFrom==='pause'||G.setFrom==='bonus'));
+  const keepSong=(G.mode==='howto'&&G.howFrom==='pause')||(G.mode==='settings'&&(G.setFrom==='pause'||G.setFrom==='bonus'||G.setFrom==='online'));
   if(!keepSong)setTrack(G.mode==='ending'||G.mode==='gameover'?(G.end&&G.end.mus||'ending'):G.mode==='fight'?'s'+G.stage:G.mode==='bonus'?'bonus':((G.mode==='stagesel'||G.mode==='b4stage')&&G.stageSel>=0)?'s'+G.stageSel:'menu');
   if(G.mode==='splash'||G.mode==='title'||G.mode==='shop'||G.mode==='costumes'){stepFight()}
   else if(G.mode==='vs'){G.vsT++;if(G.vsT===1){vsSndStop();play('vs',1,{vary:0,hold:VSND});try{WARM.match()}catch(e){WARM.reset()}}if(G.b4)b4Pump();if(G.vsT>=VS_LEN&&!vsHold()){if(G.vsT>VS_LEN)vsSndStop();G.mode='fight';G.hint=IN.touch?G.hint:0;if(!(G.b4&&G.b4.cfg))startRound();/* rooms set the round up when the match was built */if(G.net){G.net.live=true;G.net.lastRecv=performance.now()}}}
-  else if(G.mode==='fight'&&G.b4&&(G.b4.N||G.b4.S)){b4Pump();if(G.b4)b4Tick();G.hint++}
+  else if(G.mode==='settings'&&G.setFrom==='online'&&(G.result||(!G.b4&&!(G.net&&G.net.live)))){G.mode='fight';G.paused=false}/* the match ended underneath: straight back so the result screen's choices aren't missed */
+  else if((G.mode==='fight'||(G.mode==='settings'&&G.setFrom==='online'))&&G.b4&&(G.b4.N||G.b4.S)){b4Pump();if(G.b4)b4Tick();G.hint++}/* SETTINGS opened from the online pause menu: the match keeps running underneath */
   else if(G.b4&&(G.mode==='b4lobby'||G.mode==='b4sel'||G.mode==='b4stage'||G.mode==='fight'))b4Pump();
-  else if(G.mode==='fight'&&G.net&&G.net.live){netTick();G.hint++}
+  else if((G.mode==='fight'||(G.mode==='settings'&&G.setFrom==='online'))&&G.net&&G.net.live){netTick();G.hint++}
   else if(G.mode==='fight'&&!G.paused&&!G.result){stepFight();G.hint++}
   else if(G.mode==='bonus'&&G.bonus&&!G.bonus.res&&!G.paused){stepBonus();G.hint++}
   else if(G.mode==='ending')stepEnding();
