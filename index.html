@@ -6440,7 +6440,7 @@ function rmGo(){const B=G.b4,L=B.L,who=rmWho(L),used={},ids=[],cols=[];
     let c=p.c&&CH[p.c]?p.c:rpick(ids);const ch=CH[c];let ci=cpu?0:(p.ci|0);
     const key=c+':'+ci;if(used[key]){ci=nextCi(ch,ci);}used[c+':'+ci]=1;ids.push(c);cols.push(ci);if(!cpu)p.c=c}
   const cfg={mid:(Math.random()*1e9)|0,kind:L.kind,who,ids,cols,cpu:who.map(isCpuId),names:who.map(id=>isCpuId(id)?'CPU':((rmMem(L,id)||{}).name||'PLAYER')),
-    teams:L.kind==='brawl'&&L.teams,tm:who.map((id,i)=>rmTeam(L,id,i)),ff:L.teams&&L.ff,rule:L.rule,stocks:L.stocks,mins:L.mins,rounds:L.rounds,time:99,stage:L.stage<0?randFightStage():L.stage,diff:L.diff};
+    teams:L.kind==='brawl'&&L.teams,tm:who.map((id,i)=>rmTeam(L,id,i)),ff:false,rule:L.rule,stocks:L.stocks,mins:L.mins,rounds:L.rounds,time:99,stage:L.stage<0?randFightStage():L.stage,diff:L.diff};
   L.phase='match';L.res=null;B.endT=0;B.S=null;for(const g of B.guests)g.sf=cfg.who.includes(g.id)?undefined:NDELAY-1;b4Bcast({t:'bstart',cfg});b4Push();b4Build(cfg)}
 /* ---------- after a match ----------
    Versus / Tag rooms play SETS: the same two keep fighting until one has FIRST TO wins. Between matches each fighter has 10 seconds to choose
@@ -6596,7 +6596,7 @@ function rmSettingList(L){const wrapN=(v,d,lo,hi)=>{v+=d;return v>hi?lo:v<lo?hi:
   if(rmDuo(L.kind)){R.push(['FIRST TO',L.ft+' WIN'+(L.ft>1?'S':''),d=>{L.ft=wrapN(L.ft,d,1,10);L.set=null},'#ffd23f'],['WIN LIMIT',rmWL(L)?rmWL(L)+' IN A ROW':'OFF',d=>{L.wl=wrapN(rmWL(L),d,0,10)},'#ff8aff'],['ROUNDS',L.rounds,d=>{L.rounds=cyc([1,3,5],L.rounds,d)},O])}
   else{R.push(['MODE',L.teams?'TEAMS':'FREE FOR ALL',()=>{L.teams=!L.teams},'#ffd23f'],['WIN BY',{lms:'LAST STANDING',stock:'STOCKS',time:'TIMED KOS'}[L.rule],d=>{L.rule=cyc(['lms','stock','time'],L.rule,d)},'#ff8aff'],
       [L.rule==='lms'?'ROUNDS':L.rule==='stock'?'STOCKS':'MINUTES',L.rule==='lms'?L.rounds:L.rule==='stock'?L.stocks:L.mins,d=>{if(L.rule==='lms')L.rounds=cyc([1,3,5],L.rounds,d);else if(L.rule==='stock')L.stocks=cyc([2,3,5],L.stocks,d);else L.mins=cyc([1,2,3],L.mins,d)},O],
-      ['FIGHTERS',L.size,()=>{L.size=L.size===4?3:4},O]);if(L.teams)R.push(['FRIENDLY FIRE',L.ff?'ON':'OFF',()=>{L.ff=!L.ff},O])}
+      ['FIGHTERS',L.size,()=>{L.size=L.size===4?3:4},O])}
   R.push(['STAGE',L.stage<0?'RANDOM':(STAGES[L.stage]||{name:'?'}).name,d=>{L.stage=wrapN(L.stage,d,-1,STAGES.length-1)},O],['CPU FILL',L.cpuFill?'ON':'OFF',()=>{L.cpuFill=!L.cpuFill},O],['CPU',['EASY','NORMAL','HARD'][L.diff],d=>{L.diff=(L.diff+d+3)%3},O],
     ['MAX PLAYERS',L.max,d=>{const lo=Math.max(2,L.members.length);L.max=wrapN(L.max,d,lo,RM_MAX);L.priv=Math.min(L.priv,L.max-1)},'#ffd23f'],['PRIVATE SLOTS',L.pub?L.priv:'-',d=>{if(L.pub)L.priv=wrapN(L.priv,d,0,L.max-1)},L.pub?'#c08aff':'#4a4068'],
     ['WHO CAN JOIN',L.pub?'PUBLIC':'PRIVATE',()=>{L.pub=!L.pub;if(!L.pub)roomUnlist()},'#9dffcf']);return R}
