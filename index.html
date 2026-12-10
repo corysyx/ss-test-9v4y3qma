@@ -6678,8 +6678,8 @@ function renderB4Lobby(g){const B=G.b4;if(!B)return;menuBg(g);const L=B.L;
     if(L.kind==='brawl'&&L.teams&&!sp){txt(g,(L.tm[id]|0)?'B':'R',15,y+3,8,'#120a20','center',false);if(B.host)BTN.push({x:4,y,w:20,h:14,cb:()=>{L.tm[id]=(L.tm[id]|0)^1;SFX.sel();b4Push()}})}
     const tag=sp?'WATCH':playing?'PLAYING':qi===0?'NEXT':(qi+1)+(qi===1?'ND':qi===2?'RD':'TH');txt(g,tag,26,y+3,8,sp?'#7fd8ff':playing?'#ffd23f':qi===0?'#5aff8a':'#9a8fc8');
     let nx=88;if(rmDuo(L.kind)&&L.champ===id&&L.streak){g.fillStyle='#ffd23f';g.fillRect(nx,y+6,9,4);g.fillRect(nx,y+3,2,3);g.fillRect(nx+3.5,y+3,2,3);g.fillRect(nx+7,y+3,2,3);nx+=12}
-    const champ=rmDuo(L.kind)&&L.champ===id&&L.streak,stW=champ?(String(L.streak).length+(L.streak>1?5:4))*8:0;txt(g,fitS(m.name||'PLAYER',champ?Math.floor((W-118-stW-8-nx)/8):18),nx,y+3,8,mine?'#9dffcf':'#fff');
-    if(rmDuo(L.kind)&&L.champ===id&&L.streak)txt(g,L.streak+' WIN'+(L.streak>1?'S':''),W-118,y+3,8,'#ffd23f','right');
+    const champ=rmDuo(L.kind)&&L.champ===id&&L.streak;if(champ){txt(g,'x'+L.streak,nx,y+3,8,'#ffd23f');nx+=(String(L.streak).length+1)*8+6}/* win streak right after the crown: short, so the name keeps its room */
+    txt(g,fitS(m.name||'PLAYER',Math.min(18,Math.floor((W-118-nx)/8))),nx,y+3,8,mine?'#9dffcf':'#fff');
     txt(g,m.id==='H'?'HOST':sp?'':m.ready?'READY':'...',W-13,y+3,8,m.id==='H'?'#9dffcf':m.ready?'#5aff8a':'#ffd23f','right');if(m.id==='H'&&!sp)txt(g,m.ready?'READY':'...',W-60,y+3,8,m.ready?'#5aff8a':'#ffd23f','right');/* the host readies up too */
     if(m.id!=='H'&&m.ping)sigBars(g,W-82,y+2,m.ping)}
   /* the settings live in the ROOM SETTINGS pop-up; the lobby shows a two-line summary */
