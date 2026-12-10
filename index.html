@@ -5365,7 +5365,7 @@ function arcadeAgain(){const s=G.sel;s.p2=pick(CHARS.filter(q=>q.id!==s.p1)).id;
 /* room result screen: the set score (Versus / Tag) */
 function rmSetBox(g){const B=G.b4,L=B.L||{},cfg=B.cfg,S=L.set,who=cfg.who,sc=id=>S&&S.ids?S.w[S.ids.indexOf(id)]|0:0,nm=i=>who[i]===B.id?'YOU':fitS(cfg.names[i]||'PLAYER',13);
   sqBox(g,W/2-170,60,340,32,'rgba(20,12,44,0.92)','#ffd23f');txt(g,nm(0),W/2-40,67,8,who[0]===B.id?'#9dffcf':'#fff','right');bigTxt(g,sc(who[0])+' - '+sc(who[1]),W/2,70,12,'#fff6a0','#ff7a1a');txt(g,nm(1),W/2+40,67,8,who[1]===B.id?'#9dffcf':'#fff');
-  const ft=L.ft||2,st=L.champ&&who.includes(L.champ)?L.streak|0:0;txt(g,'FIRST TO '+ft+' WIN'+(ft>1?'S':''),W/2-84,81,8,'#ffd23f','center');txt(g,st?'WIN STREAK '+st+' OF '+(L.wl||3):'WIN LIMIT '+(L.wl||3)+' IN A ROW',W/2+84,81,8,'#ff8aff','center')}
+  const ft=L.ft||2,st=L.champ&&who.includes(L.champ)?L.streak|0:0;txt(g,'FIRST TO '+ft+' WIN'+(ft>1?'S':''),W/2-84,81,8,'#ffd23f','center');txt(g,!rmWL(L)?(st?'WIN STREAK '+st:'NO WIN LIMIT'):st?'WIN STREAK '+st+' OF '+rmWL(L):'WIN LIMIT '+rmWL(L)+' IN A ROW',W/2+84,81,8,'#ff8aff','center')}
 function rmResultUI(g){const B=G.b4,L=B.L||{},res=L.res,cfg=B.cfg||{who:[],kind:'1v1',names:[]},duo=rmDuo(cfg.kind),me=B.id,fighting=cfg.who.includes(me)&&!B.spec;let y=duo?116:148;
   if(res){const left=Math.max(0,res.left|0);txt(g,(fighting?'CHOOSE IN ':'LOBBY IN ')+left,W/2,y-19,8,'#ffffff','center');g.save();sqPath(g,W/2-74,y-8,148,3);g.clip();g.fillStyle='#2a2040';g.fillRect(W/2-74,y-8,148,3);g.fillStyle='#ff2a5a';g.fillRect(W/2-74,y-8,Math.round(148*left/(RM_RES_MS/1000)),3);g.restore()}
   /* green ticks beside a button: who picked it */
@@ -6368,6 +6368,7 @@ function rmNew(kind){return{kind,members:[{id:'H',name:myNick(),ready:true,ping:
   /* max: seats in the room. priv: seats kept for friends who join with the code. ft: FIRST TO n match wins takes the set (Versus / Tag). wl: a champion steps down after this many sets in a row. set: the running set score. res: what the fighters chose on the result screen */
   max:RM_MAX,priv:0,ft:2,wl:3,set:null,res:null}}
 /* seats still open to people joining from FIND A ROOM (friend seats are held back until friends with the code take them) */
+const rmWL=L=>L.wl==null?3:L.wl|0;/* win limit; 0 = OFF, the champion stays as long as they keep winning */
 function rmPubFree(L){const free=L.max-L.members.length,friends=L.members.filter(m=>m.id!=='H'&&m.via==='code').length;return free-Math.max(0,(L.priv|0)-friends)}
 const rmMem=(L,id)=>L.members.find(m=>m.id===id);
 /* who plays next: the front of the queue; CPUs fill the rest when CPU FILL is on */
@@ -6457,7 +6458,7 @@ function rmMatchEnd(){const B=G.b4,L=B.L,cfg=B.cfg;if(!cfg||L.res)return;const w
   L.res=res;b4Push()}
 function rmResolve(){const B=G.b4;if(!B||!B.host)return;const L=B.L,cfg=B.cfg,res=L.res;if(!res||!cfg)return;const played=rmFighters(),waiting=L.order.filter(id=>!played.includes(id));
   const lobby=()=>{L.res=null;L.set=null;B.endT=0;b4ToLobby()},seat=(win,lose)=>{/* winner stays at the front unless the win limit says step down */
-    if(win.length&&L.champ===win[0]&&L.streak>=(L.wl||3)){L.order=[...waiting,...lose,...win];L.champ=null;L.streak=0}else L.order=[...win,...waiting,...lose]};
+    if(win.length&&L.champ===win[0]&&rmWL(L)>0&&L.streak>=rmWL(L)){L.order=[...waiting,...lose,...win];L.champ=null;L.streak=0}else L.order=[...win,...waiting,...lose]};
   if(!rmDuo(cfg.kind)){const F=B.F||[],who=cfg.who,R=G.brawl,sc=id=>{const f=F[who.indexOf(id)]||{},st=f.st||{};return[(R&&f.team===R.winTeam)?1:0,st.kos||0,st.dmg||0]};
     const rank=played.slice().sort((a,b)=>{const x=sc(a),y=sc(b);return y[0]-x[0]||y[1]-x[1]||y[2]-x[2]}),nd=Math.min(2,waiting.length,Math.max(0,rank.length-1)),drop=nd?rank.slice(rank.length-nd):[];
     L.order=[...L.order.filter(id=>played.includes(id)&&!drop.includes(id)),...waiting,...drop];return lobby()}
@@ -6579,7 +6580,7 @@ function renderB4Lobby(g){const B=G.b4;if(!B)return;menuBg(g);const L=B.L;
     if(m.id!=='H'&&m.ping)sigBars(g,W-82,y+2,m.ping)}
   /* the settings live in the ROOM SETTINGS pop-up; the lobby shows a two-line summary */
   {const stg=L.stage<0?'RANDOM STAGE':(STAGES[L.stage]||{name:'?'}).name,duo=rmDuo(L.kind);sqBox(g,8,128,W-16,30,'#161030','#3a2a5a');
-    if(duo){txt(g,'FIRST TO '+L.ft+' WIN'+(L.ft>1?'S':''),W/4+4,133,8,'#ffd23f','center');txt(g,'WIN LIMIT '+L.wl+' IN A ROW',W*3/4-4,133,8,'#ff8aff','center');txt(g,L.rounds+' ROUND'+(L.rounds>1?'S':''),66,146,8,'#d8d0ff','center')}
+    if(duo){txt(g,'FIRST TO '+L.ft+' WIN'+(L.ft>1?'S':''),W/4+4,133,8,'#ffd23f','center');txt(g,rmWL(L)?'WIN LIMIT '+rmWL(L)+' IN A ROW':'WIN LIMIT OFF',W*3/4-4,133,8,'#ff8aff','center');txt(g,L.rounds+' ROUND'+(L.rounds>1?'S':''),66,146,8,'#d8d0ff','center')}
     else{txt(g,L.teams?'TEAMS'+(L.ff?' - FRIENDLY FIRE':''):'FREE FOR ALL',W/4+4,133,8,'#ffd23f','center');txt(g,L.rule==='lms'?'LAST STANDING X'+L.rounds:L.rule==='stock'?L.stocks+' STOCKS EACH':L.mins+' MIN OF KOS',W*3/4-4,133,8,'#ff8aff','center');txt(g,L.size+' FIGHTERS',66,146,8,'#d8d0ff','center')}
     txt(g,fitS(stg,16),W/2+4,146,8,'#d8d0ff','center');txt(g,'CPU FILL '+(L.cpuFill?'ON':'OFF'),W-62,146,8,'#d8d0ff','center')}
   const why=rmWhy(L),me=rmMem(L,B.id)||{};
@@ -6592,7 +6593,7 @@ function renderB4Lobby(g){const B=G.b4;if(!B)return;menuBg(g);const L=B.L;
   if(B.setOpen)rmSettingsPop(g)}
 /* ROOM SETTINGS (host: every setting with < > arrows) / ROOM INFO (guests: the same list, read only) */
 function rmSettingList(L){const wrapN=(v,d,lo,hi)=>{v+=d;return v>hi?lo:v<lo?hi:v},cyc=(a,v,d)=>a[(a.indexOf(v)+d+a.length)%a.length],O='#ff8a3a',R=[];
-  if(rmDuo(L.kind)){R.push(['FIRST TO',L.ft+' WIN'+(L.ft>1?'S':''),d=>{L.ft=wrapN(L.ft,d,1,10);L.set=null},'#ffd23f'],['WIN LIMIT',L.wl+' IN A ROW',d=>{L.wl=wrapN(L.wl,d,1,10)},'#ff8aff'],['ROUNDS',L.rounds,d=>{L.rounds=cyc([1,3,5],L.rounds,d)},O])}
+  if(rmDuo(L.kind)){R.push(['FIRST TO',L.ft+' WIN'+(L.ft>1?'S':''),d=>{L.ft=wrapN(L.ft,d,1,10);L.set=null},'#ffd23f'],['WIN LIMIT',rmWL(L)?rmWL(L)+' IN A ROW':'OFF',d=>{L.wl=wrapN(rmWL(L),d,0,10)},'#ff8aff'],['ROUNDS',L.rounds,d=>{L.rounds=cyc([1,3,5],L.rounds,d)},O])}
   else{R.push(['MODE',L.teams?'TEAMS':'FREE FOR ALL',()=>{L.teams=!L.teams},'#ffd23f'],['WIN BY',{lms:'LAST STANDING',stock:'STOCKS',time:'TIMED KOS'}[L.rule],d=>{L.rule=cyc(['lms','stock','time'],L.rule,d)},'#ff8aff'],
       [L.rule==='lms'?'ROUNDS':L.rule==='stock'?'STOCKS':'MINUTES',L.rule==='lms'?L.rounds:L.rule==='stock'?L.stocks:L.mins,d=>{if(L.rule==='lms')L.rounds=cyc([1,3,5],L.rounds,d);else if(L.rule==='stock')L.stocks=cyc([2,3,5],L.stocks,d);else L.mins=cyc([1,2,3],L.mins,d)},O],
       ['FIGHTERS',L.size,()=>{L.size=L.size===4?3:4},O]);if(L.teams)R.push(['FRIENDLY FIRE',L.ff?'ON':'OFF',()=>{L.ff=!L.ff},O])}
