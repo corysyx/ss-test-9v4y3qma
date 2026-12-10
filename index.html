@@ -5270,8 +5270,8 @@ function renderSettings(g){
   opt(1,2,'SOUND','TEST SOUND','#ffd23f',()=>{initAudio();SFX.hit(1)});tag('snd');
   txt(g,CRT.failed?'SLOW PHONE? SET EFFECTS TO LITE':'SLOW PHONE? TRY CRT OFF AND EFFECTS LITE',W/2,174,8,'#ffb070','center');
   if(DBG_UI)button(g,W/2-70,190,140,18,dbgAny()?'DEBUG MENU (ON)':'DEBUG MENU',()=>{G.mode='debug';SFX.sel()},{col:dbgAny()?'#ff8aff':'#b48cff'});
-  if(G.setRestart){button(g,4,2,66,13,'RESTART',()=>{G.setRestart=false;restartRun()},{col:'#ff8a3a',def:true})}else
   if(G.setFrom==='online'&&(G.tick>>5)%2)txt(g,'THE MATCH KEEPS RUNNING!',W/2,H-14,8,'#ffd23f','center');
+  if(G.setRestart){button(g,4,2,66,13,'RESTART',()=>{G.setRestart=false;restartRun()},{col:'#ff8a3a',def:true})}else
   button(g,4,2,24,13,'<',()=>{const f=G.setFrom;if(f==='pause'||f==='online'){G.mode='fight'}else if(f==='bonus'){G.mode='bonus'}else go('title')},{def:true});
   if(G.setFrom!=='pause'&&G.setFrom!=='bonus'&&G.setFrom!=='online')for(let i=btn0;i<BTN.length;i++){const e=BTN[i],orig=e.cb;e.cb=()=>{const fin=dbgCodeTap(e.tok);orig();fin&&fin()}}
   if(DBGC.msg>0){DBGC.msg--;txt(g,DBGC.on?'DEBUG MENU ON':'DEBUG MENU OFF',W/2,214,8,'#ff8aff','center')}
