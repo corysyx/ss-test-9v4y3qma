@@ -5147,7 +5147,7 @@ function renderStageSel(g){
   for(let i=-H;i<W;i+=16){g.fillStyle='rgba(80,40,140,0.18)';g.beginPath();g.moveTo(i+(G.tick*0.5%16),0);g.lineTo(i+8+(G.tick*0.5%16),0);g.lineTo(i+8+H+(G.tick*0.5%16),H);g.lineTo(i+H+(G.tick*0.5%16),H);g.fill()}
   if(!G.net&&G.mode!=='b4stage')txt(g,'SELECT YOUR STAGE',W/2,5,8,'#ffd23f','center');
   const NET=G.mode==='b4stage'?null:G.net,host=G.mode==='b4stage'?rpick:!NET||NET.side===0,watch=G.mode==='b4stage'?!rpick:!!NET&&NET.side===1;
-  if(RM){const left=RM.host?Math.max(0,Math.ceil((RM.stgEnd-performance.now())/1000)):RL.sp.left|0;txt(g,rpick?'YOU PICK THE STAGE':rnm+' IS PICKING THE STAGE',W/2,5,8,rpick?'#ffd23f':'#ff8aff','center');txt(g,left+'s',W-8,5,8,left<=5?'#ff4a4a':'#8a80b0','right');button(g,4,2,24,13,'<',()=>rmLeave(false))}
+  if(RM){const left=RM.host?Math.max(0,Math.ceil((RM.stgEnd-performance.now())/1000)):RL.sp.left|0;txt(g,rpick?'YOU PICK THE STAGE':fitS(rnm,10)+' IS PICKING THE STAGE',W/2,5,8,rpick?'#ffd23f':'#ff8aff','center');txt(g,left+'s',W-8,5,8,left<=5?'#ff4a4a':'#8a80b0','right');button(g,4,2,24,13,'<',()=>rmLeave(false))}
   if(NET){const el=performance.now()-(G.ssAt||performance.now()),left=Math.max(0,Math.ceil((NET_SS_LIMIT-el)/1000));if(host&&el>=NET_SS_LIMIT&&SS_THEN){stageConfirm();return}
     txt(g,watch?'HOST IS CHOOSING THE STAGE...':'YOU PICK THE STAGE (HOST)',W/2,5,8,watch?'#ff8aff':'#ffd23f','center');txt(g,left+'s',W-8,5,8,left<=5?'#ff4a4a':'#8a80b0','right')}
   if(G.mode==='b4stage');else if(!NET)button(g,4,2,24,13,'<',()=>{SS_THEN=null;go(G.selMode==='brawl'?'brawlopt':(G.selMode==='vs'||G.selMode==='tag')&&!G.training?'rules':'select')});
@@ -5156,7 +5156,7 @@ function renderStageSel(g){
   const n=STAGES.length,tw=45,th=26,gap=2,x0=5,y0=20;
   for(let k=0;k<16;k++){const i=k<n?k:-1;if(k>n)break;const x=x0+(k%8)*(tw+gap),y=y0+Math.floor(k/8)*(th+gap),on=G.stageSel===i;
     if(i>=0){g.save();sqPath(g,x+0.5,y+0.5,tw-1,th-1);g.clip();g.imageSmoothingEnabled=true;g.drawImage(stageThumb(i),x,y,tw,th);g.restore()}
-    else{sqBox(g,x,y,tw,th,'#1a1236');bigTxt(g,'?',x+tw/2,y+7,12,'#ffffff','#7a4aff')}
+    else{sqBox(g,x,y,tw,th,'#1a1236');bigTxt(g,'?',x+tw/2+1.5,y+th/2+0.5,12,'#ffffff','#7a4aff')/* nudged so the glyph's ink sits in the middle of the tile */}
     sqBox(g,x,y,tw,th,on&&G.tick%30<20?'rgba(255,210,63,0.18)':null,on?'#ffd23f':'rgba(180,140,255,0.45)',on?2:1);
     if(host)BTN.push({x,y,w:tw,h:th,cb:()=>{if(RM){const ok=G.stageSel===i&&G.ssT>8;rmStageSet(i,ok);if(!ok)SFX.sel();return}if(G.stageSel===i&&G.ssT>8){stageConfirm();return}G.stageSel=i;if(NET)NX.ctrlSend({t:'stage',v:i});SFX.sel()}})}
   // live preview of the chosen stage
@@ -5164,7 +5164,7 @@ function renderStageSel(g){
   if(!SS_PV){SS_PV=document.createElement('canvas');SS_PV.width=W;SS_PV.height=H}
   if(G.stageSel>=0){stageSnap(SS_PV,G.stageSel,(STAGE_W-W)/2+Math.sin(G.tick*0.012)*((STAGE_W-W)/2-4));g.save();g.imageSmoothingEnabled=true;g.drawImage(SS_PV,px,py,pw,ph);g.restore()}
   else{g.fillStyle='#120c28';g.fillRect(px,py,pw,ph);for(let k=0;k<4;k++){const i=(Math.floor(G.tick/24)+k*4)%n;g.save();g.globalAlpha=0.35;g.drawImage(stageThumb(i),px+(k%2)*pw/2,py+Math.floor(k/2)*ph/2,pw/2,ph/2);g.restore()}
-    bigTxt(g,'?',px+pw/2,py+ph/2-14,32,'#ffffff','#7a4aff')}
+    bigTxt(g,'?',px+pw/2+2.5,py+ph/2+1.5,32,'#ffffff','#7a4aff')}
   g.restore();sqBox(g,px-1,py-1,pw+2,ph+2,null,'#b48cff',2);
   // info panel
   const ix=210,iw=W-ix-6,nm=G.stageSel<0?'RANDOM STAGE':(STAGES[G.stageSel]||{name:''}).name;
@@ -5179,7 +5179,7 @@ function renderStageSel(g){
   const hint=G.selMode==='vs'?'VS CPU':G.selMode==='training'?'TRAINING STAGE':G.selMode==='tag'?'VS CPU TAG':'';
   if(hint&&!NET)txt(g,hint,ix+iw/2,122,8,'#7fd8ff','center');
   txt(g,G.stageSel<0?'A SURPRISE EVERY TIME':'STAGE THEME PLAYING',ix+iw/2,140,8,'#8a80b0','center');
-  if(G.mode==='b4stage'&&!RM);else if(watch){if(G.tick%60<40)txt(g,RM?'WAITING FOR '+rnm:'WAITING FOR THE HOST',ix+iw/2,166,8,'#ff8aff','center')}
+  if(G.mode==='b4stage'&&!RM);else if(watch){if(G.tick%60<40){if(RM){txt(g,'WAITING FOR',ix+iw/2,166,8,'#ff8aff','center');txt(g,rnm,ix+iw/2,178,8,'#ff8aff','center')}else txt(g,'WAITING FOR THE HOST',ix+iw/2,166,8,'#ff8aff','center')}/* long names on their own line so they stay off the preview */}
   else{if(G.tick%60<40)txt(g,'TAP AGAIN TO CONFIRM',ix+iw/2,166,8,'#ffd23f','center');
   button(g,214,198,164,20,'FIGHT!',RM?()=>rmStageSet(G.stageSel,true):stageConfirm,{col:'#ffd23f',def:true})}
 }
