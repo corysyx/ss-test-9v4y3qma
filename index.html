@@ -5369,7 +5369,6 @@ function renderPause(g){
     pb('BACK TO FIGHT',()=>{G.paused=false},{def:true});
     pb('SETTINGS',()=>{G.setFrom='online';G.setWarn=null;G.setRestart=false;G.mode='settings';SFX.sel()},{col:'#b48cff'});/* music, sound, CRT and the rest live on the full settings page */
     pb('PING: '+(SET.netHud===false?'OFF':'ON'),()=>{SET.netHud=SET.netHud===false;saveSettings();SFX.sel()},{col:SET.netHud===false?'#4a3a6a':'#5aff8a'});
-    if(rmSolo())pb('BACK TO LOBBY',()=>askMenu(()=>{G.paused=false;const L=G.b4&&G.b4.L;if(L){L.set=null;L.res=null}b4ToLobby()},'END THIS MATCH AND GO BACK TO THE LOBBY?'),{col:'#5aff8a'});
     py+=4;pb(G.b4?(G.b4.host?'CLOSE ROOM':'LEAVE ROOM'):'DISCONNECT',()=>{if(G.b4){b4Lost('');return}NX.ctrlSend({t:'bye'});netLost('')},{col:'#ff4a4a'});return}
   if(G.ml)return renderMoveList(g);
   if(G.training&&G.pauseSub==='train')return renderTrainSettings(g);
@@ -6552,13 +6551,13 @@ function rmResolve(){const B=G.b4;if(!B||!B.host)return;const L=B.L,cfg=B.cfg,re
 function rmChoose(v){const B=G.b4,L=B&&B.L;if(!L||!L.res)return;L.res.ch[B.id]=v;SFX.sel();if(B.host)b4Push();else NX.ctrlSend({t:'rch',v})}
 /* LEAVE (to the online menu) or MAIN MENU from a room: the host closes the room, a guest just leaves it */
 function rmLeave(menu){const B=G.b4;if(!B)return;askMenu(()=>{b4Lost('');if(menu){newDemo();go('title')}},B.host?'CLOSE THE ROOM AND LEAVE?':'LEAVE THIS ROOM?')}
-/* Brawl with the host watching: if the other players leave and one player (or none) is left fighting only CPUs, the match ends:
+/* Brawl: if the other players leave and one player (or none) is left fighting only CPUs, the match ends:
    the results screen shows OPPONENTS LEFT with a 5 second count, then everyone goes back to the lobby */
 const RM_LEFT_MS=5000;
-function rmOppLeft(){const B=G.b4;if(!B||!B.host||!B.cfg||!B.F||G.result||B.cfg.kind!=='brawl'||B.cfg.who.includes('H'))return;
+function rmOppLeft(){const B=G.b4;if(!B||!B.host||!B.cfg||!B.F||G.result||B.cfg.kind!=='brawl')return;/* host watching or fighting: either way, one player left with only CPUs ends it */
   const left=B.cfg.who.map((id,k)=>[id,k]).filter(([id])=>!isCpuId(id)&&rmMem(B.L,id));if(left.length>1)return;
   const k=left.length?left[0][1]:-1;b4Bcast({t:'bleft',m:B.cfg.mid,k,ms:RM_LEFT_MS});rmLeftShow(k,RM_LEFT_MS)}
-function rmLeftShow(k,ms){const B=G.b4,R=G.brawl;if(!B||!R||G.result)return;R.winTeam=k>=0&&B.F[k]?B.F[k].team:-1;G.result={won:!!G.me&&k>=0&&G.me===B.F[k],draw:k<0,t:0,brawl:true,left:true};B.leftEnd=performance.now()+ms}
+function rmLeftShow(k,ms){const B=G.b4,R=G.brawl;if(!B||!R||G.result)return;G.banner=null;/* no CPU TAKES OVER banner frozen behind the results */R.winTeam=k>=0&&B.F[k]?B.F[k].team:-1;G.result={won:!!G.me&&k>=0&&G.me===B.F[k],draw:k<0,t:0,brawl:true,left:true};B.leftEnd=performance.now()+ms}
 function rmForfeit(w){const B=G.b4;if(!B||!B.F||G.result)return;B.forfeitW=w;const me=B.cfg?B.cfg.who.indexOf(B.id):-1;G.result={won:me===w,t:0,forfeit:true};banner(((rmF(w)&&rmF(w).nick)||'PLAYER')+' WINS - OPPONENT LEFT',120,12);if(B.host)B.endT=performance.now()}
 /* ---------- guest ---------- */
 function b4GuestEnter(o){if(NX._pingT)clearInterval(NX._pingT);G.net=null;G.b4={host:false,id:String(o.id||''),code:o.code||'',L:null,last:performance.now()};G.mode='b4lobby';SFX.ok()}
