@@ -5064,13 +5064,20 @@ function sel2Floor(g,pre){if(pre){const gr=g.createLinearGradient(0,118,0,H);gr.
 /* the two-row portrait roster shared by the new select screens. Same options as drawRoster:
    tag(c) -> {sel:frame colour, ci, l/lc: label + colour (top left), r/rc: label + colour (top right)} for a picked fighter,
    rtag() the same for the RANDOM card, tap(c,i,isRandom). Archon takes the last slot once he is unlocked (or picked) */
+/* roster portraits never move (they are drawn frozen), so each one is drawn once into its own little canvas and reused:
+   the select screens used to redraw all 15 fighters from scratch every frame (most of their drawing time and memory churn) */
+const ROSTER_T=new Map();
+function rosterTile(c,ci,hi,cw,ch){const key=c.id+'|'+ci+'|'+(hi?1:0)+'|'+cw+'x'+ch;let cv=ROSTER_T.get(key);if(cv)return cv;
+  cv=mkCanvas(cw,ch);const g=cv.getContext('2d'),x=0,y=0;g.imageSmoothingEnabled=false;
+  const sk=skinOf(c,ci),lg=g.createLinearGradient(0,y,0,y+ch);lg.addColorStop(0,shade(outfit(sk.ch,sk.col),hi?0.05:-0.35));lg.addColorStop(1,'#120a26');g.fillStyle=lg;g.fillRect(x,y,cw,ch);
+  const Q=rigPts(sk.ch,POSES.idle,false),sc=0.95,tk=G.tick;g.save();g.translate(x+cw/2-Q.head.x*sc-2,y+ch/2+3-Q.head.y*sc);g.scale(sc,sc);G.tick=0;try{drawChar(g,sk.ch,POSES.idle,0,0,1,{},{pal:sk.pal})}finally{G.tick=tk}g.restore();
+  if(!hi){g.fillStyle='rgba(8,4,24,0.25)';g.fillRect(x,y,cw,ch)}
+  ROSTER_T.set(key,cv);return cv}
 function drawRoster2(g,opt){const open=archonOpen()||opt.boss,cells=[...CHARS.slice(0,7),RANDOM_CARD,...CHARS.slice(7),open?CH[BOSS_ID]:'lock'],cw=40,ch=31,gap=3;
   const chip=(t,col,x,y,right)=>{if(!t)return;const w=t.length*6+5;sqBox(g,right?x-w:x,y,w,9,col);txt(g,t,(right?x-w:x)+3,y+1,6,chipInk(col),'left',false)};
   const row=(arr,y)=>{const x0=Math.round((W-(arr.length*cw+(arr.length-1)*gap))/2);arr.forEach((c,i)=>{const x=x0+i*(cw+gap),rnd=c===RANDOM_CARD,lk=c==='lock',t=(lk?null:rnd?(opt.rtag&&opt.rtag()):opt.tag(c))||null,hi=!!t,bc=hi?t.sel:'#5a4a8a';
       g.save();sqPath(g,x+0.5,y+0.5,cw-1,ch-1);g.clip();g.fillStyle='#0e0820';g.fillRect(x,y,cw,ch);
-      if(!rnd&&!lk){const sk=skinOf(c,hi?(t.ci||0):0),lg=g.createLinearGradient(0,y,0,y+ch);lg.addColorStop(0,shade(outfit(sk.ch,sk.col),hi?0.05:-0.35));lg.addColorStop(1,'#120a26');g.fillStyle=lg;g.fillRect(x,y,cw,ch);
-        const Q=rigPts(sk.ch,POSES.idle,false),sc=0.95,tk=G.tick;g.save();g.translate(x+cw/2-Q.head.x*sc-2,y+ch/2+3-Q.head.y*sc);g.scale(sc,sc);G.tick=0;try{drawChar(g,sk.ch,POSES.idle,0,0,1,{},{pal:sk.pal})}finally{G.tick=tk}g.restore();
-        if(!hi){g.fillStyle='rgba(8,4,24,0.25)';g.fillRect(x,y,cw,ch)}}
+      if(!rnd&&!lk)g.drawImage(rosterTile(c,hi?(t.ci||0):0,hi,cw,ch),x,y);/* the portrait is drawn once and reused */
       else{g.fillStyle='#1c1436';g.fillRect(x,y,cw,ch);bigTxt(g,'?',x+cw/2,y+ch/2+(lk?1:-3),16,lk?'#6a5a9a':'#fff6a0',lk?'#3a2a5a':'#ff7a1a');if(rnd)txt(g,'RANDOM',x+cw/2,y+ch-9,6,'#c8c0e8','center')}
       g.restore();sqBox(g,x,y,cw,ch,null,bc,hi?2:1);
       if(hi&&t.bar!=null){/* progress strip along the bottom of the card */g.save();sqPath(g,x+0.5,y+0.5,cw-1,ch-1);g.clip();g.fillStyle='#1a1236';g.fillRect(x,y+ch-5,cw,5);g.fillStyle=t.barc;g.fillRect(x,y+ch-5,Math.round(cw*t.bar),5);g.restore();sqBox(g,x,y,cw,ch,null,bc,2)}
@@ -5675,8 +5682,16 @@ function trShutters(g,u,v){const h=u*H/2,SH='18,10,34',sp=Math.abs(v)*H;
   if(h>1.5){g.fillStyle='#ffd23f';g.fillRect(0,h-2,W,2);g.fillRect(0,H-h,W,2);
     const gl=Math.round(2+Math.min(8,sp*0.12));for(let j=1;j<gl;j++){g.fillStyle=`rgba(255,210,63,${0.55*Math.pow(1-j/gl,2)})`;g.fillRect(0,h+j-1,W,1);g.fillRect(0,H-h-j,W,1)}}
   if(u>0.94)bigTxt(g,'SWIPE STRIKE',W/2,H/2,16,'#ffd23f','#a04a00')}
+/* HIDDEN LOADING behind the menu transition: while the shutters are fully closed (only the SWIPE STRIKE logo shows,
+   so a long frame can't be seen) the next screen's one-off heavy work is done: roster portraits for the select screens,
+   stage thumbnails for stage select. On a slow phone the logo simply stays closed a little longer (never more than
+   about half a second extra); anything left over is still made later when it is first needed, as before. */
+function trPrep(mode,budget){const t0=performance.now(),q=[];
+  if(mode==='select'||mode==='rules'||mode==='brawlopt'||mode==='trialsel'||mode==='tutsel'){const open=archonOpen();for(const c of [...CHARS,...(open?[CH[BOSS_ID]]:[])])if(c){q.push(()=>rosterTile(c,0,false,40,31));q.push(()=>rosterTile(c,0,true,40,31))}}
+  if(mode==='stagesel'||mode==='select'||mode==='rules'||mode==='brawlopt')for(let i=0;i<STAGES.length;i++)q.push(()=>stageThumb(i));
+  for(const fn of q){if(performance.now()-t0>budget)break;try{fn()}catch(e){}}}
 function trCheck(){if(G.mode===TR.last)return;
-  if(TR_MENU.has(TR.last)&&TR_MENU.has(G.mode)&&!TR.on){if(!TR.old)TR.old=trCan(W,H);const o=TR.old.getContext('2d');o.clearRect(0,0,W,H);o.drawImage(cx.canvas,0,0,cx.canvas.width,cx.canvas.height,0,0,W,H);TR.on=true;TR.t0=performance.now();SFX.swi();/* the switch whoosh with the transition */TR.pu=0}
+  if(TR_MENU.has(TR.last)&&TR_MENU.has(G.mode)&&!TR.on){if(!TR.old)TR.old=trCan(W,H);const o=TR.old.getContext('2d');o.clearRect(0,0,W,H);o.drawImage(cx.canvas,0,0,cx.canvas.width,cx.canvas.height,0,0,W,H);TR.on=true;TR.prep=false;TR.t0=performance.now();SFX.swi();/* the switch whoosh with the transition */TR.pu=0}
   TR.last=G.mode}
 /* display camera (render only): the game's camera still decides the edges and stays exactly as it was (gameplay and online
    sync untouched). What you SEE follows it with a small dead zone, so tiny shuffles don't twitch the stage, and eases every
@@ -5708,7 +5723,8 @@ function render(){const real=G.camX;G.camX=dispCam(real);try{render0()}finally{G
 function render0(){if(G.mode==='vs'&&VSIN.last!=='vs'){if(G.vsT<=2)vsInSnap();else VSIN.ok=false}VSIN.last=G.mode;
   trCheck();
   if(TR.on){const p=(performance.now()-TR.t0)/TR.dur;if(p>=1)TR.on=false;
-    else if(p<0.5){/* closing over the old screen */const u=trEase(p*2);BTN=[];cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#000';cx.fillRect(0,0,W,H);trPixel(TR.old,u);trShutters(cx,u,u-TR.pu);TR.pu=u;renderOverlay();return}}
+    else if(p<0.5){/* closing over the old screen */const u=trEase(p*2);BTN=[];cx.setTransform(1,0,0,1,0,0);cx.fillStyle='#000';cx.fillRect(0,0,W,H);trPixel(TR.old,u);trShutters(cx,u,u-TR.pu);TR.pu=u;renderOverlay();
+      if(p>=0.44&&!TR.prep){TR.prep=true;const t=performance.now();trPrep(G.mode,480);TR.t0+=performance.now()-t/* hold the closed logo for as long as the work took */}return}}
   BTN=[];cx.setTransform(1,0,0,1,0,0);cx.imageSmoothingEnabled=false;cx.fillStyle='#000';cx.fillRect(0,0,W,H);
   const _secretOverlay=()=>{if(!(G.secretT>0))return;G.secretT--;const k=G.secretT/100;cx.fillStyle=`rgba(255,240,180,${Math.max(0,k-0.6)*1.6})`;cx.fillRect(0,0,W,H);
     cx.fillStyle=`rgba(10,4,24,${Math.min(0.75,k*1.5)})`;sqBox(cx,4,70,W-8,58,cx.fillStyle,'#ffd860');bigTxt(cx,'ARCHON',W/2,90,22,'#fff6c0','#ffd860');txt(cx,'THE FINAL BOSS JOINS THE FIGHT!',W/2,110,8,'#ffffff','center')};
