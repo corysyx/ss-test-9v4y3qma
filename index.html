@@ -4432,6 +4432,9 @@ function hudCel(g,x,y,w,h,ww,right){if(ww<=0)return;const fx=right?x+w-ww:x,t=Ma
 function hudEdge(g,x,y,w,h,ww,right){if(ww<=0||ww>=w)return;const lw=h>=6?2:1,ex=right?x+w-ww:x+ww;g.fillStyle='#120a16';
   g.fillRect(right?ex:ex-lw,y,lw,h);/* the end line */
   if(h>=6){const ox=right?ex+lw:ex-lw-1;g.fillRect(ox,y,1,1);g.fillRect(ox,y+h-1,1,1)/* chipped corners = a rounded cap */}}
+/* paints only the a..b part of a bar (as fractions, from the outer end). The empty part and the red damage chip are
+   drawn only where they show, never under the colour, so they can't bleed through at the rounded ends */
+function hudSpan(g,x,y,w,h,a,b,right,col){const x0=Math.round(w*a),x1=Math.round(w*b);if(x1<=x0)return;g.fillStyle=col;right?g.fillRect(x+w-x1,y,x1-x0,h):g.fillRect(x+x0,y,x1-x0,h)}
 function hudSegs(g,x,y,w,h,n){if(HUDS.style!=='seg')return;g.fillStyle='rgba(18,10,22,0.75)';for(let i=1;i<n;i++)g.fillRect(Math.round(x+w*i/n),y,1,h)}
 /* super meter fill */
 function hudSuper(g,x,y,w,h,m,right,full){const P=hudPick('sup'),ww=Math.round(w*m),fx=right?x+w-ww:x,cel=HUDS.style==='cel';
@@ -4454,14 +4457,14 @@ function renderCustom(g){menuBg(g);bigTxt(g,'CUSTOMIZE',W/2,12,16,'#fff6a0','#ff
   sqBox(g,4,26,W-8,76,'rgba(6,3,16,0.65)','#3a3460');
   const t=G.tick,demo=(ph)=>{const p=((t+ph)%360),k=Math.min(6,Math.floor(p/50)),r=p>330?1:1-0.14*k,lt=k*50,cp=p-lt,prev=k?1-0.14*(k-1):1;
     const rr=p>330?1:(cp<22?prev:cp<40?prev-(prev-r)*(cp-22)/18:r);return{r,rr}};
-  const bar=(x,right,d,name)=>{const w=158,h=10,y=34;sqBox(g,x-2,y-2,w+4,h+4,'#120a16');g.save();sqPath(g,x,y,w,h);g.clip();g.fillStyle='#4a1020';g.fillRect(x,y,w,h);
-    const ww=Math.round(w*d.rr);g.fillStyle='#ff3030';right?g.fillRect(x+w-ww,y,ww,h):g.fillRect(x,y,ww,h);
+  const bar=(x,right,d,name)=>{const w=158,h=10,y=34;sqBox(g,x-2,y-2,w+4,h+4,'#120a16');g.save();sqPath(g,x,y,w,h);g.clip();
+    hudSpan(g,x,y,w,h,Math.max(d.r,d.rr),1,right,'#4a1020');hudSpan(g,x,y,w,h,d.r,Math.max(d.r,d.rr),right,'#ff3030');
     hudLife(g,x,y,w,h,d.r,right,d.r<0.25&&G.tick%20<10,d.rr);if(HUDS.style!=='cel'){g.fillStyle='rgba(255,255,255,0.5)';g.fillRect(x+3,y+1,w-6,1)}g.restore();
     txt(g,name,right?x+w:x,y+h+4,8,'#fff',right?'right':'left')};
   bar(12,false,demo(0),'KAITO');bar(W-12-158,true,demo(170),'RIOT');
   sqBox(g,W/2-20,30,40,26,'#120a16');sqBox(g,W/2-19,31,38,24,'#2a1440','#ffd23f');txt(g,'99',W/2,36,16,'#ffd23f','center');
   const sup=(x,right,ph)=>{const mw=96,my=86,p=(t+ph)%300,m=Math.min(1,p/190),full=m>=1;hudGlow(g,x,my,mw,4,full);
-    sqBox(g,x-2,my-2,mw+4,8,'#120a16');g.save();sqPath(g,x,my,mw,4);g.clip();g.fillStyle='#101a40';g.fillRect(x,my,mw,4);hudSuper(g,x,my,mw,4,m,right,full);g.restore();
+    sqBox(g,x-2,my-2,mw+4,8,'#120a16');g.save();sqPath(g,x,my,mw,4);g.clip();hudSpan(g,x,my,mw,4,m,1,right,'#101a40');hudSuper(g,x,my,mw,4,m,right,full);g.restore();
     txt(g,full?'SUPER!':'SA',right?x-4:x+mw+4,my-2,8,hudLabel(full),right?'right':'left')};
   sup(10,false,0);sup(W-10-96,true,120);
   /* choices: tap a chip */
@@ -4479,15 +4482,15 @@ function renderHUD(g){if(G.brawl)return brawlHUD(g);
   const bar=(f,x,right)=>{const w=158,h=10,y=G.tag?11:8;
     /* TAG: the partner's (slimmer, darker) bar sits stacked just above, nudged toward the screen edge - drawn first so the active bar overlaps it */
     if(G.tag){const P=tagPartner(f.side),pw=w-12,ph=5,py=3,px=right?x+18:x-6,dead=P.ko||P.hp<=0,rk=clamp(P.hp/P.ch.hp,0,1);
-      sqBox(g,px-2,py-2,pw+4,ph+4,'#120a16');g.save();sqPath(g,px,py,pw,ph);g.clip();g.fillStyle=dead?'#24202e':'#3a1020';g.fillRect(px,py,pw,ph);
-      const pf=(ratio)=>{const ww=Math.round(pw*ratio);right?g.fillRect(px+pw-ww,py,ww,ph):g.fillRect(px,py,ww,ph)};
-      if(!dead){if((P.recCap||0)>P.hp){g.fillStyle='rgba(255,48,48,0.6)';pf(clamp(P.recCap/P.ch.hp,0,1))}
+      sqBox(g,px-2,py-2,pw+4,ph+4,'#120a16');g.save();sqPath(g,px,py,pw,ph);g.clip();
+      const pf=(ratio)=>{const ww=Math.round(pw*ratio);right?g.fillRect(px+pw-ww,py,ww,ph):g.fillRect(px,py,ww,ph)},rc=dead?0:Math.max(rk,clamp((P.recCap||0)/P.ch.hp,0,1));
+      hudSpan(g,px,py,pw,ph,dead?0:rc,1,right,dead?'#24202e':'#3a1020');
+      if(!dead){if(rc>rk){hudSpan(g,px,py,pw,ph,rk,rc,right,'#3a1020');hudSpan(g,px,py,pw,ph,rk,rc,right,'rgba(255,48,48,0.6)')}
         if(HUDS.life==='classic'&&HUDS.style!=='cel'){const pg=g.createLinearGradient(0,py,0,py+ph);pg.addColorStop(0,'#d8cf86');pg.addColorStop(0.45,'#c8a432');pg.addColorStop(1,'#a8680c');g.fillStyle=pg;pf(rk)}else{hudLife(g,px,py,pw,ph,rk,right,false);g.fillStyle='rgba(0,0,0,0.28)';pf(rk)/* the resting partner's bar stays a little darker */}
         g.fillStyle='rgba(255,255,255,0.3)';g.fillRect(px,py+1,pw,1)}g.restore()}
-    sqBox(g,x-2,y-2,w+4,h+4,'#120a16');g.save();sqPath(g,x,y,w,h);g.clip();g.fillStyle='#4a1020';g.fillRect(x,y,w,h);
-    const r=clamp(f.hp/f.ch.hp,0,1),rr=clamp(f.redHp/f.ch.hp,0,1);
-    const fill=(ratio,col)=>{const ww=Math.round(w*ratio);right?g.fillRect(x+w-ww,y,ww,h):g.fillRect(x,y,ww,h)};
-    g.fillStyle='#ff3030';fill(rr);const low=r<0.25&&G.tick%20<10;
+    sqBox(g,x-2,y-2,w+4,h+4,'#120a16');g.save();sqPath(g,x,y,w,h);g.clip();
+    const r=clamp(f.hp/f.ch.hp,0,1),rr=Math.max(r,clamp(f.redHp/f.ch.hp,0,1));
+    hudSpan(g,x,y,w,h,rr,1,right,'#4a1020');hudSpan(g,x,y,w,h,r,rr,right,'#ff3030');const low=r<0.25&&G.tick%20<10;
     hudLife(g,x,y,w,h,r,right,low,rr);
     if(HUDS.style!=='cel'){g.fillStyle='rgba(255,255,255,0.5)';g.fillRect(x+3,y+1,w-6,1)}g.restore();
     txt(g,f.ch.name,right?x+w:x,y+h+4,8,'#fff',right?'right':'left');
@@ -4495,8 +4498,8 @@ function renderHUD(g){if(G.brawl)return brawlHUD(g);
     /* round-win markers sit by the timer (inner end of the bar), leaving the outer side free for names */
     const wi=G.wins[f.side],np=matchRules().need;for(let i=0;i<np;i++){const cx2=right?x+5+i*11:x+w-5-i*11;sqBox(g,cx2-4,y+h+4,9,9,'#120a16');sqBox(g,cx2-3,y+h+5,7,7,i<wi?'#ffd23f':'#3a2a40')}
     // meter
-    const mw=96,my=H-12,mx=right?W-10-mw:10;hudGlow(g,mx,my,mw,4,f.meter>=100);sqBox(g,mx-2,my-2,mw+4,8,'#120a16');g.save();sqPath(g,mx,my,mw,4);g.clip();g.fillStyle='#101a40';g.fillRect(mx,my,mw,4);
-    const m=clamp(f.meter/100,0,1),full=m>=1;hudSuper(g,mx,my,mw,4,m,right,full);g.restore();
+    const mw=96,my=H-12,mx=right?W-10-mw:10;hudGlow(g,mx,my,mw,4,f.meter>=100);sqBox(g,mx-2,my-2,mw+4,8,'#120a16');g.save();sqPath(g,mx,my,mw,4);g.clip();
+    const m=clamp(f.meter/100,0,1),full=m>=1;hudSpan(g,mx,my,mw,4,m,1,right,'#101a40');hudSuper(g,mx,my,mw,4,m,right,full);g.restore();
     txt(g,full?'SUPER!':'SA',right?mx-4:mx+mw+4,my-2,8,hudLabel(full),right?'right':'left')};
   bar(p1,12,false);bar(p2,W-12-158,true);
   sqBox(g,W/2-20,2,40,26,'#120a16');sqBox(g,W/2-19,3,38,24,'#2a1440','#ffd23f');
@@ -5272,8 +5275,8 @@ function brawlHUD(g){const R=G.brawl,F=R.F,bw=81,L=[2,85],Rt=[W-2-bw,W-2-bw-83],
     /* tags are 2 letters so a 7-letter name still fits beside them; yours is green and the YOU marker floats over your fighter */
     txt(g,f.ch.name,x+3,6,8,dead?'#6a5a8a':'#ffffff','left');txt(g,G.b4?(f.cpu||f.dropped?'C'+(f.slot+1):'P'+(f.slot+1)):f===G.me?'1P':'C'+f.slot,x+bw-2,6,8,dead?'#6a5a8a':(f===G.me?'#9dffcf':c),'right');
     const by=16,w2=bw-8,k=clamp(f.hp/f.ch.hp,0,1),rk=clamp(f.redHp/f.ch.hp,0,1);
-    g.save();sqPath(g,x+4,by,w2,5);g.clip();g.fillStyle='#2a0a14';g.fillRect(x+4,by,w2,5);g.fillStyle='#c02a3a';g.fillRect(x+4,by,Math.round(w2*rk),5);if(HUDS.life==='classic'&&HUDS.style!=='cel'){g.fillStyle=k>0.3?'#ffd23f':'#ff8a3a';g.fillRect(x+4,by,Math.round(w2*k),5)}else hudLife(g,x+4,by,w2,5,k,false,false,rk);g.restore();
-    const m=clamp(f.meter/100,0,1),kos=R.rule==='time'&&(!R.teams||F.filter(q=>q.team===f.team)[0]===f)?'KO '+R.score[f.team]:'',mw=R.rule==='time'?w2:w2-np*7-2;g.save();sqPath(g,x+4,by+8,mw,3);g.clip();g.fillStyle='#14143a';g.fillRect(x+4,by+8,mw,3);hudSuper(g,x+4,by+8,mw,3,m,false,m>=1);g.restore();
+    g.save();sqPath(g,x+4,by,w2,5);g.clip();hudSpan(g,x+4,by,w2,5,Math.max(k,rk),1,false,'#2a0a14');hudSpan(g,x+4,by,w2,5,k,Math.max(k,rk),false,'#c02a3a');if(HUDS.life==='classic'&&HUDS.style!=='cel'){g.fillStyle=k>0.3?'#ffd23f':'#ff8a3a';g.fillRect(x+4,by,Math.round(w2*k),5)}else hudLife(g,x+4,by,w2,5,k,false,false,rk);g.restore();
+    const m=clamp(f.meter/100,0,1),kos=R.rule==='time'&&(!R.teams||F.filter(q=>q.team===f.team)[0]===f)?'KO '+R.score[f.team]:'',mw=R.rule==='time'?w2:w2-np*7-2;g.save();sqPath(g,x+4,by+8,mw,3);g.clip();hudSpan(g,x+4,by+8,mw,3,m,1,false,'#14143a');hudSuper(g,x+4,by+8,mw,3,m,false,m>=1);g.restore();
     if(R.rule==='stock'){const lv=f.lives;for(let j=0;j<np;j++){sqBox(g,x+bw-8-j*7,by+7,5,5,j<lv?'#ff5a8a':'#3a2a40')}}
     else if(R.rule==='time'){if(kos){txt(g,"KO'S",x+3,by+13,8,'#ffd23f','left');txt(g,String(R.score[f.team]),x+bw-3,by+13,8,'#ffd23f','right')}}
     else{const wn=R.wins[f.team]||0;for(let j=0;j<np;j++){sqBox(g,x+bw-8-j*7,by+7,5,5,j<wn?'#ffd23f':'#3a2a40')}}
