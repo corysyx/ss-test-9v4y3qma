@@ -5687,8 +5687,8 @@ function trShutters(g,u,v){const h=u*H/2,SH='18,10,34',sp=Math.abs(v)*H;
    stage thumbnails for stage select. On a slow phone the logo simply stays closed a little longer (never more than
    about half a second extra); anything left over is still made later when it is first needed, as before. */
 function trPrep(mode,budget){const t0=performance.now(),q=[];
-  if(mode==='select'||mode==='rules'||mode==='brawlopt'||mode==='trialsel'||mode==='tutsel'){const open=archonOpen();for(const c of [...CHARS,...(open?[CH[BOSS_ID]]:[])])if(c){q.push(()=>rosterTile(c,0,false,40,31));q.push(()=>rosterTile(c,0,true,40,31))}}
-  if(mode==='stagesel'||mode==='select'||mode==='rules'||mode==='brawlopt')for(let i=0;i<STAGES.length;i++)q.push(()=>stageThumb(i));
+  if(mode==='select'||mode==='rules'||mode==='brawlopt'||mode==='trialsel'||mode==='tutsel'||mode==='net'/* online screens have no transition: get them ready on the way into VERSUS PLAY */){const open=archonOpen();for(const c of [...CHARS,...(open?[CH[BOSS_ID]]:[])])if(c){q.push(()=>rosterTile(c,0,false,40,31));q.push(()=>rosterTile(c,0,true,40,31))}}
+  if(mode==='stagesel'||mode==='select'||mode==='rules'||mode==='brawlopt'||mode==='net')for(let i=0;i<STAGES.length;i++)q.push(()=>stageThumb(i));
   for(const fn of q){if(performance.now()-t0>budget)break;try{fn()}catch(e){}}}
 function trCheck(){if(G.mode===TR.last)return;
   if(TR_MENU.has(TR.last)&&TR_MENU.has(G.mode)&&!TR.on){if(!TR.old)TR.old=trCan(W,H);const o=TR.old.getContext('2d');o.clearRect(0,0,W,H);o.drawImage(cx.canvas,0,0,cx.canvas.width,cx.canvas.height,0,0,W,H);TR.on=true;TR.prep=false;TR.t0=performance.now();SFX.swi();/* the switch whoosh with the transition */TR.pu=0}
