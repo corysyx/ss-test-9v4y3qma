@@ -4392,6 +4392,75 @@ function renderTagBtn(g){const T=G.tag,me=G.me;if(!T||!me||G.demo||G.phase!=='fi
 /* big centre-screen announcer text (ROUND 1, FIGHT!, K.O., READY, GO!) - used by fights and bonus stages */
 function drawBanner(g){if(!G.banner)return;if(G.paused&&(G.net||G.b4)){if(G.banner.t++>=G.banner.life)G.banner=null;return}/* online: still counts down under the menu, just not drawn */const b=G.banner;if(!G.paused)b.t++;if(b.fit==null){b.lines=b.text.split('\n');b.fit=Math.min(b.size,Math.floor((W-20)/Math.max(1,...b.lines.map(l=>l.length))))}/* long text shrinks to fit the screen; \n = two lines */const k=b.t/b.life;const sc=b.t<8?1+(8-b.t)*0.15:1;g.save();g.translate(W/2,H/2-14);g.scale(sc,sc);g.globalAlpha=k>0.85?(1-k)/0.15:1;
   if(b.text==='K.O.')bigTxt(g,b.text,0,0,b.fit,'#ffffff','#ff2a2a');else if(b.text==='PERFECT')bigTxt(g,b.text,0,0,b.fit,'#fff6c0','#ffb000');else if(b.text==='TRIAL CLEAR!'||b.text==='GREAT!'||b.text==='TUTORIAL COMPLETE!')bigTxt(g,b.text,0,0,b.fit,'#ffffff','#3fdc6a');else if(b.lines.length>1){const lh=b.fit+6;b.lines.forEach((l,i)=>bigTxt(g,l,0,(i-(b.lines.length-1)/2)*lh,b.fit))}else bigTxt(g,b.text,0,0,b.fit);g.restore();g.globalAlpha=1;if(b.t>=b.life)G.banner=null}
+/* ===== HUD STYLE: the player picks life bar / super bar colours and a bar style on the CUSTOMIZE page (main menu).
+   Saved on this phone only (LS hudStyle); online, each player sees their own choice. CLASSIC = the original look. ===== */
+const HUDP={
+  life:[
+    {id:'classic',name:'CLASSIC'},
+    {id:'blaze',name:'BLAZE',a:'#ff5a00',b:'#ffe94a'},
+    {id:'toxic',name:'TOXIC',a:'#2a8a1a',b:'#d8ff4a'},
+    {id:'ice',name:'ICE',a:'#1a5aff',b:'#c8f6ff'},
+    {id:'royal',name:'ROYAL',a:'#8a1aff',b:'#ff8ad8'},
+    {id:'pink',name:'PINK',a:'#e0106a',b:'#ffc8ec'}],
+  sup:[
+    {id:'classic',name:'CLASSIC'},
+    {id:'blaze',name:'BLAZE',fa:'#ffe23a',fb:'#ff8a10',ua:'#ff7a10',ub:'#ff1a1a',sa:'#ffb84a',su:'#ff5a2a'},
+    {id:'toxic',name:'TOXIC',fa:'#d8ff4a',fb:'#4ac02a',ua:'#9dff3a',ub:'#1a8a3a',sa:'#b8ff6a',su:'#d8ff4a'},
+    {id:'ice',name:'ICE',fa:'#c8f6ff',fb:'#3a9aff',ua:'#ffffff',ub:'#3a6aff',sa:'#9ad8ff',su:'#ffffff'},
+    {id:'royal',name:'ROYAL',fa:'#ffb8f0',fb:'#c03aff',ua:'#ff4ad8',ub:'#7a1aff',sa:'#e0a0ff',su:'#ff7ad8'},
+    {id:'pink',name:'PINK',fa:'#ffd8f0',fb:'#ff4fa3',ua:'#ff6ab8',ub:'#d0105a',sa:'#ff9ad0',su:'#ff4fa3'}],
+  style:[{id:'smooth',name:'SMOOTH'},{id:'seg',name:'SEGMENTED'}]};
+const HUDS=Object.assign({life:'classic',sup:'classic',style:'smooth'},LS.get('hudStyle',{}));
+const hudPick=(k)=>HUDP[k].find(p=>p.id===HUDS[k])||HUDP[k][0];
+/* life fill: ratio r of a bar w x h at (x,y); right = player 2 (fills from the right) */
+function hudLife(g,x,y,w,h,r,right,low){const P=hudPick('life'),ww=Math.round(w*r),fx=right?x+w-ww:x;
+  if(P.id==='classic'){const gr=g.createLinearGradient(0,y,0,y+h);gr.addColorStop(0,low?'#fff':'#fff6a0');gr.addColorStop(0.4,low?'#ff8080':'#ffd23f');gr.addColorStop(1,low?'#c02020':'#e08a10');g.fillStyle=gr;g.fillRect(fx,y,ww,h)}
+  else{/* colour runs along the bar: the outer end is the darker colour, so a low bar looks hotter */
+    const gr=right?g.createLinearGradient(x+w,0,x,0):g.createLinearGradient(x,0,x+w,0);gr.addColorStop(0,P.a);gr.addColorStop(1,P.b);g.fillStyle=gr;g.fillRect(fx,y,ww,h);
+    const sh=g.createLinearGradient(0,y,0,y+h);sh.addColorStop(0,'rgba(255,255,255,0.35)');sh.addColorStop(0.45,'rgba(255,255,255,0)');sh.addColorStop(1,'rgba(0,0,0,0.3)');g.fillStyle=sh;g.fillRect(fx,y,ww,h);
+    if(low){g.fillStyle='rgba(255,255,255,0.55)';g.fillRect(fx,y,ww,h)}}
+  hudSegs(g,x,y,w,h,10)}
+function hudSegs(g,x,y,w,h,n){if(HUDS.style!=='seg')return;g.fillStyle='rgba(18,10,22,0.75)';for(let i=1;i<n;i++)g.fillRect(Math.round(x+w*i/n),y,1,h)}
+/* super meter fill */
+function hudSuper(g,x,y,w,h,m,right,full){const P=hudPick('sup'),ww=Math.round(w*m),fx=right?x+w-ww:x;
+  if(P.id==='classic'){g.fillStyle=full?(G.tick%10<5?'#ffffff':'#7fd8ff'):'#3a7aff';g.fillRect(fx,y,ww,h)}
+  else{const lin=()=>right?g.createLinearGradient(x+w,0,x,0):g.createLinearGradient(x,0,x+w,0);
+    if(!full){const gr=lin();gr.addColorStop(0,P.fa);gr.addColorStop(1,P.fb);g.fillStyle=gr;g.fillRect(fx,y,ww,h)}
+    else{const gr=lin();gr.addColorStop(0,P.ua);gr.addColorStop(1,P.ub);g.fillStyle=gr;g.fillRect(fx,y,ww,h);
+      /* a bright shine sweeps along the full bar, and it pulses */
+      const s=((G.tick*3)%(w+40))-20,sx=right?x+w-s:x+s;g.fillStyle='rgba(255,255,220,0.75)';g.fillRect(Math.round(sx)-3,y,6,h);
+      g.fillStyle='rgba(255,255,255,'+(0.18+0.18*Math.sin(G.tick*0.3))+')';g.fillRect(fx,y,ww,h)}}
+  hudSegs(g,x,y,w,h,4)}
+function hudLabel(full){const P=hudPick('sup');if(P.id==='classic')return full?'#ffd23f':'#7fa0ff';return full?(G.tick%10<5?'#ffffff':P.su):P.sa}
+/* the full-bar glow around a full super meter (not on classic) */
+function hudGlow(g,x,y,w,h,full){const P=hudPick('sup');if(!full||P.id==='classic')return;g.save();g.globalAlpha=0.35+0.25*Math.sin(G.tick*0.3);sqBox(g,x-3,y-3,w+6,h+6,null,P.ub,2);g.restore()}
+
+/* ===== the CUSTOMIZE page (main menu wheel): live HUD preview on top, tap a chip to pick ===== */
+function renderCustom(g){menuBg(g);bigTxt(g,'CUSTOMIZE',W/2,12,16,'#fff6a0','#ff7a1a');
+  /* live preview: a pretend fight HUD that takes hits and fills its super */
+  sqBox(g,4,26,W-8,76,'rgba(6,3,16,0.65)','#3a3460');
+  const t=G.tick,demo=(ph)=>{const p=((t+ph)%360),k=Math.min(6,Math.floor(p/50)),r=p>330?1:1-0.14*k,lt=k*50,cp=p-lt,prev=k?1-0.14*(k-1):1;
+    const rr=p>330?1:(cp<22?prev:cp<40?prev-(prev-r)*(cp-22)/18:r);return{r,rr}};
+  const bar=(x,right,d,name)=>{const w=158,h=10,y=34;sqBox(g,x-2,y-2,w+4,h+4,'#120a16');g.save();sqPath(g,x,y,w,h);g.clip();g.fillStyle='#4a1020';g.fillRect(x,y,w,h);
+    const ww=Math.round(w*d.rr);g.fillStyle='#ff3030';right?g.fillRect(x+w-ww,y,ww,h):g.fillRect(x,y,ww,h);
+    hudLife(g,x,y,w,h,d.r,right,d.r<0.25&&G.tick%20<10);g.fillStyle='rgba(255,255,255,0.5)';g.fillRect(x+3,y+1,w-6,1);g.restore();
+    txt(g,name,right?x+w:x,y+h+4,8,'#fff',right?'right':'left')};
+  bar(12,false,demo(0),'KAITO');bar(W-12-158,true,demo(170),'RIOT');
+  sqBox(g,W/2-20,30,40,26,'#120a16');sqBox(g,W/2-19,31,38,24,'#2a1440','#ffd23f');txt(g,'99',W/2,36,16,'#ffd23f','center');
+  const sup=(x,right,ph)=>{const mw=96,my=86,p=(t+ph)%300,m=Math.min(1,p/190),full=m>=1;hudGlow(g,x,my,mw,4,full);
+    sqBox(g,x-2,my-2,mw+4,8,'#120a16');g.save();sqPath(g,x,my,mw,4);g.clip();g.fillStyle='#101a40';g.fillRect(x,my,mw,4);hudSuper(g,x,my,mw,4,m,right,full);g.restore();
+    txt(g,full?'SUPER!':'SA',right?x-4:x+mw+4,my-2,8,hudLabel(full),right?'right':'left')};
+  sup(10,false,0);sup(W-10-96,true,120);
+  /* choices: tap a chip */
+  const row=(y,label,key)=>{txt(g,label,10,y+8,8,'#fff');HUDP[key].forEach((P,i)=>{const cw=key==='style'?92:44,x=key==='style'?90+i*98:90+i*49,on=HUDS[key]===P.id;
+      button(g,x,y,cw,24,'',()=>{HUDS[key]=P.id;LS.set('hudStyle',HUDS);SFX.sel()},{col:on?'#ffd23f':'#4a3a6a',on:false});
+      const sx=x+6,sw=cw-12;g.save();sqPath(g,sx,y+4,sw,7);g.clip();g.fillStyle='#120a16';g.fillRect(sx,y+4,sw,7);
+      {const s0=HUDS[key];HUDS[key]=P.id;/* each chip shows its own colours */
+       if(key==='sup')hudSuper(g,sx,y+4,sw,7,1,false,(G.tick%120)>=60);else hudLife(g,sx,y+4,sw,7,1,false,false);HUDS[key]=s0}g.restore();
+      txt(g,P.name,x+cw/2,y+14,6,on?'#fff':'#9a8fc8','center',false)})};
+  row(110,'LIFE BAR','life');row(140,'SUPER BAR','sup');row(170,'BAR STYLE','style');
+  button(g,4,4,56,16,'<',()=>go('title'),{});txt(g,'SHOWS IN EVERY FIGHT',W/2,206,8,'#8a80b0','center')}
+
 function renderHUD(g){if(G.brawl)return brawlHUD(g);
   const p1=G.p1,p2=G.p2;
   const bar=(f,x,right)=>{const w=158,h=10,y=G.tag?11:8;
@@ -4400,22 +4469,22 @@ function renderHUD(g){if(G.brawl)return brawlHUD(g);
       sqBox(g,px-2,py-2,pw+4,ph+4,'#120a16');g.save();sqPath(g,px,py,pw,ph);g.clip();g.fillStyle=dead?'#24202e':'#3a1020';g.fillRect(px,py,pw,ph);
       const pf=(ratio)=>{const ww=Math.round(pw*ratio);right?g.fillRect(px+pw-ww,py,ww,ph):g.fillRect(px,py,ww,ph)};
       if(!dead){if((P.recCap||0)>P.hp){g.fillStyle='rgba(255,48,48,0.6)';pf(clamp(P.recCap/P.ch.hp,0,1))}
-        const pg=g.createLinearGradient(0,py,0,py+ph);pg.addColorStop(0,'#d8cf86');pg.addColorStop(0.45,'#c8a432');pg.addColorStop(1,'#a8680c');g.fillStyle=pg;pf(rk);
+        if(HUDS.life==='classic'){const pg=g.createLinearGradient(0,py,0,py+ph);pg.addColorStop(0,'#d8cf86');pg.addColorStop(0.45,'#c8a432');pg.addColorStop(1,'#a8680c');g.fillStyle=pg;pf(rk)}else{hudLife(g,px,py,pw,ph,rk,right,false);g.fillStyle='rgba(0,0,0,0.28)';pf(rk)/* the resting partner's bar stays a little darker */}
         g.fillStyle='rgba(255,255,255,0.3)';g.fillRect(px,py+1,pw,1)}g.restore()}
     sqBox(g,x-2,y-2,w+4,h+4,'#120a16');g.save();sqPath(g,x,y,w,h);g.clip();g.fillStyle='#4a1020';g.fillRect(x,y,w,h);
     const r=clamp(f.hp/f.ch.hp,0,1),rr=clamp(f.redHp/f.ch.hp,0,1);
     const fill=(ratio,col)=>{const ww=Math.round(w*ratio);right?g.fillRect(x+w-ww,y,ww,h):g.fillRect(x,y,ww,h)};
     g.fillStyle='#ff3030';fill(rr);const low=r<0.25&&G.tick%20<10;
-    const gr=g.createLinearGradient(0,y,0,y+h);gr.addColorStop(0,low?'#fff':'#fff6a0');gr.addColorStop(0.4,low?'#ff8080':'#ffd23f');gr.addColorStop(1,low?'#c02020':'#e08a10');g.fillStyle=gr;fill(r);
+    hudLife(g,x,y,w,h,r,right,low);
     g.fillStyle='rgba(255,255,255,0.5)';g.fillRect(x+3,y+1,w-6,1);g.restore();
     txt(g,f.ch.name,right?x+w:x,y+h+4,8,'#fff',right?'right':'left');
     if(G.tag){const P=tagPartner(f.side),dead=P.ko||P.hp<=0;txt(g,dead?P.ch.name+' X':P.ch.name,right?x+w:x,y+h+14,8,dead?'#5a5070':'#9a8fc0',right?'right':'left')}
     /* round-win markers sit by the timer (inner end of the bar), leaving the outer side free for names */
     const wi=G.wins[f.side],np=matchRules().need;for(let i=0;i<np;i++){const cx2=right?x+5+i*11:x+w-5-i*11;sqBox(g,cx2-4,y+h+4,9,9,'#120a16');sqBox(g,cx2-3,y+h+5,7,7,i<wi?'#ffd23f':'#3a2a40')}
     // meter
-    const mw=96,my=H-12,mx=right?W-10-mw:10;sqBox(g,mx-2,my-2,mw+4,8,'#120a16');g.save();sqPath(g,mx,my,mw,4);g.clip();g.fillStyle='#101a40';g.fillRect(mx,my,mw,4);
-    const m=clamp(f.meter/100,0,1),full=m>=1;g.fillStyle=full?(G.tick%10<5?'#ffffff':'#7fd8ff'):'#3a7aff';const mww=Math.round(mw*m);right?g.fillRect(mx+mw-mww,my,mww,4):g.fillRect(mx,my,mww,4);g.restore();
-    txt(g,full?'SUPER!':'SA',right?mx-4:mx+mw+4,my-2,8,full?'#ffd23f':'#7fa0ff',right?'right':'left')};
+    const mw=96,my=H-12,mx=right?W-10-mw:10;hudGlow(g,mx,my,mw,4,f.meter>=100);sqBox(g,mx-2,my-2,mw+4,8,'#120a16');g.save();sqPath(g,mx,my,mw,4);g.clip();g.fillStyle='#101a40';g.fillRect(mx,my,mw,4);
+    const m=clamp(f.meter/100,0,1),full=m>=1;hudSuper(g,mx,my,mw,4,m,right,full);g.restore();
+    txt(g,full?'SUPER!':'SA',right?mx-4:mx+mw+4,my-2,8,hudLabel(full),right?'right':'left')};
   bar(p1,12,false);bar(p2,W-12-158,true);
   sqBox(g,W/2-20,2,40,26,'#120a16');sqBox(g,W/2-19,3,38,24,'#2a1440','#ffd23f');
   if(!G.training&&matchRules().time===0&&!(dbgLive()&&DBG.timer==='off'))drawInf(g,W/2,16,'#ffd23f');else txt(g,(G.training||(dbgLive()&&DBG.timer==='off'))?'--':String(G.timer).padStart(2,'0'),W/2,8,16,G.timer<=10&&G.tick%30<15?'#ff4040':'#ffd23f','center');
@@ -4513,6 +4582,7 @@ function renderTitle(g){
   if(sh)mb(4,'SHOP',()=>{ADS.checkPurchases();LS.set('shopSeen',true);go('shop')},{col:'#ffb84a',nw:!LS.get('shopSeen',false)});
   mb(sh?5:4,'VS ONLINE',()=>{NU.err='';NU.status='';go('net')},{col:'#ff4fa3'});
   mb(sh?6:5,'HOW TO PLAY',()=>go('learn'),{col:'#7fd8ff'});
+  mb(0,'CUSTOMIZE',()=>go('custom'),{col:'#ff7a1a'});
   mb(sh?7:6,'SETTINGS',()=>{G.setFrom='title';G.setWarn=null;G.setRestart=false;go('settings')},{col:'#b48cff'});
   MW.items=items;MW.on=!(!LS.get('tutOffered',false)&&!tutDone().some(Boolean)&&fadeIn>=1);mwDraw(g);
   updButton(g,W-96,2,92,13);
@@ -5189,8 +5259,8 @@ function brawlHUD(g){const R=G.brawl,F=R.F,bw=81,L=[2,85],Rt=[W-2-bw,W-2-bw-83],
     /* tags are 2 letters so a 7-letter name still fits beside them; yours is green and the YOU marker floats over your fighter */
     txt(g,f.ch.name,x+3,6,8,dead?'#6a5a8a':'#ffffff','left');txt(g,G.b4?(f.cpu||f.dropped?'C'+(f.slot+1):'P'+(f.slot+1)):f===G.me?'1P':'C'+f.slot,x+bw-2,6,8,dead?'#6a5a8a':(f===G.me?'#9dffcf':c),'right');
     const by=16,w2=bw-8,k=clamp(f.hp/f.ch.hp,0,1),rk=clamp(f.redHp/f.ch.hp,0,1);
-    g.save();sqPath(g,x+4,by,w2,5);g.clip();g.fillStyle='#2a0a14';g.fillRect(x+4,by,w2,5);g.fillStyle='#c02a3a';g.fillRect(x+4,by,Math.round(w2*rk),5);g.fillStyle=k>0.3?'#ffd23f':'#ff8a3a';g.fillRect(x+4,by,Math.round(w2*k),5);g.restore();
-    const m=clamp(f.meter/100,0,1),kos=R.rule==='time'&&(!R.teams||F.filter(q=>q.team===f.team)[0]===f)?'KO '+R.score[f.team]:'',mw=R.rule==='time'?w2:w2-np*7-2;g.save();sqPath(g,x+4,by+8,mw,3);g.clip();g.fillStyle='#14143a';g.fillRect(x+4,by+8,mw,3);g.fillStyle=m>=1?(G.tick%10<5?'#ffffff':'#7fd8ff'):'#3a7aff';g.fillRect(x+4,by+8,Math.round(mw*m),3);g.restore();
+    g.save();sqPath(g,x+4,by,w2,5);g.clip();g.fillStyle='#2a0a14';g.fillRect(x+4,by,w2,5);g.fillStyle='#c02a3a';g.fillRect(x+4,by,Math.round(w2*rk),5);if(HUDS.life==='classic'){g.fillStyle=k>0.3?'#ffd23f':'#ff8a3a';g.fillRect(x+4,by,Math.round(w2*k),5)}else hudLife(g,x+4,by,w2,5,k,false,false);g.restore();
+    const m=clamp(f.meter/100,0,1),kos=R.rule==='time'&&(!R.teams||F.filter(q=>q.team===f.team)[0]===f)?'KO '+R.score[f.team]:'',mw=R.rule==='time'?w2:w2-np*7-2;g.save();sqPath(g,x+4,by+8,mw,3);g.clip();g.fillStyle='#14143a';g.fillRect(x+4,by+8,mw,3);hudSuper(g,x+4,by+8,mw,3,m,false,m>=1);g.restore();
     if(R.rule==='stock'){const lv=f.lives;for(let j=0;j<np;j++){sqBox(g,x+bw-8-j*7,by+7,5,5,j<lv?'#ff5a8a':'#3a2a40')}}
     else if(R.rule==='time'){if(kos){txt(g,"KO'S",x+3,by+13,8,'#ffd23f','left');txt(g,String(R.score[f.team]),x+bw-3,by+13,8,'#ffd23f','right')}}
     else{const wn=R.wins[f.team]||0;for(let j=0;j<np;j++){sqBox(g,x+bw-8-j*7,by+7,5,5,j<wn?'#ffd23f':'#3a2a40')}}
@@ -5544,7 +5614,7 @@ const WARM={c:null,g:null,q:[],total:0,
    Changing between menu screens: the old screen pixelates as two shutters close (easy ease, motion blur, yellow edges),
    SWIPE STRIKE flashes, then the shutters open as the new screen sharpens from pixels. 1.2 s; taps are ignored while
    it plays. Fights, pause, VS / online matchmaking screens never use it. */
-const TR_MENU=new Set(['learn','tutsel','trialsel','trialpick','title','select','rules','brawlopt','stagesel','settings','howto','shop','costumes','debug','net']);
+const TR_MENU=new Set(['learn','tutsel','trialsel','trialpick','title','select','rules','brawlopt','stagesel','settings','howto','shop','costumes','debug','net','custom']);
 const TR={last:null,on:false,t0:0,old:null,sm:null,pu:0,dur:1200};
 function trCan(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 function trEase(t){return t<0.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2}
@@ -5605,7 +5675,7 @@ function render0(){if(G.mode==='vs'&&VSIN.last!=='vs'){if(G.vsT<=2)vsInSnap();el
     case'tutsel':renderTutSel(cx);break;
     case'trialsel':renderTrialSel(cx);break;
     case'trialpick':renderTrialPick(cx);break;
-    case'settings':renderSettings(cx);break;
+    case'settings':renderSettings(cx);break;case'custom':renderCustom(cx);break;
     case'debug':renderDebug(cx);break;
     case'net':renderNet(cx);break;
     case'netsel':renderNetSel(cx);break;
