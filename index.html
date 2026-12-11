@@ -7098,13 +7098,13 @@ function renderNet(g){
     b('FIND A ROOM',()=>{NU.err='';NU.tip='';FR.rooms=null;NU.view='find';frFetch(true);SFX.sel()},{col:'#7fd8ff'},'BROWSE PUBLIC ROOMS');
     b('CREATE ROOM',()=>{NU.err='';NU.view='create';SFX.sel()},{col:'#9dffcf'},brawlOn()?'VERSUS, TAG OR BRAWL':'VERSUS OR TAG');
     b('JOIN WITH CODE',()=>{NU.err='';panelJoin()},{col:'#c08aff'},'A FRIEND\'S ROOM CODE');
-    mmStats();if(MM_API&&NU.online!=null){const ot=NU.online+' PLAYER'+(NU.online===1?'':'S')+' ONLINE';sqBox(g,Math.round(W/2+4-ot.length*4-9),H-10,5,5,'#5aff8a');txt(g,ot,W/2+4,H-12,8,'#9dffcf','center')}}
+    mmStats();if(MM_API&&NU.online!=null){NU.onlY=G.tick;const ot=NU.online+' PLAYER'+(NU.online===1?'':'S')+' ONLINE';sqBox(g,Math.round(W/2+4-ot.length*4-9),H-10,5,5,'#5aff8a');txt(g,ot,W/2+4,H-12,8,'#9dffcf','center')}}
   else{let y=72;const b=(l,cb,o,sub)=>{button(g,W/2-90,y,180,20,l,cb,o);if(sub)txt(g,sub,W/2,y+22,8,'#5a5080','center');y+=sub?38:26};
     b('HOST ONLINE',()=>hostOnline(),{def:true},'GET A ROOM CODE TO SHARE');
     b('JOIN ONLINE',()=>{NU.err='';panelJoin()},{col:'#7fd8ff'},'ENTER A FRIEND\'S CODE');
     if(brawlOn())b('HOST BRAWL ROOM',()=>b4HostStart(),{col:'#ff8a3a'},'3-4 PLAYERS, CPUS FILL EMPTY SEATS');
     txt(g,EMBED?'TIP: ONLINE NEEDS THE DOWNLOADED FILE':NU.tip?NU.tip:'ROLLBACK NETCODE  -  AUTO DELAY',W/2,H-24,8,EMBED||NU.tip?'#ffd23f':'#5a5080','center')}
-  if(NU.err)txt(g,NU.err,W/2,(NU.view==='main'||!NU.view)&&!NU.status&&!G.net?H-26:H-12,8,'#ff6a6a','center');/* main menu: above the players-online line */
+  if(NU.err)txt(g,NU.err,W/2,NU.onlY===G.tick||(NU.view==='main'||!NU.view)&&!NU.status&&!G.net?H-26:H-12,8,'#ff6a6a','center');/* main menu: above the players-online line */
   updButton(g,W-96,2,92,13);/* online needs both phones on the same version */
 }
 /* select-screen heartbeat: re-send my pick + READY state every second so a message that arrived while the other
