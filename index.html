@@ -4477,8 +4477,8 @@ function mwDraw(g){const items=MW.items;if(!items.length)return;mwPhys();
   const list=[];for(let k=-4;k<=4;k++){const i=ri+k,th=(i-MW.pos)*MW_STEP;if(Math.abs(th)>Math.PI/2-0.05)continue;list.push({i,th,L:mwLay(th)})}
   list.sort((a,b)=>a.L.z-b.L.z);
   const save=BTN.length;
-  for(const e of list){const it=items[mwI(e.i)],L=e.L;if(L.sy<0.06)continue;const front=Math.abs(e.th)<MW_STEP/2;
-    g.save();g.globalAlpha*=L.a;g.translate(Math.round(L.x),Math.round(L.y));g.scale(1,L.sy);
+  for(const e of list){const it=items[mwI(e.i)],L=e.L;if(L.sy<0.2)continue;const front=Math.abs(e.th)<MW_STEP/2;
+    g.save();g.globalAlpha*=L.a*Math.min(1,(L.sy-0.2)/0.2);/* the thin far-back slivers fade out, only 5 buttons show */g.translate(Math.round(L.x),Math.round(L.y));g.scale(1,L.sy);
     const o=Object.assign({},it.o);if(front&&MW.flash>0&&MW.flash%4<2)o.on=true;
     button(g,-66,-9,132,18,it.l,()=>{},o);
     if(o.nw&&G.tick%40<28){sqBox(g,38,-13,24,9,'#ff3a5a');txt(g,'NEW',50,-12,6,'#fff','center',false)}
