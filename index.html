@@ -5425,32 +5425,63 @@ function renderSettings(g){
     button(g,W/2-140,138,134,20,'CANCEL',()=>{G.setWarn=null;SFX.sel()},{col:'#9dffcf',def:true});
     button(g,W/2+6,138,134,20,'CONTINUE',()=>{const w=G.setWarn;G.setWarn=null;G.setRestart=true;SET[w.key]=w.v;saveSettings();SFX.sel()},{col:'#ff8a3a'})}
 }
-function renderDebug(g){
-  g.fillStyle='#0b0820';g.fillRect(0,0,W,H);for(let i=-H;i<W;i+=16){g.fillStyle='rgba(140,40,120,0.16)';g.beginPath();g.moveTo(i+(G.tick*0.5%16),0);g.lineTo(i+8+(G.tick*0.5%16),0);g.lineTo(i+8+H+(G.tick*0.5%16),H);g.lineTo(i+H+(G.tick*0.5%16),H);g.fill()}
-  bigTxt(g,'DEBUG MENU',W/2,14,16,'#ffb0ff','#a020a0');txt(g,'OFFLINE ONLY - NEVER USED ONLINE',W/2,29,8,'#8a80b0','center');
-  const LIFE=['normal','inf','drain','low','one'],LN={normal:'NORMAL',inf:'INFINITE',drain:'DRAIN',low:'LOW 10%',one:'1 HP'};
-  const MET=['normal','full','empty'],MN={normal:'NORMAL',full:'INFINITE',empty:'EMPTY'};
-  const CPU=['normal','idle','block','jump'],CN={normal:'NORMAL AI',idle:'STAND STILL',block:'ALWAYS BLOCK',jump:'ALWAYS JUMP'};
+function dbgBg(g){g.fillStyle='#0b0820';g.fillRect(0,0,W,H);for(let i=-H;i<W;i+=16){g.fillStyle='rgba(140,40,120,0.16)';g.beginPath();g.moveTo(i+(G.tick*0.5%16),0);g.lineTo(i+8+(G.tick*0.5%16),0);g.lineTo(i+8+H+(G.tick*0.5%16),H);g.lineTo(i+H+(G.tick*0.5%16),H);g.fill()}}
+/* DEBUG MENU, 2 pages: 1 GAMEPLAY (offline cheats) and 2 TOOLS (hitboxes, frame info, costumes, stutter log) */
+function renderDebug(g){dbgBg(g);const pg=G.dbgPage||1;
+  bigTxt(g,'DEBUG MENU',W/2,14,16,'#ffb0ff','#a020a0');
+  [['1 GAMEPLAY',1],['2 TOOLS',2]].forEach(([l,k],i)=>button(g,W/2-122+i*124,28,120,15,l,()=>{G.dbgPage=k;SFX.sel()},{col:pg===k?'#ffd23f':'#5a4a7a',on:pg===k}));
   const nx=(arr,v)=>arr[(arr.indexOf(v)+1)%arr.length];const ch=()=>{saveDbg();SFX.sel()};
   const col=(v,def)=>v===def?'#7fd8ff':'#ff8aff';const bw=182,x1=8,x2=W-8-bw;
   const row=(x,y,l,v,def,cb)=>button(g,x,y,bw,17,l,()=>{cb();ch()},{col:col(v,def)});
-  row(x1,40,'P1 LIFE: '+LN[DBG.life[0]],DBG.life[0],'normal',()=>DBG.life[0]=nx(LIFE,DBG.life[0]));
-  row(x2,40,'P2 LIFE: '+LN[DBG.life[1]],DBG.life[1],'normal',()=>DBG.life[1]=nx(LIFE,DBG.life[1]));
-  row(x1,62,'P1 METER: '+MN[DBG.meter[0]],DBG.meter[0],'normal',()=>DBG.meter[0]=nx(MET,DBG.meter[0]));
-  row(x2,62,'P2 METER: '+MN[DBG.meter[1]],DBG.meter[1],'normal',()=>DBG.meter[1]=nx(MET,DBG.meter[1]));
-  row(x1,84,'TIMER: '+(DBG.timer==='on'?'ON':'OFF'),DBG.timer,'on',()=>DBG.timer=DBG.timer==='on'?'off':'on');
-  row(x2,84,'CPU: '+CN[DBG.cpu],DBG.cpu,'normal',()=>DBG.cpu=nx(CPU,DBG.cpu));
-  row(x1,106,'HITBOXES: '+(DBG.boxes?'ON':'OFF'),DBG.boxes,false,()=>DBG.boxes=!DBG.boxes);
-  row(x2,106,'FRAME INFO: '+(DBG.info?'ON':'OFF'),DBG.info,false,()=>DBG.info=!DBG.info);
-  row(x1,128,'GAME SPEED: '+Math.round(100/DBG.speed)+'%',DBG.speed,1,()=>DBG.speed=DBG.speed===1?2:DBG.speed===2?4:1);
-  row(x2,128,'OPPONENT: '+(DBG.opp==='archon'?'ARCHON (BOSS)':'NORMAL'),DBG.opp,'normal',()=>DBG.opp=DBG.opp==='archon'?'normal':'archon');
-  row(x1,150,'PLAY AS: '+(DBG.me==='archon'?'ARCHON (BOSS)':'YOUR PICK'),DBG.me,'normal',()=>DBG.me=DBG.me==='archon'?'normal':'archon');
-  row(x2,150,'COSTUMES: '+(DBG.cosAll?'ALL UNLOCKED':'OWNED ONLY'),DBG.cosAll,false,()=>DBG.cosAll=!DBG.cosAll);
-  txt(g,'DRAIN: DOWN TO 1 HP. LOW/1HP: AT ROUND START',W/2,173,8,'#8a80b0','center');
-  txt(g,'BOXES: GREEN BODY, RED ATTACK, YELLOW SHOT',W/2,184,8,'#8a80b0','center');
+  if(pg===1){
+    const LIFE=['normal','inf','drain','low','one'],LN={normal:'NORMAL',inf:'INFINITE',drain:'DRAIN',low:'LOW 10%',one:'1 HP'};
+    const MET=['normal','full','empty'],MN={normal:'NORMAL',full:'INFINITE',empty:'EMPTY'};
+    const CPU=['normal','idle','block','jump'],CN={normal:'NORMAL AI',idle:'STAND STILL',block:'ALWAYS BLOCK',jump:'ALWAYS JUMP'};
+    row(x1,52,'P1 LIFE: '+LN[DBG.life[0]],DBG.life[0],'normal',()=>DBG.life[0]=nx(LIFE,DBG.life[0]));
+    row(x2,52,'P2 LIFE: '+LN[DBG.life[1]],DBG.life[1],'normal',()=>DBG.life[1]=nx(LIFE,DBG.life[1]));
+    row(x1,74,'P1 METER: '+MN[DBG.meter[0]],DBG.meter[0],'normal',()=>DBG.meter[0]=nx(MET,DBG.meter[0]));
+    row(x2,74,'P2 METER: '+MN[DBG.meter[1]],DBG.meter[1],'normal',()=>DBG.meter[1]=nx(MET,DBG.meter[1]));
+    row(x1,96,'TIMER: '+(DBG.timer==='on'?'ON':'OFF'),DBG.timer,'on',()=>DBG.timer=DBG.timer==='on'?'off':'on');
+    row(x2,96,'CPU: '+CN[DBG.cpu],DBG.cpu,'normal',()=>DBG.cpu=nx(CPU,DBG.cpu));
+    row(x1,118,'GAME SPEED: '+Math.round(100/DBG.speed)+'%',DBG.speed,1,()=>DBG.speed=DBG.speed===1?2:DBG.speed===2?4:1);
+    row(x2,118,'OPPONENT: '+(DBG.opp==='archon'?'ARCHON (BOSS)':'NORMAL'),DBG.opp,'normal',()=>DBG.opp=DBG.opp==='archon'?'normal':'archon');
+    row(x1,140,'PLAY AS: '+(DBG.me==='archon'?'ARCHON (BOSS)':'YOUR PICK'),DBG.me,'normal',()=>DBG.me=DBG.me==='archon'?'normal':'archon');
+    txt(g,'OFFLINE ONLY - NEVER USED ONLINE',W/2,166,8,'#8a80b0','center');
+    txt(g,'DRAIN: DOWN TO 1 HP. LOW/1HP: AT ROUND START',W/2,180,8,'#8a80b0','center')}
+  else{
+    row(x1,52,'HITBOXES: '+(DBG.boxes?'ON':'OFF'),DBG.boxes,false,()=>DBG.boxes=!DBG.boxes);
+    row(x2,52,'FRAME INFO: '+(DBG.info?'ON':'OFF'),DBG.info,false,()=>DBG.info=!DBG.info);
+    row(x1,74,'COSTUMES: '+(DBG.cosAll?'ALL UNLOCKED':'OWNED ONLY'),DBG.cosAll,false,()=>DBG.cosAll=!DBG.cosAll);
+    button(g,x2,74,bw,17,'STUTTER LOG: '+(SL.on?'ON':'OFF'),()=>{SL.toggle();SFX.sel()},{col:SL.on?'#ff8aff':'#7fd8ff'});
+    button(g,x1,96,bw,17,'VIEW STUTTER LOG',()=>{G.slPage=0;G.mode='dbglog';SFX.sel()},{col:'#9dffcf'});
+    button(g,x2,96,bw,17,'CLEAR STUTTER LOG',()=>{SL.clear();SFX.sel()},{col:'#ff8a3a'});
+    const S=SL.st;txt(g,'LOG: '+S.fights+' FIGHTS  '+S.slow+' HITCHES  WORST '+S.worst+'MS',W/2,124,8,SL.on?'#ffd8ff':'#8a80b0','center');
+    txt(g,'BOXES: GREEN BODY, RED ATTACK, YELLOW SHOT',W/2,144,8,'#8a80b0','center');
+    txt(g,'FRAME INFO + STUTTER LOG ONLY WATCH,',W/2,162,8,'#8a80b0','center');txt(g,'SO THEY ALSO WORK ONLINE',W/2,173,8,'#8a80b0','center')}
   button(g,x1,199,bw,18,'RESET ALL',()=>{Object.assign(DBG,JSON.parse(JSON.stringify(DBG_DEF)));ch()},{col:'#ffd23f'});
   button(g,x2,199,bw,18,'BACK',()=>{G.mode='settings'},{def:true});
 }
+/* the STUTTER LOG viewer: newest hitches first, 12 per page */
+function renderDbgLog(g){dbgBg(g);bigTxt(g,'STUTTER LOG',W/2,12,14,'#ffb0ff','#a020a0');
+  button(g,4,4,56,16,'<',()=>{G.mode='debug'},{});
+  const S=SL.st,fr=S.frames||1;
+  txt(g,S.fights+' FIGHTS  '+S.slow+' HITCHES ('+(S.slow*100/fr).toFixed(2)+'%)  WORST '+S.worst+'MS',W/2,24,6,'#ffffff','center',false);
+  txt(g,'IN FIRST 5 SECONDS: '+S.early+'   WITH MEMORY CLEAN-UP (GC): '+S.gc+(SL.on?'':'   (LOG IS OFF)'),W/2,32,6,SL.on?'#c8c0e8':'#ff8a3a','center',false);
+  sqBox(g,4,40,W-8,150,'rgba(6,3,16,0.7)','#3a3460');
+  txt(g,'TIME   GAP  SIM DRAW  CRT  WHAT HAPPENED',8,43,6,'#ffd23f','left',false);
+  const L=SL.list.slice().reverse(),per=12,pages=Math.max(1,Math.ceil(L.length/per)),p=Math.min(G.slPage||0,pages-1);
+  if(!L.length)txt(g,SL.on?'NO HITCHES YET - PLAY A FEW FIGHTS':'TURN THE LOG ON, THEN PLAY A FEW FIGHTS',W/2,110,6,'#c8c0e8','center',false);
+  L.slice(p*per,p*per+per).forEach((e,i)=>{const y=53+i*11,pad=(v,n)=>String(v).padStart(n,' ');
+    const tm=e.t>=0?pad(e.t.toFixed(1)+'S',6):pad(e.m.slice(0,6).toUpperCase(),6);
+    txt(g,tm,8,y,6,e.t>=0&&e.t<5?'#ffb070':'#c8c0e8','left',false);
+    txt(g,pad(e.gap,4),50,y,6,e.gap>=50?'#ff5a5a':e.gap>=34?'#ffb84a':'#fff6a0','left',false);
+    txt(g,pad(Math.round(e.sim),3)+pad(Math.round(e.draw),5)+pad(Math.round(e.crt),5),80,y,6,'#bfffbf','left',false);
+    let what=((e.gc?'GC ':'')+(e.ev&&e.ev.length?e.ev.join(' '):(e.t<0?'':'-'))).toUpperCase();if(what.length>34){what=what.slice(0,33);what=what.slice(0,what.lastIndexOf(' ')>0?what.lastIndexOf(' '):33)+'+'}txt(g,what,176,y,6,e.gc?'#ff8aff':'#d8d0ff','left',false)});
+  txt(g,'GAP/SIM/DRAW/CRT IN MS  *=FIRST TIME  GC=MEMORY CLEAN-UP',W/2,193,6,'#8a80b0','center',false);
+  button(g,8,203,88,16,'NEWER',()=>{G.slPage=Math.max(0,p-1);SFX.sel()},{col:p>0?'#7fd8ff':'#4a3a6a'});
+  txt(g,'PAGE '+(p+1)+'/'+pages,W/2,207,8,'#c8c0e8','center');
+  button(g,W-96,203,88,16,'OLDER',()=>{G.slPage=Math.min(pages-1,p+1);SFX.sel()},{col:p<pages-1?'#7fd8ff':'#4a3a6a'})}
+
 function renderTrainSettings(g){
   menuBg(g);bigTxt(g,'TRAINING SETTINGS',W/2+12,14,14,'#c8ffe8','#2fbf8a');button(g,6,4,32,12,'<',()=>{G.pauseSub=null;SFX.sel()},{def:true});
   const LIFE=['refill','inf','off'],LN={refill:'REFILL',inf:'INFINITE',off:'NO REFILL'},MET=['refill','full','normal','empty'],MN={refill:'REFILL',full:'ALWAYS FULL',normal:'NORMAL',empty:'EMPTY'};
@@ -5692,7 +5723,7 @@ function render0(){if(G.mode==='vs'&&VSIN.last!=='vs'){if(G.vsT<=2)vsInSnap();el
     case'trialsel':renderTrialSel(cx);break;
     case'trialpick':renderTrialPick(cx);break;
     case'settings':renderSettings(cx);break;case'custom':renderCustom(cx);break;
-    case'debug':renderDebug(cx);break;
+    case'debug':renderDebug(cx);break;case'dbglog':renderDbgLog(cx);break;
     case'net':renderNet(cx);break;
     case'netsel':renderNetSel(cx);break;
     case'mfound':renderMFound(cx);break;
@@ -7119,9 +7150,34 @@ function renderNetSel(g){const N=G.net;netSelBeat();menuBg(g);sel2Floor(g,true);
 const nextIn=(o,ci)=>o[(o.indexOf(ci)+1)%o.length];
 
 
+/* ===== STUTTER LOG (debug menu, page 2). Read-only: it only watches frame times, it never changes the game, so it is
+   safe online too. Each time the screen hitches (a gap of 25ms+ between pictures, i.e. a missed frame), it records what the
+   frame before cost (a hitch = a frame gap of 25ms+, and at least 1.7x the phone's normal frame time): SIM = game logic, DRAW = drawing, CRT = the CRT filter, GC = the phone cleaned up memory, plus what
+   happened then (moves started, effects, sounds) with * marking the first time this session. Kept on the phone (ss_slog). ===== */
+const SL={on:LS.get('slogOn',false),list:LS.get('slog',[]),st:LS.get('slogSt',{fights:0,frames:0,slow:0,worst:0,early:0,gc:0}),
+  cur:null,avg:0,ev:[],seen:new Set(),warm:false,fightT0:0,inFight:false,lastMove:[null,null],heap:0,dirty:false,saveT:0,
+  note(k,txt){if(!this.on||this.warm||G.resim)return;const first=!this.seen.has(k);if(first)this.seen.add(k);if(this.ev.length<6)this.ev.push(txt+(first?'*':''))},
+  /* called once per screen frame */
+  frame(now,gap,sim,draw,crt,n){if(!this.on)return;
+    const fight=(G.mode==='fight'||G.mode==='bonus')&&!G.paused&&!G.result;
+    if(fight&&!this.inFight){this.inFight=true;this.fightT0=now;this.st.fights++;this.dirty=true}else if(!fight&&G.mode!=='fight'&&G.mode!=='bonus')this.inFight=false;
+    if(fight){[G.p1,G.p2].forEach((f,i)=>{if(f&&f.move&&f.move!==this.lastMove[i]&&f.move.key)this.note('mv'+f.ch.id+f.move.key,(i?'P2:':'P1:')+f.move.key+(f.move.super?'(SUPER)':''));this.lastMove[i]=f&&f.move});this.st.frames++}
+    let gc=false;try{const m=performance.memory;if(m){const h=m.usedJSHeapSize;if(this.heap&&h<this.heap-524288)gc=true;this.heap=h}}catch(e){}
+    if(gap<100)this.avg=this.avg?this.avg*0.97+gap*0.03:gap;/* the phone's normal frame time (16.7ms at 60Hz, 33ms on a 30Hz battery saver) */
+    if(this.cur&&gap>=Math.max(25,(this.avg||16.7)*1.7)){const c=this.cur,e={t:this.inFight?+((now-this.fightT0)/1000).toFixed(1):-1,m:G.mode+((G.net||G.b4)?' ON':''),gap:Math.round(gap),sim:+c.sim.toFixed(1),draw:+c.draw.toFixed(1),crt:+c.crt.toFixed(1),n:c.n,gc:c.gc||gc,ev:c.ev};
+      this.list.push(e);if(this.list.length>200)this.list.shift();
+      if(fight||this.inFight){this.st.slow++;if(e.gap>this.st.worst)this.st.worst=e.gap;if(e.t>=0&&e.t<5)this.st.early++;if(e.gc)this.st.gc++}this.dirty=true}
+    this.cur={sim,draw,crt,n,gc,ev:this.ev};this.ev=[];
+    if(this.dirty&&now-this.saveT>4000){this.saveT=now;this.dirty=false;LS.set('slog',this.list);LS.set('slogSt',this.st)}},
+  clear(){this.list=[];this.st={fights:0,frames:0,slow:0,worst:0,early:0,gc:0};LS.set('slog',this.list);LS.set('slogSt',this.st)},
+  toggle(){this.on=!this.on;LS.set('slogOn',this.on);this.cur=null}};
+/* the log listens in on effects and sounds (it only notes their names, it changes nothing) */
+{const _fx=addFx;addFx=function(type){SL.note('fx'+type,'FX:'+type);return _fx.apply(this,arguments)};
+ const _pl=play;play=function(name){if(SL.on&&!SL.seen.has('snd'+name))SL.note('snd'+name,'SND:'+name);return _pl.apply(this,arguments)};
+ const _wr=WARM.run;WARM.run=function(){SL.warm=true;try{return _wr.apply(this,arguments)}finally{SL.warm=false}}}
 let last=performance.now(),acc=0;
 let dbgSlowN=0;function dbgStepOK(){if(DBG.speed<=1||!dbgLive()||(G.mode!=='fight'&&G.mode!=='bonus')||G.paused)return true;return(++dbgSlowN%DBG.speed)===0}
-function frame(now){if(SET.crt&&CRT.ok)CRT.__pending=true;G.fpsAvg=lerp(G.fpsAvg||16.7,Math.min(100,now-last),0.05);acc+=Math.min(100,now-last);last=now;let n=0;const cap=(G.net&&G.net.live)||(G.b4&&G.b4.N)?10:4;/* online: catch up fully after a slow frame, otherwise the rival has to wait for us */{const t0=performance.now();while(acc>=1000/60&&n<cap){if(!window.__freeze&&dbgStepOK())step();acc-=1000/60;n++}if(n)PF.m('sim',t0)}if(n>=cap)acc=0;/* 90Hz and 120Hz screens: nothing has moved between game ticks, so the picture is only redrawn when a tick ran */if(n>0||!frame.drawn){frame.drawn=true;liteWatch();const t0=performance.now();render();PF.m('all',t0);FPSC.n++;if(now-FPSC.t>=500){FPSC.v=Math.round(FPSC.n*1000/(now-FPSC.t));FPSC.n=0;FPSC.t=now}CRT.draw()}requestAnimationFrame(frame)}
+function frame(now){const slGap=now-last;let slSim=0,slDraw=0,slCrt=0;if(SET.crt&&CRT.ok)CRT.__pending=true;G.fpsAvg=lerp(G.fpsAvg||16.7,Math.min(100,now-last),0.05);acc+=Math.min(100,now-last);last=now;let n=0;const cap=(G.net&&G.net.live)||(G.b4&&G.b4.N)?10:4;/* online: catch up fully after a slow frame, otherwise the rival has to wait for us */{const t0=performance.now();while(acc>=1000/60&&n<cap){if(!window.__freeze&&dbgStepOK())step();acc-=1000/60;n++}if(n)PF.m('sim',t0);slSim=performance.now()-t0}if(n>=cap)acc=0;/* 90Hz and 120Hz screens: nothing has moved between game ticks, so the picture is only redrawn when a tick ran */if(n>0||!frame.drawn){frame.drawn=true;liteWatch();const t0=performance.now();render();PF.m('all',t0);slDraw=performance.now()-t0;FPSC.n++;if(now-FPSC.t>=500){FPSC.v=Math.round(FPSC.n*1000/(now-FPSC.t));FPSC.n=0;FPSC.t=now}const t1=performance.now();CRT.draw();slCrt=performance.now()-t1}if(SL.on)try{SL.frame(now,slGap,slSim,slDraw,slCrt,n)}catch(e){}requestAnimationFrame(frame)}
 function boot(){ADS.init();setTimeout(()=>UPD.check(true),3000);resize();CRT.resize();STAGES=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14].map(buildStage);try{document.fonts&&document.fonts.ready.then(()=>{STAGES[TRAIN_STAGE]=buildStage(TRAIN_STAGE)})}catch(e){}newDemo();requestAnimationFrame(frame)}
 if(document.fonts&&document.fonts.load){Promise.race([document.fonts.load('8px "Press Start 2P"'),new Promise(r=>setTimeout(r,1500))]).then(boot,boot)}else boot();
 window.__G=G;
