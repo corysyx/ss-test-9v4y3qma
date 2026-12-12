@@ -4584,7 +4584,10 @@ function mwMove(e){const d=MW.drag,p=toGame(e.clientX,e.clientY),dy=p.y-d.y0;d.m
 function mwUp(e){const d=MW.drag;MW.drag=null;MW.last=performance.now();const p=toGame(e.clientX,e.clientY);
   if(d.moved<5&&performance.now()-d.t0<450){let best=null;
     for(let k=-3;k<=3;k++){const i=Math.round(MW.pos)+k,L=mwLay((i-MW.pos)*MW_STEP);if(L.sy<0.2)continue;if(Math.abs(p.y-L.y)<=9*L.sy+1&&Math.abs(p.x-L.x)<=70)best=i}
-    if(best!=null)mwGo(best);else MW.target=Math.round(MW.pos);return}
+    if(best!=null)mwGo(best);
+    else if(Math.abs(p.x-W/2)<=70&&p.y<MW_CY-MW_R+3)MW.target=Math.round(MW.pos)-1;/* tap the up arrow: one step, opens nothing */
+    else if(Math.abs(p.x-W/2)<=70&&p.y>MW_CY+MW_R-3)MW.target=Math.round(MW.pos)+1;/* tap the down arrow */
+    else MW.target=Math.round(MW.pos);return}
   const a=d.pts[0],b=d.pts[d.pts.length-1],dt=Math.max(16,b.t-a.t);MW.vel=Math.max(-0.6,Math.min(0.6,-(b.y-a.y)/dt*16/MW_PX))}
 function renderTitle(g){
   g.fillStyle='rgba(8,4,20,0.55)';g.fillRect(0,0,W,H);
