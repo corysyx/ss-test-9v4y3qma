@@ -4577,7 +4577,7 @@ function mwDraw(g){const items=MW.items;if(!items.length)return;mwPhys();
   tri(W/2+72+bob,1);tri(W/2-72-bob,-1);
   /* small up/down chevrons so new players know it spins */
   const ch=(y,dir)=>{g.save();g.globalAlpha*=0.55+0.25*Math.sin(G.tick*0.1);g.strokeStyle='#c8c0e8';g.lineWidth=2;g.beginPath();g.moveTo(W/2-6,y);g.lineTo(W/2,y-dir*4);g.lineTo(W/2+6,y);g.stroke();g.restore()};
-  ch(MW_CY-MW_R-4,1);ch(MW_CY+MW_R+18,-1)}
+  ch(MW_CY-MW_R-4,1);ch(MW_CY+MW_R+4,-1)}
 function mwHit(p){return G.mode==='title'&&MW.on&&p.y>MW_CY-MW_R-22&&p.y<MW_CY+MW_R+26&&Math.abs(p.x-W/2)<110}
 function mwDown(e,p){if(!mwHit(p))return false;const now=performance.now();MW.drag={id:e.pointerId,y0:p.y,p0:MW.pos,t0:now,pts:[{y:p.y,t:now}],moved:0};MW.vel=0;MW.target=null;MW.pend=null;return true}
 function mwMove(e){const d=MW.drag,p=toGame(e.clientX,e.clientY),dy=p.y-d.y0;d.moved=Math.max(d.moved,Math.abs(dy));MW.pos=d.p0-dy/MW_PX;d.pts.push({y:p.y,t:performance.now()});if(d.pts.length>5)d.pts.shift()}
