@@ -801,17 +801,19 @@ const ADS={ok:false,noAds:LS.get('noads',false),goldUntil:LS.get('gold',0),match
   watchForGold(){if(this.busy)return;if(!this.ok||!this.rewardReady){this.say('NO AD READY - TRY AGAIN SOON');this.load();return}
     this.rewardReady=false;this.busy=true;this.after=null;this.pauseAudio();CP('AdMob').showRewardVideoAd().catch(()=>{this.say('AD NOT AVAILABLE - TRY LATER');this.done()})},
   grantNoAds(){this.noAds=true;LS.set('noads',true);this.interReady=false},
-  async checkPurchases(){const P=CP('NativePurchases');if(!P)return;
+  async checkPurchases(){const P=CP('NativePurchases');if(!P)return false;let reached=false;/* true once the store has answered with the purchase list */
     try{const r=await P.getProduct({productIdentifier:ADCFG.removeAdsId,productType:'inapp'});this.price=r&&r.product&&r.product.priceString||''}catch(e){}
-    try{const r=await P.getPurchases({productType:'inapp'});const ok=t=>!t.purchaseState||t.purchaseState==='PURCHASED'||t.purchaseState==='1';
+    try{const r=await P.getPurchases({productType:'inapp'});reached=true;const ok=t=>!t.purchaseState||t.purchaseState==='PURCHASED'||t.purchaseState==='1';
       for(const t of (r.purchases||[]))if(ok(t)){if(t.productIdentifier===ADCFG.removeAdsId)this.grantNoAds();else if(t.productIdentifier===COS_ALL)COS.grant('all');else if((t.productIdentifier||'').startsWith(COS_PREFIX))COS.grant(t.productIdentifier.slice(COS_PREFIX.length))}}catch(e){}
-    try{const ids=[COS_ALL,...Object.keys(COSTUMES).map(k=>COS_PREFIX+k)];const r=await P.getProducts({productIdentifiers:ids,productType:'inapp'});for(const q of (r.products||[]))if(q.identifier)COS.prices[q.identifier]=q.priceString||''}catch(e){}},
+    try{const ids=[COS_ALL,...Object.keys(COSTUMES).map(k=>COS_PREFIX+k)];const r=await P.getProducts({productIdentifiers:ids,productType:'inapp'});for(const q of (r.products||[]))if(q.identifier)COS.prices[q.identifier]=q.priceString||''}catch(e){}return reached},
+  /* a purchase that did not complete: CANCELLED only when the player backed out; otherwise say it failed and ask the store what is owned (covers 'already owned') */
+  buyFail(e){let m='';try{m=String(e&&(e.message||e.errorMessage||e.code)||e||'')}catch(_){}if(/cancel/i.test(m)){this.say('PURCHASE CANCELLED');return}this.say('PURCHASE FAILED - TRY AGAIN');try{errLog(e,'purchase')}catch(_){}this.checkPurchases()},
   async buy(){const P=CP('NativePurchases');if(!P||this.busy){this.say('STORE NOT AVAILABLE');return}this.busy=true;
-    try{await P.purchaseProduct({productIdentifier:ADCFG.removeAdsId,productType:'inapp',quantity:1});this.grantNoAds();this.say('THANK YOU! ADS REMOVED')}catch(e){this.say('PURCHASE CANCELLED')}this.busy=false},
+    try{await P.purchaseProduct({productIdentifier:ADCFG.removeAdsId,productType:'inapp',quantity:1});this.grantNoAds();this.say('THANK YOU! ADS REMOVED')}catch(e){this.buyFail(e)}this.busy=false},
   async restore(){const P=CP('NativePurchases');if(!P){this.say('STORE NOT AVAILABLE');return}
-    try{await P.restorePurchases()}catch(e){}const had=this.noAds,hadC=COS.owned.length;await this.checkPurchases();this.say(this.noAds!==had||COS.owned.length>hadC?'PURCHASES RESTORED':(this.noAds||COS.owned.length?'ALL PURCHASES UP TO DATE':'NO PURCHASES FOUND'))},
+    try{await P.restorePurchases()}catch(e){}const had=this.noAds,hadC=COS.owned.length,reached=await this.checkPurchases();this.say(this.noAds!==had||COS.owned.length>hadC?'PURCHASES RESTORED':!reached?'COULD NOT REACH THE STORE - TRY AGAIN':(this.noAds||COS.owned.length?'ALL PURCHASES UP TO DATE':'NO PURCHASES FOUND'))},
   async buyCostume(id){const P=CP('NativePurchases');if(!P||this.busy){this.say('STORE NOT AVAILABLE IN THIS VERSION');return}this.busy=true;
-    try{await P.purchaseProduct({productIdentifier:id==='all'?COS_ALL:COS_PREFIX+id,productType:'inapp',quantity:1});COS.grant(id);this.say(id==='all'?'COSTUME PACK 1 UNLOCKED!':'COSTUME UNLOCKED!')}catch(e){this.say('PURCHASE CANCELLED')}this.busy=false},
+    try{await P.purchaseProduct({productIdentifier:id==='all'?COS_ALL:COS_PREFIX+id,productType:'inapp',quantity:1});COS.grant(id);this.say(id==='all'?'COSTUME PACK 1 UNLOCKED!':'COSTUME UNLOCKED!')}catch(e){this.buyFail(e)}this.busy=false},
   privacyForm(){const A=CP('AdMob');A&&A.showPrivacyOptionsForm().catch(()=>{})}};
 
 
@@ -6466,7 +6468,7 @@ function joinOnline(code,via){NU.joinVia=via==='list'?'list':'code';
   NX.close();NDIAG.reset();NU.err='';NU.tip='';NU.status='joining';const id='swst-'+code.trim().toLowerCase();const tok=++NU.tok;
   fetchIce().then(ice=>{if(NU.tok!==tok||NU.status!=='joining')return;
   let peer;try{peer=new Peer({debug:0,config:iceCfg(ice)})}catch(e){NU.err='WEBRTC BLOCKED IN THIS VIEW';NU.status='';return}
-  NX.peer=peer;const to=setTimeout(()=>{if(!G.net){NU.err='COULD NOT CONNECT TO ROOM '+code.toUpperCase();NU.tip='TIP: 4G/5G CAN BLOCK GAMES - TRY WI-FI';NU.status='';NX.close()}},25000);
+  NX.peer=peer;const to=setTimeout(()=>{if(NU.tok!==tok||NU.status!=='joining')return;/* cancelled or replaced since: leave the newer connection alone */if(!G.net){NU.err='COULD NOT CONNECT TO ROOM '+code.toUpperCase();NU.tip='TIP: 4G/5G CAN BLOCK GAMES - TRY WI-FI';NU.status='';NX.close()}},25000);
   const t0=performance.now();let mkAll=null;
   peer.on('error',e=>{if(NU.tok!==tok||G.net)return;
     /* host may just be in another app for a moment (sending the code) - keep looking for ~20s before giving up */
