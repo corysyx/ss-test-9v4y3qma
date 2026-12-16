@@ -2664,7 +2664,7 @@ function drawFx(g,ox){
         g.globalAlpha=(1-k)*(fl3?0.4:1);const r=k<0.5?1:0.75;g.fillRect(px-r,py-r,r*2,r*2);g.globalAlpha=1;break}
       case'pspark':{const vx=f.vx||0,vy=f.vy||0,t2=f.t,px=x+vx*t2,py=y+vy*t2+0.14*t2*t2,qx=x+vx*Math.max(0,t2-1.6),qy=y+vy*Math.max(0,t2-1.6)+0.14*Math.max(0,t2-1.6)**2;
         g.globalAlpha=1-k;g.strokeStyle=k<0.4?'#ffffff':(f.col||'#d8a8ff');g.lineWidth=1.1;g.beginPath();g.moveTo(qx,qy);g.lineTo(px,py);g.stroke();g.globalAlpha=1;break}
-      case'text':{const yy=y-f.t*0.5;g.globalAlpha=k>0.7?(1-k)/0.3:1;txt(g,f.str,x,yy,8,f.col,'center');g.globalAlpha=1;break}
+      case'text':{if(G.demo&&G.mode==='title')break;/* the demo's COUNTER / FROZEN pop-ups would show through the menu */const yy=y-f.t*0.5;g.globalAlpha=k>0.7?(1-k)/0.3:1;txt(g,f.str,x,yy,8,f.col,'center');g.globalAlpha=1;break}
     }}
 }
 function starPath(g,x,y,r1,r2,n,rot){g.beginPath();for(let i=0;i<n*2;i++){const a=rot+i*Math.PI/n,r=i%2?r2:r1;const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;i?g.lineTo(px,py):g.moveTo(px,py)}g.closePath()}
@@ -3951,7 +3951,7 @@ function startBrawl(){const s=G.sel,o=brOpt(),n=o.n;G.tag=null;G.net=null;G.demo
 /* end-of-match table: who did what (KOs, damage, times K.O.'d), winners first, a star for the MVP */
 function brStats(g){const R=G.brawl,F=R.F.slice().sort((a,b)=>(b.team===R.winTeam)-(a.team===R.winTeam)||b.st.kos-a.st.kos||b.st.dmg-a.st.dmg);
   const mvp=R.F.slice().sort((a,b)=>b.st.kos-a.st.kos||b.st.dmg-a.st.dmg)[0],x0=W/2-150;
-  txt(g,'FIGHTER',x0+8,66,8,'#8a7ab8','left');txt(g,'KOS',x0+170,66,8,'#8a7ab8','center');txt(g,'DAMAGE',x0+222,66,8,'#8a7ab8','center');txt(g,'DOWNED',x0+282,66,8,'#8a7ab8','center');
+  txt(g,'FIGHTER',x0+8,66,8,'#c4b9ee','left');txt(g,'KOS',x0+170,66,8,'#c4b9ee','center');txt(g,'DAMAGE',x0+222,66,8,'#c4b9ee','center');txt(g,'DOWNED',x0+282,66,8,'#c4b9ee','center');
   F.forEach((f,i)=>{const y=78+i*12,c=brCol(f),win=f.team===R.winTeam;g.fillStyle=win?'rgba(255,210,63,0.10)':'rgba(0,0,0,0.25)';g.fillRect(x0,y-2,300,11);g.fillStyle=c;g.fillRect(x0,y-2,3,11);
     const isM=f===mvp&&(f.st.kos||f.st.dmg);if(isM)txt(g,'MVP',x0+128,y,8,'#ffd23f','center');
     const who=f===G.me?'YOU':G.b4?(f.cpu||f.dropped?'CPU':(f.nick||'P'+(f.slot+1))):'CPU'+f.slot;txt(g,fitS(who,Math.max(3,12-f.ch.name.length))+' '+f.ch.name,x0+8,y,8,f===G.me?'#9dffcf':'#ffffff','left');
@@ -4145,6 +4145,8 @@ function bigTxt(g,s,x,y,size,c1='#fff6a0',c2='#ff7a1a',stroke='#1a0610'){g.font=
   g.lineJoin='round';g.lineWidth=Math.max(3,size/5);g.strokeStyle=stroke;g.strokeText(s,x,y+2);g.strokeText(s,x,y);
   const gr=g.createLinearGradient(0,y-size/2,0,y+size/2);gr.addColorStop(0,c1);gr.addColorStop(0.55,c1);gr.addColorStop(0.56,c2);gr.addColorStop(1,shade(c2,-0.2));g.fillStyle=gr;g.fillText(s,x,y)}
 /* a label in the button style that can't be tapped (e.g. which mode you are in on fighter select) */
+/* the one page title used by every menu page */
+function head(g,t){bigTxt(g,t,W/2,13,16,'#fff6a0','#ff7a1a')}
 function modeLabel(g,x,y,w,h,label,c){sqBox(g,x,y,w,h,shade(c,-0.62),c);txt(g,label,x+w/2,y+(h-8)/2,8,c,'center')}
 /* BACK buttons: every '<' button is drawn as a wider '< BACK' with a pixel chevron (same tap action) */
 /* squircle outline: straight sides that swell into the corners (handles sit almost on the corner point, so the curve is fuller than a plain rounded rectangle) */
@@ -4156,7 +4158,7 @@ function sqRing(g,x,y,w,h,lw,c){if(w<=lw*2||h<=lw*2){sqPath(g,x,y,w,h);g.fillSty
 function sqButton(g,x,y,w,h,c,fill,extra){g.save();sqPath(g,x,y,w,h);g.fillStyle=fill;g.fill();g.save();g.clip();g.fillStyle=shade(c,-0.5);g.fillRect(x,y+h-3,w,3);if(extra)extra(g);g.restore();sqRing(g,x,y,w,h,1,c);g.restore()}
 /* squircle panel / text box: optional fill, optional outline */
 function sqBox(g,x,y,w,h,fill,stroke,lw){g.save();if(fill){sqPath(g,x,y,w,h);g.fillStyle=fill;g.fill()}if(stroke)sqRing(g,x,y,w,h,lw||1,stroke);g.restore()}
-function backButton(g,x,y,h,cb,opt){const w=56;h=Math.max(h,14);BTN.push({x,y,w,h,cb,def:opt.def,back:true});const c=opt.col||'#ffd23f';
+function backButton(g,x,y,h,cb,opt){const w=56;h=Math.max(h,14);if(x<=6&&y<=4){x=4;y=3;h=16}/* the corner BACK sits in one spot on every screen */BTN.push({x,y,w,h,cb,def:opt.def,back:true});const c=opt.col||'#ffd23f';
   sqButton(g,x,y,w,h,c,'#241640',g2=>{g2.fillStyle=c;g2.fillRect(x,y,14,h)/* accent tab behind the arrow */});
   const cy=y+Math.floor((h-2)/2);g.fillStyle='#241640';for(let k=0;k<4;k++){g.fillRect(x+5+k,cy-k,2,1);g.fillRect(x+5+k,cy+1+k,2,1)}/* chevron cut out of the tab */
   txt(g,'BACK',x+16+(w-18)/2,y+(h-8)/2,8,'#fff','center')}
@@ -4164,7 +4166,12 @@ function button(g,x,y,w,h,label,cb,opt={}){if(label==='<'&&w>=20)return backButt
   const c=opt.col||'#ffd23f';sqButton(g,x,y,w,h,c,opt.on?shade(c,-0.55):'#241640');
   txt(g,label,x+w/2,y+(h-8)/2,8,opt.tc||'#fff','center')}
 function wrap(g,s,maxW){g.font='8px '+FONT;const words=s.split(' '),lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(g.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t}if(cur)lines.push(cur);return lines}
-function uiTap(x,y){for(let i=BTN.length-1;i>=0;i--){const b=BTN[i];if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h){b.cb();return}}}
+/* wrap, then narrow the lines so the last one is not a lone word */
+function wrapBal(g,s,maxW){let best=wrap(g,s,maxW);if(best.length<2)return best;for(let w=maxW-8;w>maxW*0.5;w-=8){const l=wrap(g,s,w);if(l.length>best.length)break;best=l}return best}
+/* thumbs miss small buttons: a tap that lands just outside goes to the nearest button within TAP_SLOP pixels */
+const TAP_SLOP=6;
+function uiTap(x,y){for(let i=BTN.length-1;i>=0;i--){const b=BTN[i];if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h){b.cb();return}}
+  let best=null,bd=TAP_SLOP+0.01;for(let i=BTN.length-1;i>=0;i--){const b=BTN[i],dx=Math.max(b.x-x,0,x-(b.x+b.w)),dy=Math.max(b.y-y,0,y-(b.y+b.h)),d=Math.max(dx,dy);if(d<bd){bd=d;best=b}}if(best)best.cb()}
 /* back on the menus: a finished/abandoned match must not keep running behind the menu, swap in the silent demo */
 const go=m=>{G.pendBanner=null;if(m==='title')G.arcResume=null;if(G.rec){G.rec=null;G.me=G.p1}if((m==='title'||m==='shop'||m==='costumes')&&!G.demo&&!G.net){G.paused=false;G.result=null;newDemo()}G.mode=m;SFX.sel()};
 
@@ -4447,12 +4454,12 @@ function hudSuper(g,x,y,w,h,m,right,full){const P=hudPick('sup'),ww=Math.round(w
       const s=((G.tick*3)%(w+40))-20,sx=right?x+w-s:x+s;g.fillStyle='rgba(255,255,220,0.75)';g.fillRect(Math.round(sx)-3,y,6,h);
       g.fillStyle='rgba(255,255,255,'+(0.18+0.18*Math.sin(G.tick*0.3))+')';g.fillRect(fx,y,ww,h)}}
   if(cel)hudCel(g,x,y,w,h,ww,right);hudSegs(g,x,y,w,h,4)}
-function hudLabel(full){const P=hudPick('sup');if(P.id==='classic')return full?'#ffd23f':'#7fa0ff';return full?(G.tick%10<5?'#ffffff':P.su):P.sa}
+function hudLabel(full){const P=hudPick('sup');if(P.id==='classic')return full?'#ffd23f':'#a8c4ff';return full?(G.tick%10<5?'#ffffff':P.su):P.sa}
 /* the full-bar glow around a full super meter (not on classic) */
 function hudGlow(g,x,y,w,h,full){const P=hudPick('sup');if(!full||P.id==='classic')return;g.save();g.globalAlpha=0.35+0.25*Math.sin(G.tick*0.3);sqBox(g,x-3,y-3,w+6,h+6,null,P.ub,2);g.restore()}
 
 /* ===== the CUSTOMIZE page (main menu wheel): live HUD preview on top, tap a chip to pick ===== */
-function renderCustom(g){menuBg(g);bigTxt(g,'CUSTOMIZE',W/2,12,16,'#fff6a0','#ff7a1a');
+function renderCustom(g){menuBg(g);head(g,'CUSTOMIZE');
   /* live preview: a pretend fight HUD that takes hits and fills its super */
   sqBox(g,4,26,W-8,76,'rgba(6,3,16,0.65)','#3a3460');
   const t=G.tick,demo=(ph)=>{const p=((t+ph)%360),k=Math.min(6,Math.floor(p/50)),r=p>330?1:1-0.14*k,lt=k*50,cp=p-lt,prev=k?1-0.14*(k-1):1;
@@ -4468,14 +4475,14 @@ function renderCustom(g){menuBg(g);bigTxt(g,'CUSTOMIZE',W/2,12,16,'#fff6a0','#ff
     txt(g,full?'SUPER!':'SA',right?x-4:x+mw+4,my-2,8,hudLabel(full),right?'right':'left')};
   sup(10,false,0);sup(W-10-96,true,120);
   /* choices: tap a chip */
-  const row=(y,label,key)=>{txt(g,label,10,y+8,8,'#fff');HUDP[key].forEach((P,i)=>{const cw=key==='style'?92:44,x=key==='style'?90+i*98:90+i*49,on=HUDS[key]===P.id;
+  const row=(y,label,key)=>{txt(g,label,10,y+8,8,'#fff');HUDP[key].forEach((P,i)=>{const cw=key==='style'?97:48,x=key==='style'?85+i*98:85+i*49,on=HUDS[key]===P.id;
       button(g,x,y,cw,24,'',()=>{HUDS[key]=P.id;LS.set('hudStyle',HUDS);SFX.sel()},{col:on?'#ffd23f':'#4a3a6a',on:false});
       const sx=x+6,sw=cw-12;g.save();sqPath(g,sx,y+4,sw,7);g.clip();g.fillStyle='#120a16';g.fillRect(sx,y+4,sw,7);
       {const s0=HUDS[key];HUDS[key]=P.id;/* each chip shows its own colours */
        if(key==='sup')hudSuper(g,sx,y+4,sw,7,1,false,(G.tick%120)>=60);else hudLife(g,sx,y+4,sw,7,1,false,false);HUDS[key]=s0}g.restore();
-      txt(g,P.name,x+cw/2,y+14,6,on?'#fff':'#9a8fc8','center',false)})};
+      txt(g,P.name,x+cw/2,y+14,6,on?'#fff':'#c4b9ee','center',false)})};
   row(110,'LIFE BAR','life');row(140,'SUPER BAR','sup');row(170,'BAR STYLE','style');
-  button(g,4,4,56,16,'<',()=>go('title'),{});txt(g,'SHOWS IN EVERY FIGHT',W/2,206,8,'#8a80b0','center')}
+  button(g,4,4,56,16,'<',()=>go('title'),{});txt(g,'SHOWS IN EVERY FIGHT',W/2,206,8,'#c4b9ee','center')}
 
 function renderHUD(g){if(G.brawl)return brawlHUD(g);
   const p1=G.p1,p2=G.p2;
@@ -4506,7 +4513,7 @@ function renderHUD(g){if(G.brawl)return brawlHUD(g);
   if(!G.training&&matchRules().time===0&&!(dbgLive()&&DBG.timer==='off'))drawInf(g,W/2,16,'#ffd23f');else txt(g,(G.training||(dbgLive()&&DBG.timer==='off'))?'--':String(G.timer).padStart(2,'0'),W/2,8,16,G.timer<=10&&G.tick%30<15?'#ff4040':'#ffd23f','center');
   if(!G.demo)BTN.push({x:W/2-20,y:0,w:40,h:34,cb:()=>{if(G.rec)recStop();G.paused=true;SFX.sel()}});
   if(!G.demo){g.fillStyle='rgba(255,255,255,0.45)';g.fillRect(W/2-4,29,3,6);g.fillRect(W/2+1,29,3,6)}
-  if(G.comboDisp&&!(G.paused&&(G.net||G.b4))&&!((G.trial||G.tut)&&G.comboDisp.side===0)){const c=G.comboDisp,right=c.side===1,x=right?W-10:10,cy=G.superFlash?106:64;g.globalAlpha=Math.min(1,c.t/20);bigTxt(g,c.n+' HITS',right?x-36:x+36,cy,8,'#ffffff','#ff5a5a');if(c.d)bigTxt(g,c.d+' DMG',right?x-36:x+36,cy+12,8,'#fff6a0','#ffb020');g.globalAlpha=1}
+  if(G.comboDisp&&!(G.paused&&(G.net||G.b4))&&!((G.trial||G.tut)&&G.comboDisp.side===0)){const c=G.comboDisp,right=c.side===1,x=right?W-10:10,cy=G.superFlash?106:G.tag?84:64;g.globalAlpha=Math.min(1,c.t/20);bigTxt(g,c.n+' HITS',right?x-36:x+36,cy,8,'#ffffff','#ff5a5a');if(c.d)bigTxt(g,c.d+' DMG',right?x-36:x+36,cy+12,8,'#fff6a0','#ffb020');g.globalAlpha=1}
   if(G.training){if(G.rec){const r=G.rec;if(r.t<0)bigTxt(g,'RECORD IN '+Math.ceil(-r.t/20),W/2,70,14,'#ffffff','#ff2a4a');
       else{if((G.tick>>4)&1){g.fillStyle='#ff2a4a';g.beginPath();g.arc(W/2-46,36,3.5,0,7);g.fill()}txt(g,'REC '+Math.ceil((REC_MAX-r.t)/60)+'s  PAUSE = STOP',W/2+4,32+8,8,'#ff6a7a','center')}}
     else if(G.tut)tutRender(g);else if(G.trial)trialRender(g);else if((trnPanel(g)||1)&&!G.paused)txt(g,'TRAINING  DUMMY:'+(G.dummy==='playback'?(REC_BUF?'PLAYBACK':'PLAYBACK (EMPTY)'):G.dummy.toUpperCase()),W/2,32+8,8,'#9dffcf','center')}
@@ -4591,6 +4598,7 @@ function mwUp(e){const d=MW.drag;MW.drag=null;MW.last=performance.now();const p=
   const a=d.pts[0],b=d.pts[d.pts.length-1],dt=Math.max(16,b.t-a.t);MW.vel=Math.max(-0.6,Math.min(0.6,-(b.y-a.y)/dt*16/MW_PX))}
 function renderTitle(g){
   g.fillStyle='rgba(8,4,20,0.55)';g.fillRect(0,0,W,H);
+  {/* a darker column behind the wheel so the buttons read cleanly over the demo fight */const gr=g.createLinearGradient(W/2-130,0,W/2+130,0);gr.addColorStop(0,'rgba(8,4,20,0)');gr.addColorStop(0.3,'rgba(8,4,20,0.5)');gr.addColorStop(0.7,'rgba(8,4,20,0.5)');gr.addColorStop(1,'rgba(8,4,20,0)');g.fillStyle=gr;g.fillRect(W/2-130,0,260,H)}
   const y=30+Math.sin(G.tick*0.05)*2;bigTxt(g,'SWIPE',W/2,y,24,'#ffffff','#ff4fa3');bigTxt(g,'STRIKE',W/2,y+28,24,'#fff6a0','#ff7a1a');
   const fadeIn=G.titleIn!=null?Math.min(1,(G.tick-G.titleIn)/14):1;g.globalAlpha=fadeIn;
   const sh=NATIVE,items=[],mb=(i,l,cb,o)=>items.push({l,cb,o:o||{}});
@@ -4613,18 +4621,18 @@ function renderTitle(g){
     button(g,W/2-120,124,116,20,'TRY TUTORIAL',()=>{LS.set('tutOffered',true);go('tutsel')},{def:true});
     button(g,W/2+4,124,116,20,'MAYBE LATER',()=>{LS.set('tutOffered',true);SFX.sel()},{col:'#9a8fc8'})}
 }
-function renderShop(g){menuBg(g);txt(g,'SHOP',W/2+22,7,8,'#ffd23f','center');
+function renderShop(g){menuBg(g);head(g,'SHOP');
   /* one squircle row per item: name, one line on what it gives you, and its button (or an OWNED tag) on the right */
-  const x=36,w=312;let y=26;const row=(l,d,bl,cb,c,done,o)=>{sqBox(g,x,y,w,30,'#1a1236',done?'#2a8a4a':'#3a3460');txt(g,l,x+10,y+6,8,done?'#9dffcf':'#fff');txt(g,d,x+10,y+18,8,'#9a8fc8');
-    if(done){const tw=done.length*8+12;sqBox(g,x+w-10-tw,y+8,tw,14,'#143a22','#3fdc6a');txt(g,done,x+w-10-tw/2,y+11,8,'#9dffcf','center')}else button(g,x+w-98,y+6,88,18,bl,cb,Object.assign({col:c},o));y+=34};
+  const x=36,w=312;let y=28;const row=(l,d,bl,cb,c,done,o)=>{sqBox(g,x,y,w,30,'#1a1236',done?'#2a8a4a':'#3a3460');txt(g,l,x+10,y+6,8,done?'#9dffcf':'#fff');txt(g,d,x+10,y+18,8,'#c4b9ee');
+    if(done){const tw=done.length*8+12;sqBox(g,x+w-10-tw,y+8,tw,14,'#143a22','#3fdc6a');txt(g,done,x+w-10-tw/2,y+11,8,'#9dffcf','center')}else button(g,x+w-98,y+6,88,18,bl,cb,Object.assign({col:c},o));y+=33};
   const left=ADS.goldUntil-Date.now();
   row('REMOVE ADS',ADS.noAds?'THANK YOU!':'NO ADS + GOLD COLOURS',ADS.price||'BUY',()=>ADS.buy(),'#ffd23f',ADS.noAds?'OWNED':null,{def:true});
-  row('GOLD COLOURS'+(ADS.noAds?'':' 24H'),ADS.noAds?'YOURS FOR GOOD':left>0?'UNLOCKED FOR NOW':'FREE: WATCH ONE AD','WATCH AD',()=>ADS.watchForGold(),'#ffd23f',ADS.noAds?'OWNED':left>0?Math.ceil(left/3600e3)+'H LEFT':null);
-  row('DLC COSTUMES','NEW LOOKS FOR FIGHTERS','OPEN',()=>{G.cosSel=G.cosSel||'kaito';G.cosFrom=null;go('costumes')},'#ff8a3a');
+  row('GOLD COLOURS'+(ADS.noAds?'':' 24H'),ADS.noAds?'YOURS FOR GOOD':left>0?'UNLOCKED FOR NOW':'FREE: WATCH ONE AD','WATCH AD',()=>ADS.watchForGold(),'#7fd8ff',ADS.noAds?'OWNED':left>0?Math.ceil(left/3600e3)+'H LEFT':null);
+  row('DLC COSTUMES','NEW LOOKS FOR FIGHTERS','OPEN',()=>{G.cosSel=G.cosSel||'kaito';G.cosFrom=null;go('costumes')},'#7fd8ff');
   row('RESTORE PURCHASES','GET YOUR PURCHASES BACK','RESTORE',()=>ADS.restore(),'#7fd8ff');
-  if(ADS.msgT>0){ADS.msgT--;txt(g,ADS.msg,W/2,168,8,'#fff','center')}else txt(g,'GOLD COLOURS: USE THE COLOUR ARROWS ON SELECT',W/2,168,8,'#8a80b0','center');
+  if(ADS.msgT>0){ADS.msgT--;txt(g,ADS.msg,W/2,168,8,'#fff','center')}else txt(g,'GOLD COLOURS: USE THE COLOUR ARROWS ON SELECT',W/2,168,8,'#c4b9ee','center');
   /* privacy: the policy page, plus Google's ad-consent form where the law requires one */
-  if(ADS.privacy){button(g,W/2-156,188,150,18,'PRIVACY POLICY',()=>openURL(PRIVACY_URL),{col:'#7fd8ff'});button(g,W/2+6,188,150,18,'PRIVACY SETTINGS',()=>ADS.privacyForm(),{col:'#b48cff'})}
+  if(ADS.privacy){button(g,W/2-156,188,150,18,'PRIVACY POLICY',()=>openURL(PRIVACY_URL),{col:'#7fd8ff'});button(g,W/2+6,188,150,18,'PRIVACY SETTINGS',()=>ADS.privacyForm(),{col:'#7fd8ff'})}
   else button(g,W/2-75,188,150,18,'PRIVACY POLICY',()=>openURL(PRIVACY_URL),{col:'#7fd8ff'});
   button(g,6,4,56,14,'<',()=>go('title'),{def:true});
 }
@@ -4648,12 +4656,12 @@ function renderCostumes(g){menuBg(g);let gr=g.createLinearGradient(0,118,0,H);gr
   const px=214,pw=162,cxp=px+pw/2,price=COS.prices[COS_PREFIX+sel],all=COS.owned.includes('all')||ids.every(id=>COS.has(id)),pa=COS.prices[COS_ALL];
   sqBox(g,px,22,pw,124,'#1a1236',own?'#2a8a4a':'#3a3460');
   {const t=C.name+': '+cs.name;txt(g,t.length*8>pw-8?cs.name:t,cxp,29,8,'#fff','center')}
-  if(own){sqBox(g,cxp-34,42,68,14,'#143a22','#3fdc6a');txt(g,'OWNED',cxp,45,8,'#9dffcf','center');txt(g,'WEAR IT WITH THE',cxp,62,8,'#9a8fc8','center');txt(g,'COLOUR ARROWS',cxp,72,8,'#9a8fc8','center')}
-  else{button(g,px+12,42,pw-24,20,'BUY'+(price?'  '+price:''),()=>ADS.buyCostume(sel),{def:true});txt(g,'THIS COSTUME ONLY',cxp,67,8,'#9a8fc8','center')}
+  if(own){sqBox(g,cxp-34,42,68,14,'#143a22','#3fdc6a');txt(g,'OWNED',cxp,45,8,'#9dffcf','center');txt(g,'WEAR IT WITH THE',cxp,62,8,'#c4b9ee','center');txt(g,'COLOUR ARROWS',cxp,72,8,'#c4b9ee','center')}
+  else{button(g,px+12,42,pw-24,20,'BUY'+(price?'  '+price:''),()=>ADS.buyCostume(sel),{def:true});txt(g,'THIS COSTUME ONLY',cxp,67,8,'#c4b9ee','center')}
   g.fillStyle='rgba(157,255,207,0.2)';g.fillRect(px+10,83,pw-20,1);
   if(all){sqBox(g,cxp-58,93,116,14,'#143a22','#3fdc6a');txt(g,PK.name+' OWNED',cxp,96,8,'#9dffcf','center');txt(g,'THANK YOU!',cxp,114,8,'#9dffcf','center')}
-  else{button(g,px+12,90,pw-24,20,PK.name+(pa?'  '+pa:''),()=>ADS.buyCostume('all'),{col:'#ff8a3a'});txt(g,'EVERY COSTUME',cxp,114,8,'#9a8fc8','center')}
-  if(NATIVE)button(g,px+34,126,pw-68,14,'RESTORE',()=>ADS.restore(),{col:'#7fd8ff'});else txt(g,'IN THE APP ONLY',cxp,130,8,'#8a80b0','center');
+  else{button(g,px+12,90,pw-24,20,PK.name+(pa?'  '+pa:''),()=>ADS.buyCostume('all'),{col:'#ff8a3a'});txt(g,'EVERY COSTUME',cxp,114,8,'#c4b9ee','center')}
+  if(NATIVE)button(g,px+34,126,pw-68,14,'RESTORE',()=>ADS.restore(),{col:'#7fd8ff'});else txt(g,'IN THE APP ONLY',cxp,130,8,'#c4b9ee','center');
   /* roster: every fighter's head, wearing the costume */
   const cw=40,ch=31,gap=3,row=(arr,y)=>{const x0=Math.round((W-(arr.length*cw+(arr.length-1)*gap))/2);arr.forEach((id,i)=>{const x=x0+i*(cw+gap),k=costumeChar(CH[id]),hi=id===sel,ow=COS.has(id);
     g.save();sqPath(g,x+0.5,y+0.5,cw-1,ch-1);g.clip();const lg=g.createLinearGradient(0,y,0,y+ch);lg.addColorStop(0,shade(outfit(k,k.col),hi?0.05:-0.35));lg.addColorStop(1,'#120a26');g.fillStyle=lg;g.fillRect(x,y,cw,ch);
@@ -4699,7 +4707,7 @@ function gestIcon(g,type,x,y){
 }
 /* HOW TO PLAY page 2: the Brawl rules (button top right; shown where Brawl is available) */
 function renderHowBrawl(g){
-  txt(g,'HOW TO PLAY: BRAWL',W/2,6,8,'#ffd23f','center');sqBox(g,6,18,372,176,'#1a1236');
+  txt(g,'CONTROLS: BRAWL',W/2+24,7,8,'#ffd23f','center');sqBox(g,6,18,372,176,'#1a1236');
   const L=[['VS CPU > MODE BUTTON > BRAWL','#ff8aa8'],
     ['3 OR 4 FIGHTERS AT ONCE.','#fff'],['YOU FACE THE NEAREST OPPONENT.','#fff'],['A SWING HITS EVERYONE IN REACH.','#fff'],['COLOURED RINGS SHOW WHO IS WHO.','#fff'],
     ['FREE-FOR-ALL: EVERY FIGHTER ALONE.','#7fd8ff'],['TEAM BRAWL: RED VS BLUE. SWAP','#7fd8ff'],['TEAMS WITH THE RULES SCREEN ARROWS.','#7fd8ff'],
@@ -4722,8 +4730,8 @@ const HOW_PAGES=[
 function renderHowto(g){
   menuBg(g);const n=HOW_PAGES.length+(brawlOn()?1:0),pg=clamp(G.howPage|0,0,n-1);
   if(pg>=HOW_PAGES.length)renderHowBrawl(g);
-  else{const [t,c,rows,tips]=HOW_PAGES[pg];txt(g,'HOW TO PLAY',W/2,6,8,'#ffd23f','center');sqBox(g,6,20,W-12,172,'#1a1236',c);txt(g,t,W/2,25,8,c,'center');
-    const sp=Math.min(24,(tips?120:150)/rows.length);rows.forEach((r,i)=>{const y=44+i*sp,cb=r[0].startsWith('cmb:')||r[0].includes('>');if(i%2===0){sqBox(g,10,y-4,W-20,sp-1,'rgba(255,255,255,0.03)')}
+  else{const [t,c,rows,tips]=HOW_PAGES[pg];head(g,'CONTROLS');sqBox(g,6,24,W-12,168,'#1a1236',c);txt(g,t,W/2,29,8,c,'center');
+    const sp=Math.min(24,(tips?117:147)/rows.length);rows.forEach((r,i)=>{const y=47+i*sp,cb=r[0].startsWith('cmb:')||r[0].includes('>');if(i%2===0){sqBox(g,10,y-4,W-20,sp-1,'rgba(255,255,255,0.03)')}
       gestIcon(g,r[0],28+(cb?4:0),y+4);txt(g,r[1],50,y,8,'#fff');txt(g,r[2],W-16,y,8,r[3]||'#c8c0e8','right')});
     if(tips){txt(g,tips[0],W/2,168,8,'#ffd23f','center');txt(g,tips[1],W/2,180,8,'#8fe0ff','center')}}
   pageArrows(g,W/2,pg,n,v=>{G.howPage=v});
@@ -4866,7 +4874,7 @@ function trialRender(g){const T=G.trial;if(!T)return;const steps=(TRIAL_DATA[T.i
     const STN=trialStances(T.id,T.n);
     /* long combos: the list shows 7 rows and scrolls to keep the step you are on in view */
     const MAXR=7,curR=T.done?grp.length-1:Math.max(0,grp.findIndex(q=>T.si>=q.i0&&T.si<q.i0+q.n)),r0=grp.length>MAXR?Math.max(0,Math.min(grp.length-MAXR,curR-2)):0;
-    if(r0>0)txt(g,'^',4,54,8,'#9a8fc8');if(r0+MAXR<grp.length)txt(g,'+'+(grp.length-r0-MAXR)+' MORE',20,60+MAXR*19,8,'#9a8fc8');
+    if(r0>0)txt(g,'^',4,54,8,'#c4b9ee');if(r0+MAXR<grp.length)txt(g,'+'+(grp.length-r0-MAXR)+' MORE',20,60+MAXR*19,8,'#c4b9ee');
     grp.forEach((q,r0i)=>{const r=r0i-r0;if(r<0||r>=MAXR)return;const k=q.k,y=60+r*19,i=q.i0,last=i+q.n-1,done=last<T.si||T.done,cur=!done&&T.si>=i&&T.si<=last,[ic,ges0]=STEP_INFO[k]||['tap',k],gm=G.p1.moves[k];
       let ges=gm&&gm.grab&&i>0&&!grabCombo(steps,i,gm)&&!((gm.buster||gm.stunGrab)&&steps[i-1]==='S4')?'THEN '+ges0:ges0;if(q.n>1)ges+=' x'+q.n;
       const tx=ic.startsWith('cmb:')?33:27;gestIcon(g,ic,15,y+6);txt(g,ges,tx,y,8,done?'#3fdc6a':cur?'#ffd23f':'#fff');
@@ -4915,11 +4923,11 @@ function renderTrialPick(g){if(G.trial)trialLeave();const id=G.trPickId||'kaito'
      const ww=grp.reduce((a,q)=>{const ic=(STEP_INFO[q.k]||['tap'])[0],cw=ic.startsWith('cmb:')?6:0;return a+cw*2+12+(q.n>1?18:0)+8},0),room=(x+w-20-lab.length*8-6)-(x+40),k=Math.min(1,room/ww);
      g.save();if(k<1){g.translate(x+40,y+8);g.scale(k,k);g.translate(-(x+40),-(y+8))}
      grp.forEach(q=>{const ic=(STEP_INFO[q.k]||['tap'])[0],cw=ic.startsWith('cmb:')?6:0;cx+=cw;gestIcon(g,ic,cx,y+8);cx+=12+cw;if(q.n>1){txt(g,'x'+q.n,cx-2,y+4,8,'#ffd23f');cx+=18}cx+=8});g.restore()}
-    if(cor.includes(i))txt(g,'CORNER',x+w-20,y+4,8,'#7fd8ff','right');else if(steps.includes('SW'))txt(g,'BOTH',x+w-20,y+4,8,'#ffd23f','right');else if((TRIAL_STANCE[id]||{})[i])txt(g,'CRANE',x+w-20,y+4,8,'#a0e0ff','right');else if(CH[id].stances)txt(g,'MANTIS',x+w-20,y+4,8,'#7dff5a','right');else txt(g,steps.length+' MOVES',x+w-20,y+4,8,'#9a8fc8','right');
+    if(cor.includes(i))txt(g,'CORNER',x+w-20,y+4,8,'#7fd8ff','right');else if(steps.includes('SW'))txt(g,'BOTH',x+w-20,y+4,8,'#ffd23f','right');else if((TRIAL_STANCE[id]||{})[i])txt(g,'CRANE',x+w-20,y+4,8,'#a0e0ff','right');else if(CH[id].stances)txt(g,'MANTIS',x+w-20,y+4,8,'#7dff5a','right');else txt(g,steps.length+' MOVES',x+w-20,y+4,8,'#c4b9ee','right');
     if(d[i]){sqBox(g,x+w-14,y+4,8,8,'#3fdc6a');g.fillStyle='#0b0820';g.fillRect(x+w-12,y+8,1,2);g.fillRect(x+w-11,y+9,1,1);g.fillRect(x+w-10,y+7,1,2);g.fillRect(x+w-9,y+6,1,1)}
     BTN.push({x,y,w,h:rs-2,cb:()=>{SFX.sel();trialStart(id,i)}})});
-  /* key */if(pg===0){sqBox(g,100,210,6,6,'#3fdc6a');txt(g,'EASY',109,209,8,'#9a8fc8');sqBox(g,150,210,6,6,'#ffd23f');txt(g,'MEDIUM',159,209,8,'#9a8fc8');sqBox(g,216,210,6,6,'#ff4a4a');txt(g,'HARD',225,209,8,'#9a8fc8')}
-  else{sqBox(g,100,210,6,6,'#c86bff');txt(g,'EXPERT',109,209,8,'#9a8fc8')}
+  /* key */if(pg===0){sqBox(g,100,210,6,6,'#3fdc6a');txt(g,'EASY',109,209,8,'#c4b9ee');sqBox(g,150,210,6,6,'#ffd23f');txt(g,'MEDIUM',159,209,8,'#c4b9ee');sqBox(g,216,210,6,6,'#ff4a4a');txt(g,'HARD',225,209,8,'#c4b9ee')}
+  else{sqBox(g,100,210,6,6,'#c86bff');txt(g,'EXPERT',109,209,8,'#c4b9ee')}
   /* pages */if(pages>1)pageArrows(g,W-66,pg,pages,v=>{G.trPage=v});}
 function renderTrialSel(g){if(G.trial)trialLeave();
   menuBg(g);sel2Floor(g,true);
@@ -4927,7 +4935,7 @@ function renderTrialSel(g){if(G.trial)trialLeave();
   const id=G.trSel,ch=CH[id],L=TRIAL_DATA[id],d=trialsDone(id),n=L.length,nd=d.filter(Boolean).length,open=()=>{G.trPickId=id;go('trialpick')};
   /* left: the fighter you picked */
   sel2Big(g,ch,0,92,1,PK,false,false);sel2Floor(g,false);
-  sel2Name(g,ch.name,10,'left',PK,'TRIAL');txt(g,'TAP AGAIN TO OPEN',10,137,8,'#9a8fc8');
+  sel2Name(g,ch.name,10,'left',PK,'TRIAL');txt(g,'TAP AGAIN TO OPEN',10,137,8,'#c4b9ee');
   /* right: how far you are with this fighter, by difficulty */
   {const x=208,w=168,cxm=x+w/2;sqBox(g,x,26,w,120,'rgba(20,12,44,0.9)',nd>=n?'#ffd23f':PK);
     txt(g,'TRIALS CLEARED',cxm,34,8,'#c8c0e8','center');bigTxt(g,nd+'/'+n,cxm,56,16,nd>=n?'#fff6a0':'#ffffff',nd>=n?'#ff7a1a':PK);
@@ -4942,11 +4950,11 @@ function renderTrialSel(g){if(G.trial)trialLeave();
     tap:(c,i,h)=>{SFX.sel();if(h){G.trSel=pick(ids.filter(q=>q!==id));return}if(!ids.includes(c.id))return;if(c.id===id)open();else G.trSel=c.id}})}
 function renderTutSel(g){if(G.tut)tutLeave();
   menuBg(g);
-  txt(g,'TUTORIAL',W/2,6,8,'#ffd23f','center');button(g,6,4,32,12,'<',()=>{G.tutFinish=false;go('learn')},{def:true});
+  if(!G.tutFinish)head(g,'TUTORIAL');button(g,6,4,32,12,'<',()=>{G.tutFinish=false;go('learn')},{def:true});
   const d=tutDone(),next=Math.max(0,TUT.findIndex((_,i)=>!d[i]));
-  if(G.tutFinish){sqBox(g,W/2-120,18,240,14,'#143a22');txt(g,'ALL LESSONS DONE - TRY COMBO TRIALS NEXT!',W/2,21,8,'#3fdc6a','center')}
+  if(G.tutFinish){sqBox(g,64,5,W-68,14,'#143a22');txt(g,'ALL DONE - TRY COMBO TRIALS NEXT!',64+(W-68)/2,8,8,'#3fdc6a','center')}
   const sp=TUT.length>8?15:18;TUT.forEach((L,i)=>{const y=(TUT.length>8?34:36)+i*sp,on=i===next&&!d[i];sqBox(g,W/2-130,y-3,260,sp-2,on?'#2c2260':'#1a1236');
-    gestIcon(g,L.g[0][1]==='L'?'st:'+({up:'u',down:'d',back:'b',fwd:'f'}[L.g[0][0]]||'f'):L.g[0][0],W/2-116,y+5);txt(g,(i+1)+'  '+L.t,W/2-102,y,8,on?'#fff':d[i]?'#c8c0e8':'#9a8fc8');
+    gestIcon(g,L.g[0][1]==='L'?'st:'+({up:'u',down:'d',back:'b',fwd:'f'}[L.g[0][0]]||'f'):L.g[0][0],W/2-116,y+5);txt(g,(i+1)+'  '+L.t,W/2-102,y,8,on?'#fff':d[i]?'#c8c0e8':'#c4b9ee');
     sqBox(g,W/2+114,y+1,8,8,d[i]?'#3fdc6a':'#3a3460');if(d[i]){g.fillStyle='#0b0820';g.fillRect(W/2+116,y+5,1,2);g.fillRect(W/2+117,y+6,1,1);g.fillRect(W/2+118,y+4,1,2);g.fillRect(W/2+119,y+3,1,1)}
     BTN.push({x:W/2-130,y:y-3,w:260,h:sp-2,cb:()=>{G.tutFinish=false;tutStart(i)}})});
   const ids=TUT_FIGHTERS(),cur=LS.get('tutFighter','kaito');
@@ -4954,11 +4962,11 @@ function renderTutSel(g){if(G.tut)tutLeave();
   button(g,W/2+4,186,126,18,d.every(Boolean)&&d.length===TUT.length?'PLAY AGAIN':'START LESSON '+(next+1),()=>{G.tutFinish=false;tutStart(d.length===TUT.length&&d.every(Boolean)?0:next)},{def:true})}
 /* the learn hub: tutorial, combo trials, controls */
 function renderLearn(g){menuBg(g);
-  bigTxt(g,'HOW TO PLAY',W/2,22,14,'#ffffff','#7fd8ff');button(g,6,4,32,12,'<',()=>go('title'),{def:true});
+  head(g,'HOW TO PLAY');button(g,6,4,32,12,'<',()=>go('title'),{def:true});
   const d=tutDone().filter(Boolean).length;
-  button(g,W/2-100,58,200,26,'TUTORIAL   '+d+'/'+TUT.length,()=>go('tutsel'),{def:true});txt(g,'LEARN THE BASICS IN 8 SHORT LESSONS',W/2,88,8,'#9a8fc8','center');
-  if(typeof renderTrialSel==='function'){button(g,W/2-100,106,200,26,'COMBO TRIALS',()=>{G.trSel=G.trSel||LS.get('tutFighter','kaito');go('trialsel')},{col:'#ff4fa3'});txt(g,'MASTER EACH FIGHTER\'S COMBOS',W/2,136,8,'#9a8fc8','center')}
-  button(g,W/2-100,154,200,26,'CONTROLS',()=>{G.howFrom='learn';go('howto')},{col:'#7fd8ff'});txt(g,'EVERY GESTURE ON ONE PAGE',W/2,184,8,'#9a8fc8','center')}
+  button(g,W/2-100,58,200,26,'TUTORIAL   '+d+'/'+TUT.length,()=>go('tutsel'),{def:true});txt(g,'LEARN THE BASICS IN '+TUT.length+' SHORT LESSONS',W/2,88,8,'#c4b9ee','center');
+  if(typeof renderTrialSel==='function'){button(g,W/2-100,106,200,26,'COMBO TRIALS',()=>{G.trSel=G.trSel||LS.get('tutFighter','kaito');go('trialsel')},{col:'#7fd8ff'});txt(g,'MASTER EACH FIGHTER\'S COMBOS',W/2,136,8,'#c4b9ee','center')}
+  button(g,W/2-100,154,200,26,'CONTROLS',()=>{G.howFrom='learn';go('howto')},{col:'#7fd8ff'});txt(g,'EVERY GESTURE ON ONE PAGE',W/2,184,8,'#c4b9ee','center')}
 const cardObjs={};
 const RANDOM_CARD={id:'random'};
 const rndPick=(...ex)=>pick(CHARS.filter(q=>!ex.includes(q.id))).id,rndCol=n=>Math.floor(Math.random()*(n||NCOL()));
@@ -4998,7 +5006,7 @@ function secretTap(id){const now=Date.now();if(now-SECRET.t>3000)SECRET.i=0;SECR
   if(id===SECRET_SEQ[SECRET.i]){SECRET.i++;if(SECRET.i===SECRET_SEQ.length){SECRET.i=0;G.secretT=100;SFX.super();vib(40,1);return'unlock'}return id==='random'?'swallow':'ok'}
   SECRET.i=id===SECRET_SEQ[0]?1:0;return'ok'}
 function drawInfo(g,c){sqBox(g,4,157,376,38,'rgba(0,0,0,0.55)');if(!c){txt(g,'RANDOM',8,160,8,'#fff');txt(g,'???',64,160,8,'#b48cff');txt(g,'A SECRET FIGHTER HAS BEEN CHOSEN.',8,172,8,'#d8d0ff');txt(g,'REVEALED WHEN THE FIGHT STARTS!',8,182,8,'#d8d0ff');return}txt(g,c.name,8,160,8,'#fff');txt(g,c.arch,8+(c.name.length+1)*8,160,8,c.archCol);
-  ['P','S','R'].forEach((l,k)=>{const xx=232+k*49;txt(g,l,xx,160,8,'#9a8fc8');for(let p=0;p<5;p++){g.fillStyle=p<c.stats[k]?c.archCol:'#2a2244';g.fillRect(xx+10+p*7,161,5,6)}});
+  ['P','S','R'].forEach((l,k)=>{const xx=232+k*49;txt(g,l,xx,160,8,'#c4b9ee');for(let p=0;p<5;p++){g.fillStyle=p<c.stats[k]?c.archCol:'#2a2244';g.fillRect(xx+10+p*7,161,5,6)}});
   wrap(g,c.desc,370).slice(0,2).forEach((l,i)=>txt(g,l,8,172+i*10,8,'#d8d0ff'))}
 /* VS CPU has two flavours: 1 vs 1 or tag 2 vs 2. The choice is remembered; your first pick carries over. */
 function vsCpuMode(tag){const o=G.sel||{};if(o.b&&!o.p1){o.p1=o.b[0];o.c1=o.bc[0]}LS.set('vsTag',tag);LS.set('vsMode',tag?'tag':'vs');G.selMode=tag?'tag':'vs';G.stageSel=-1;
@@ -5017,9 +5025,9 @@ function renderTagSelect(g){menuBg(g);sel2Floor(g,true);
   if(A)plate(119,'1','#4aa0ff',A,s.h1,s.c1,d=>{s.c1=stepCi(A,s.c1,d)});
   if(Bc)plate(134,'2','#3a8ac8',Bc,s.h1b,s.c1b,d=>{s.c1b=stepCi(Bc,s.c1b,d)});
   /* the same plates mirrored for the CPU team once you start picking it */
-  const plateR=(y,l,c,ci,cyc)=>{const R=W-10,nm=c?c.name:'RANDOM',bw=27+nm.length*8+(c?56:4);sqBox(g,R+3-bw,y-2,bw,15,BK);sqBox(g,R-20,y,20,11,c?RC:'#6a5a9a');txt(g,l,R-18,y+2,8,'#fff','left',false);txt(g,nm,R-24,y+2,8,c?'#fff':'#9a8fc8','right');if(c)selPicker(g,R-24-nm.length*8-6,y,c,ci,cyc,'right')};
+  const plateR=(y,l,c,ci,cyc)=>{const R=W-10,nm=c?c.name:'RANDOM',bw=27+nm.length*8+(c?56:4);sqBox(g,R+3-bw,y-2,bw,15,BK);sqBox(g,R-20,y,20,11,c?RC:'#6a5a9a');txt(g,l,R-18,y+2,8,'#fff','left',false);txt(g,nm,R-24,y+2,8,c?'#fff':'#c4b9ee','right');if(c)selPicker(g,R-24-nm.length*8-6,y,c,ci,cyc,'right')};
   if(E1||E2){plateR(119,'C1',E1,s.c2,d=>{s.c2=stepCi(E1,s.c2,d)});plateR(134,'C2',E2,s.c2b,d=>{s.c2b=stepCi(E2,s.c2b,d)})}
-  else{sel2Name(g,'???',W-10,'right','#b48cff','CPU');txt(g,ready?'RANDOM - TAP TO PICK':'2 VS 2 TAG',W-10,137,8,'#9a8fc8','right')}
+  else{sel2Name(g,'???',W-10,'right','#b48cff','CPU');txt(g,ready?'RANDOM - TAP TO PICK':'2 VS 2 TAG',W-10,137,8,'#c4b9ee','right')}
   bigTxt(g,'VS',W/2,96,20,'#fff6a0','#ff7a1a');
   sel2Top(g,!s.p1?'PICK 1ST':!s.p1b?'PICK 2ND':!s.p2?'PICK CPU 1':!s.p2b?'PICK CPU 2':'READY!',ready?'#ffb0b0':'#7fd8ff',()=>{if(s.p2b)s.p2b=null;else if(s.p2)s.p2=null;else if(s.p1b){s.p1b=null;s.h1b=false}else if(s.p1){s.p1=null;s.h1=false}else go('title')},true,
     {l:'NEXT: RULES',on:ready,cb:()=>{if(ready)goRules(()=>openStageSel(()=>startTagMatch(false)),'select')}});
@@ -5052,7 +5060,7 @@ function sel2Big(g,c,ci,x,f,col,sil,q,sc=1.6,fy=164,off){const b=Math.sin(G.tick
   const sk=skinOf(c,ci),key=c.id+(f>0?'L':'R')+x,o=SEL2.big[key]||(SEL2.big[key]={});
   g.save();g.translate(x,fy);g.scale(sc,sc);drawChar(g,sk.ch,pz,0,0,f,o,{pal:sk.pal});g.restore()}
 /* an empty slot: a dim question mark */
-function sel2Empty(g,x,y,l){bigTxt(g,'?',x,y,28,'#6a5a9a','#3a2a5a');if(l)txt(g,l,x,y+24,8,'#9a8fc8','center')}
+function sel2Empty(g,x,y,l){bigTxt(g,'?',x,y,28,'#6a5a9a','#3a2a5a');if(l)txt(g,l,x,y+24,8,'#c4b9ee','center')}
 /* mystery opponent: a dark outline that cycles through the roster */
 function sel2Mystery(g,x,f,col,sc,fy,off){sel2Big(g,CHARS[0],0,x,f,col,true,true,sc,fy,off||0)}
 /* < swatch > colour picker; al 'right' = x is its right edge, 'center' = its middle. Returns nothing. cyc(d) steps the colour */
@@ -5099,14 +5107,14 @@ function renderArcadeSelect(g){menuBg(g);const s=G.sel;s.c1=s.c1||0;
   const R=G.arcResume,list=CHARS.filter(c=>c.id!==BOSS_ID),C1=s.p1?CH[s.p1]:null,boss=s.p1===BOSS_ID,open=archonOpen()||boss;
   /* left: your fighter (a locked-in random pick stays hidden) */
   if(C1)sel2Big(g,C1,s.c1,92,1,'#4aa0ff',!!s.h1,true);
-  else{bigTxt(g,'?',92,84,28,'#6a5a9a','#3a2a5a');txt(g,'TAP A FIGHTER',92,108,8,'#9a8fc8','center')}
+  else{bigTxt(g,'?',92,84,28,'#6a5a9a','#3a2a5a');txt(g,'TAP A FIGHTER',92,108,8,'#c4b9ee','center')}
   /* right: the opponent is a mystery, the outline cycles through the roster */
   sel2Big(g,list[Math.floor(G.tick/50)%list.length],0,292,-1,'#b48cff',true,true);
   gr=g.createLinearGradient(0,132,0,160);gr.addColorStop(0,'rgba(8,4,24,0)');gr.addColorStop(1,'rgba(8,4,24,0.9)');g.fillStyle=gr;g.fillRect(0,132,W,H-132);
   if(C1)sel2Name(g,s.h1?'RANDOM':C1.name,10,'left','#4aa0ff','P1');sel2Name(g,'???',W-10,'right','#b48cff','CPU');
-  txt(g,R?'FIGHT '+(R.idx+1)+' OF '+R.ladder.length:ARCADE_FIGHTS+' FIGHTS',W-10,137,8,'#9a8fc8','right');
+  txt(g,R?'FIGHT '+(R.idx+1)+' OF '+R.ladder.length:ARCADE_FIGHTS+' FIGHTS',W-10,137,8,'#c4b9ee','right');
   /* colour picker under your name */
-  if(C1&&!s.h1){txt(g,'COLOUR',10,137,8,'#9a8fc8');selPicker(g,64,135,C1,s.c1,d=>{s.c1=stepCi(C1,s.c1,d)})}
+  if(C1&&!s.h1){txt(g,'COLOUR',10,137,8,'#c4b9ee');selPicker(g,64,135,C1,s.c1,d=>{s.c1=stepCi(C1,s.c1,d)})}
   /* centre */
   bigTxt(g,'VS',W/2,96,20,'#fff6a0','#ff7a1a');
   const ready=!!s.p1;button(g,W-102,2,96,17,'FIGHT!',()=>{if(!s.p1)return;if(!s.p2)s.p2=pick(CHARS.filter(q=>q.id!==s.p1)).id;
@@ -5143,7 +5151,7 @@ function renderSelect(g){
   if(C1)sel2Big(g,C1,s.c1,92,1,'#4aa0ff',!!s.h1,true);else sel2Empty(g,92,84,'TAP A FIGHTER');
   /* right: the CPU / training dummy you pick, or the bonus stage chooser */
   if(BN){sqBox(g,224,28,154,78,'#1a1236','#ffd23f');txt(g,'BONUS STAGE',301,35,8,'#ffd23f','center');const flip=()=>{G.bonusType=G.bonusType==='car'?'barrels':'car'};
-    arrowSel(g,230,48,142,20,G.bonusType==='car'?'CAR CRUSH':'BARREL BREAK','#ffd23f',flip,flip,false);txt(g,G.bonusType==='car'?'WRECK THE CAR':'SMASH THE BARRELS',301,76,8,'#c8c0e8','center');txt(g,'BEAT THE CLOCK',301,89,8,'#9a8fc8','center')}
+    arrowSel(g,230,48,142,20,G.bonusType==='car'?'CAR CRUSH':'BARREL BREAK','#ffd23f',flip,flip,false);txt(g,G.bonusType==='car'?'WRECK THE CAR':'SMASH THE BARRELS',301,76,8,'#c8c0e8','center');txt(g,'BEAT THE CLOCK',301,89,8,'#c4b9ee','center')}
   else if(C2)sel2Big(g,C2,s.c2,292,-1,rc,!!s.h2,true);else sel2Mystery(g,292,-1,'#b48cff');
   sel2Floor(g,false);
   if(C1)sel2Name(g,s.h1?'RANDOM':C1.name,10,'left','#4aa0ff','P1');
@@ -5185,19 +5193,19 @@ function modeCtl(g){const L=vsModeList(),cur=Math.max(0,L.indexOf(G.selMode)),m=
 /* ---------- RULES: rounds and time for Arcade (before picking a fighter) and VS CPU 1v1 / Tag (after) ---------- */
 function goRules(next,back){G.rulesNext=next;G.rulesBack=back;G.mode='rules';SFX.sel()}
 function rulesSeg(g,y,label,key,opts,show,note,x0=150,bw=40){txt(g,label,40,y+4,8,'#fff');opts.forEach((v,i)=>{const x=x0+i*(bw+4),on=SET[key]===v;
-    button(g,x,y,bw,16,show(v),()=>{SET[key]=v;saveSettings();SFX.sel()},{col:on?'#ffd23f':'#4a3a6a'});if(v===0)drawInf(g,x+bw/2,y+8,on?'#ffd23f':'#8a80b0')});if(note)txt(g,note,x0+opts.length*(bw+4)+6,y+4,8,'#8a80b0')}
+    button(g,x,y,bw,16,show(v),()=>{SET[key]=v;saveSettings();SFX.sel()},{col:on?'#ffd23f':'#4a3a6a'});if(v===0)drawInf(g,x+bw/2,y+8,on?'#ffd23f':'#c4b9ee')});if(note)txt(g,note,x0+opts.length*(bw+4)+6,y+4,8,'#c4b9ee')}
 /* CPU difficulty: EASY / NORMAL / HARD buttons (rules pages) */
 function cpuSeg(g,y,x0,bw,gap,label='CPU',bh=16){txt(g,label,40,y+4,8,'#fff');const W3=bw*4/3+gap/3;['EASY','NORMAL','HARD'].forEach((n,i)=>{const on=G.diff===i,x=x0+i*(W3+gap);button(g,x,y,W3,bh,n,()=>{G.diff=i;SFX.sel()},{col:on?'#ff8a3a':'#4a3a6a'})})}
 function renderRules(g){
   menuBg(g);
   button(g,4,2,24,13,'<',()=>{const b=G.rulesBack;if(typeof b==='function')b();else go(b||'title')});
   const name={arcade:'ARCADE',vs:'VS CPU',tag:'TAG 2 VS 2'}[G.selMode]||'';
-  bigTxt(g,'RULES',W/2,16,16,'#fff6a0','#ff7a1a');txt(g,name,W/2,40,8,'#ff8aa8','center');
-  rulesSeg(g,62,'ROUNDS','rounds',[1,3,5,7],v=>String(v),'',170);
-  rulesSeg(g,88,'TIME','time',[30,60,99,0],v=>v?String(v):'','',170);
-  cpuSeg(g,114,170,40,4);
-  txt(g,(SET.rounds===1?'ONE ROUND':'BEST OF '+SET.rounds+' (FIRST TO '+((SET.rounds+1)/2)+')')+'  -  '+(SET.time?SET.time+' SECONDS A ROUND':'NO TIMER'),W/2,144,8,'#b8a8e8','center');
-  if(G.selMode==='arcade')txt(g,'USED FOR EVERY FIGHT IN THIS ARCADE RUN',W/2,158,8,'#8a7ab8','center');
+  head(g,'RULES');txt(g,name,W/2,34,8,'#ff8aa8','center');
+  rulesSeg(g,66,'ROUNDS','rounds',[1,3,5,7],v=>String(v),'',170);
+  rulesSeg(g,92,'TIME','time',[30,60,99,0],v=>v?String(v):'','',170);
+  cpuSeg(g,118,170,40,4);
+  txt(g,(SET.rounds===1?'ONE ROUND':'BEST OF '+SET.rounds+' (FIRST TO '+((SET.rounds+1)/2)+')')+'  -  '+(SET.time?SET.time+' SECONDS A ROUND':'NO TIMER'),W/2,148,8,'#b8a8e8','center');
+  if(G.selMode==='arcade')txt(g,'USED FOR EVERY FIGHT IN THIS ARCADE RUN',W/2,162,8,'#c4b9ee','center');
   button(g,W/2-70,186,140,22,G.selMode==='arcade'?'NEXT: FIGHTER':'NEXT: STAGE',()=>{const n=G.rulesNext;if(n)n()},{col:'#ffd23f',def:true});
 }
 /* ---------- BRAWL screens: fighter select (you + 3 CPUs), rules, VS card, HUD, markers ---------- */
@@ -5211,7 +5219,7 @@ function renderBrawlSelect(g){menuBg(g);sel2Floor(g,true);
   for(let i=0;i<n;i++){const x=xs[i],id=s.b[i],f=x<W/2?1:-1;if(id)sel2Big(g,CH[id],s.bc[i],x,f,BR_COL[i],!!s.bh[i],true,1.0,118);else sel2Empty(g,x,80,i===k?(i?'PICK CPU '+i:'YOUR PICK'):i?'RANDOM':'')}
   sel2Floor(g,false);
   for(let i=0;i<n;i++){const x=xs[i],id=s.b[i],c=id?CH[id]:null,l=lab(i),nm=c?(s.bh[i]?'RANDOM':c.name):(i?'CPU '+i:'YOU'),tw=l.length*6+5,w=tw+4+nm.length*8,x0=Math.round(x-w/2);
-    sqBox(g,x0,121,tw,10,BR_COL[i]);txt(g,l,x0+3,123,6,chipInk(BR_COL[i]),'left',false);txt(g,nm,x0+tw+4,122,8,c?'#fff':'#9a8fc8');
+    sqBox(g,x0,121,tw,10,BR_COL[i]);txt(g,l,x0+3,123,6,chipInk(BR_COL[i]),'left',false);txt(g,nm,x0+tw+4,122,8,c?'#fff':'#c4b9ee');
     if(c&&!s.bh[i])selPicker(g,x,135,c,s.bc[i],d=>{s.bc[i]=stepCi(c,s.bc[i],d)},'center')}
   button(g,6,3,56,15,'<',()=>{let j=-1;for(let i=n-1;i>=0;i--)if(s.b[i]){j=i;break}if(j<0)go('title');else{s.b[j]=null;s.bh[j]=false;s.bc[j]=0}});
   {const L=vsModeList(),cur=Math.max(0,L.indexOf(G.selMode));arrowSel(g,68,2,112,17,'BRAWL','#ff8aa8',()=>setVsMode(L[(cur+L.length-1)%L.length]),()=>setVsMode(L[(cur+1)%L.length]),!LS.get('modeSeen',false))}
@@ -5317,9 +5325,9 @@ function renderStageSel(g){
   for(let i=-H;i<W;i+=16){g.fillStyle='rgba(80,40,140,0.18)';g.beginPath();g.moveTo(i+(G.tick*0.5%16),0);g.lineTo(i+8+(G.tick*0.5%16),0);g.lineTo(i+8+H+(G.tick*0.5%16),H);g.lineTo(i+H+(G.tick*0.5%16),H);g.fill()}
   if(!G.net&&G.mode!=='b4stage')txt(g,'SELECT YOUR STAGE',W/2,5,8,'#ffd23f','center');
   const NET=G.mode==='b4stage'?null:G.net,host=G.mode==='b4stage'?rpick:!NET||NET.side===0,watch=G.mode==='b4stage'?!rpick:!!NET&&NET.side===1;
-  if(RM){const left=RM.host?Math.max(0,Math.ceil((RM.stgEnd-performance.now())/1000)):RL.sp.left|0;txt(g,rpick?'YOU PICK THE STAGE':fitS(rnm,10)+' IS PICKING THE STAGE',W/2,5,8,rpick?'#ffd23f':'#ff8aff','center');txt(g,left+'s',W-8,5,8,left<=5?'#ff4a4a':'#8a80b0','right');button(g,4,2,24,13,'<',()=>rmLeave(false))}
+  if(RM){const left=RM.host?Math.max(0,Math.ceil((RM.stgEnd-performance.now())/1000)):RL.sp.left|0;txt(g,rpick?'YOU PICK THE STAGE':fitS(rnm,10)+' IS PICKING THE STAGE',W/2,5,8,rpick?'#ffd23f':'#ff8aff','center');txt(g,left+'s',W-8,5,8,left<=5?'#ff4a4a':'#c4b9ee','right');button(g,4,2,24,13,'<',()=>rmLeave(false))}
   if(NET){const el=performance.now()-(G.ssAt||performance.now()),left=Math.max(0,Math.ceil((NET_SS_LIMIT-el)/1000));if(host&&el>=NET_SS_LIMIT&&SS_THEN){stageConfirm();return}
-    txt(g,watch?'HOST IS CHOOSING THE STAGE...':'YOU PICK THE STAGE (HOST)',W/2,5,8,watch?'#ff8aff':'#ffd23f','center');txt(g,left+'s',W-8,5,8,left<=5?'#ff4a4a':'#8a80b0','right')}
+    txt(g,watch?'HOST IS CHOOSING THE STAGE...':'YOU PICK THE STAGE (HOST)',W/2,5,8,watch?'#ff8aff':'#ffd23f','center');txt(g,left+'s',W-8,5,8,left<=5?'#ff4a4a':'#c4b9ee','right')}
   if(G.mode==='b4stage');else if(!NET)button(g,4,2,24,13,'<',()=>{SS_THEN=null;go(G.selMode==='brawl'?'brawlopt':(G.selMode==='vs'||G.selMode==='tag')&&!G.training?'rules':'select')});
   else if(host)button(g,4,2,24,13,'<',()=>{SS_THEN=null;NX.ctrlSend({t:'stageback'});NET.ready=false;NET.rready=false;G.mode='netsel'});
   // grid: 8 x 2 tiles, the 16th is RANDOM
@@ -5344,11 +5352,11 @@ function renderStageSel(g){
   else if(RM){const who=rmWho(RL),nmP=id=>{const p=isCpuId(id)?{}:(RL.picks[id]||{}),n1=p.c&&CH[p.c]?CH[p.c].name:'RANDOM';return fitS(RL.kind==='tag'?n1+' & '+(p.c2&&CH[p.c2]?CH[p.c2].name:'RANDOM'):n1,20)};
     if(rmDuo(RL.kind)&&who.length===2){txt(g,nmP(who[0]),ix+iw/2,104,8,'#4aa0ff','center');txt(g,'VS',ix+iw/2,114,8,'#d8d0ff','center');txt(g,nmP(who[1]),ix+iw/2,124,8,'#ff6a6a','center')}
     else{txt(g,who.length+' FIGHTER BRAWL',ix+iw/2,108,8,'#d8d0ff','center');txt(g,RL.teams?'TEAMS':'FREE FOR ALL',ix+iw/2,122,8,'#7fd8ff','center')}
-    txt(g,rmDuo(RL.kind)?'LOSER PICKS NEXT':'PICK TAKES TURNS',ix+iw/2,152,8,'#5a5080','center')}
+    txt(g,rmDuo(RL.kind)?'LOSER PICKS NEXT':'PICK TAKES TURNS',ix+iw/2,152,8,'#c4b9ee','center')}
   else if(A)txt(g,G.selMode==='tag'?(A.name+' & '+((CH[s.p1b]||{}).name||'')):(A.name+(B&&G.selMode!=='arcade'?'  VS  '+B.name:'')),ix+iw/2,108,8,'#d8d0ff','center');
   const hint=G.selMode==='vs'?'VS CPU':G.selMode==='training'?'TRAINING STAGE':G.selMode==='tag'?'VS CPU TAG':'';
   if(hint&&!NET)txt(g,hint,ix+iw/2,122,8,'#7fd8ff','center');
-  txt(g,G.stageSel<0?'A SURPRISE EVERY TIME':'STAGE THEME PLAYING',ix+iw/2,140,8,'#8a80b0','center');
+  txt(g,G.stageSel<0?'A SURPRISE EVERY TIME':'STAGE THEME PLAYING',ix+iw/2,140,8,'#c4b9ee','center');
   if(G.mode==='b4stage'&&!RM);else if(watch){if(G.tick%60<40){if(RM){txt(g,'WAITING FOR',ix+iw/2,166,8,'#ff8aff','center');txt(g,rnm,ix+iw/2,178,8,'#ff8aff','center')}else txt(g,'WAITING FOR THE HOST',ix+iw/2,166,8,'#ff8aff','center')}/* long names on their own line so they stay off the preview */}
   else{if(G.tick%60<40)txt(g,'TAP AGAIN TO CONFIRM',ix+iw/2,166,8,'#ffd23f','center');
   button(g,214,198,164,20,'FIGHT!',RM?()=>rmStageSet(G.stageSel,true):stageConfirm,{col:'#ffd23f',def:true})}
@@ -5404,7 +5412,7 @@ function menuBg(g){g.fillStyle='#0b0820';g.fillRect(0,0,W,H);for(let i=-H;i<W;i+
 function renderSettings(g){
   const btn0=BTN.length,tag=t=>{BTN[BTN.length-1].tok=t};
   g.fillStyle='#0b0820';g.fillRect(0,0,W,H);for(let i=-H;i<W;i+=16){g.fillStyle='rgba(80,40,140,0.18)';g.beginPath();g.moveTo(i+(G.tick*0.5%16),0);g.lineTo(i+8+(G.tick*0.5%16),0);g.lineTo(i+8+H+(G.tick*0.5%16),H);g.lineTo(i+H+(G.tick*0.5%16),H);g.fill()}
-  bigTxt(g,'SETTINGS',W/2,12,16,'#fff6a0','#7a4aff');
+  head(g,'SETTINGS');
   /* one grid: labels at LX / RX, controls at LB / RB, every button BW wide, rows 22 apart */
   const LX=20,LB=100,RX=204,RB=268,BW=92,BH=16;
   const slider=(y,label,key,after)=>{txt(g,label,LX,y+4,8,'#fff');const x0=LB+24,n=10;
@@ -5416,13 +5424,14 @@ function renderSettings(g){
   const opt=(col,row,label,text,c,cb)=>{const y=98+row*24;txt(g,label,col?RX:LX,y+4,8,'#fff');button(g,col?RB:LB,y,BW,BH,text,cb,{col:c})};
   opt(0,0,'VIBRATION',SET.vib?'ON':'OFF',SET.vib?'#9dffcf':'#ff4a4a',()=>{SET.vib=!SET.vib;saveSettings();if(SET.vib)vib(30,1);SFX.sel()});tag(SET.vib?'vibOff':'vibOn');
   opt(1,0,'CRT',CRT.failed?'N/A':!SET.crt?'OFF':SET.crtMode==='rgb'?'SHARP':SET.crtMode==='rainbow'?'RAINBOW':'BLENDED',CRT.failed?'#555':SET.crt?'#9dffcf':'#ff4a4a',()=>{if(CRT.failed)return;if(!SET.crt){SET.crt=true;SET.crtMode='rgb'}else if(SET.crtMode==='rgb')SET.crtMode='comp';else if(SET.crtMode==='comp')SET.crtMode='rainbow';else SET.crt=false;saveSettings();CRT.apply();SFX.sel()});tag('crt');
-  const seg=(y,label,key,opts,show,note)=>{txt(g,label,40,y+4,8,'#fff');opts.forEach((v,i)=>{const x=126+i*42,on=SET[key]===v;button(g,x,y,38,16,show(v),()=>{if(SET[key]===v)return;if(midRun()&&!G.setRestart){G.setWarn={key,v};SFX.sel();return}SET[key]=v;saveSettings();SFX.sel()},{col:on?'#ffd23f':'#4a3a6a'});tag(key[0]+v);if(v===0)drawInf(g,x+19,y+8,on?'#ffd23f':'#8a80b0')});txt(g,note,300,y+4,8,'#8a80b0')};
+  const seg=(y,label,key,opts,show,note)=>{txt(g,label,40,y+4,8,'#fff');opts.forEach((v,i)=>{const x=126+i*42,on=SET[key]===v;button(g,x,y,38,16,show(v),()=>{if(SET[key]===v)return;if(midRun()&&!G.setRestart){G.setWarn={key,v};SFX.sel();return}SET[key]=v;saveSettings();SFX.sel()},{col:on?'#ffd23f':'#4a3a6a'});tag(key[0]+v);if(v===0)drawInf(g,x+19,y+8,on?'#ffd23f':'#c4b9ee')});txt(g,note,300,y+4,8,'#c4b9ee')};
   opt(0,1,'SCREEN',SET.screen==='stretch'?'STRETCH':'NORMAL',SET.screen==='stretch'?'#ff8aff':'#7fd8ff',()=>{SET.screen=SET.screen==='stretch'?'normal':'stretch';saveSettings();resize();SFX.sel()});tag('scr');
   {const O=['auto','full','lite'],cur=O.includes(SET.fxq)?SET.fxq:'auto';opt(1,1,'EFFECTS',cur==='auto'?(LITE.on?'AUTO-LITE':'AUTO'):cur.toUpperCase(),cur==='lite'?'#9dffcf':cur==='full'?'#ff8aff':'#7fd8ff',()=>{SET.fxq=O[(O.indexOf(cur)+1)%3];LITE.on=false;LITE.n=0;LS.set('fxLite',false);/* choosing a mode by hand forgets the remembered result, so AUTO measures again */saveSettings();SFX.sel()})}
   {const O=['off','tl','tr','bl','bm','br'],N={off:'OFF',tl:'TOP LEFT',tr:'TOP RIGHT',bl:'BTM LEFT',bm:'BTM MID',br:'BTM RIGHT'},cur=O.includes(SET.fps)?SET.fps:'off';opt(0,2,'FPS',N[cur],cur==='off'?'#4a3a6a':'#5aff8a',()=>{SET.fps=O[(O.indexOf(cur)+1)%O.length];saveSettings();SFX.sel()})}
-  opt(1,2,'SOUND','TEST SOUND','#ffd23f',()=>{initAudio();SFX.hit(1)});tag('snd');
+  opt(1,2,'SOUND','TEST SOUND','#7fd8ff',()=>{initAudio();SFX.hit(1)});tag('snd');
   txt(g,CRT.failed?'SLOW PHONE? SET EFFECTS TO LITE':'SLOW PHONE? TRY CRT OFF AND EFFECTS LITE',W/2,174,8,'#ffb070','center');
-  if(DBG_UI)button(g,W/2-70,190,140,18,dbgAny()?'DEBUG MENU (ON)':'DEBUG MENU',()=>{G.mode='debug';SFX.sel()},{col:dbgAny()?'#ff8aff':'#b48cff'});
+  {const pp=G.setFrom==='title'&&typeof PRIVACY_URL!=='undefined';if(DBG_UI)button(g,pp?W/2-146:W/2-70,190,140,18,dbgAny()?'DEBUG MENU (ON)':'DEBUG MENU',()=>{G.mode='debug';SFX.sel()},{col:dbgAny()?'#ff8aff':'#b48cff'});
+   if(pp)button(g,DBG_UI?W/2+6:W/2-70,190,140,18,'PRIVACY POLICY',()=>openURL(PRIVACY_URL),{col:'#7fd8ff'})}
   if(G.setFrom==='online'&&(G.tick>>5)%2)txt(g,'THE MATCH KEEPS RUNNING!',W/2,H-14,8,'#ffd23f','center');
   if(G.setRestart){button(g,4,2,66,13,'RESTART',()=>{G.setRestart=false;restartRun()},{col:'#ff8a3a',def:true})}else
   button(g,4,2,24,13,'<',()=>{const f=G.setFrom;if(f==='pause'||f==='online'){G.mode='fight'}else if(f==='bonus'){G.mode='bonus'}else go('title')},{def:true});
@@ -5456,8 +5465,8 @@ function renderDebug(g){dbgBg(g);const pg=G.dbgPage||1;
     row(x1,118,'GAME SPEED: '+Math.round(100/DBG.speed)+'%',DBG.speed,1,()=>DBG.speed=DBG.speed===1?2:DBG.speed===2?4:1);
     row(x2,118,'OPPONENT: '+(DBG.opp==='archon'?'ARCHON (BOSS)':'NORMAL'),DBG.opp,'normal',()=>DBG.opp=DBG.opp==='archon'?'normal':'archon');
     row(x1,140,'PLAY AS: '+(DBG.me==='archon'?'ARCHON (BOSS)':'YOUR PICK'),DBG.me,'normal',()=>DBG.me=DBG.me==='archon'?'normal':'archon');
-    txt(g,'OFFLINE ONLY - NEVER USED ONLINE',W/2,166,8,'#8a80b0','center');
-    txt(g,'DRAIN: DOWN TO 1 HP. LOW/1HP: AT ROUND START',W/2,180,8,'#8a80b0','center')}
+    txt(g,'OFFLINE ONLY - NEVER USED ONLINE',W/2,166,8,'#c4b9ee','center');
+    txt(g,'DRAIN: DOWN TO 1 HP. LOW/1HP: AT ROUND START',W/2,180,8,'#c4b9ee','center')}
   else{
     row(x1,52,'HITBOXES: '+(DBG.boxes?'ON':'OFF'),DBG.boxes,false,()=>DBG.boxes=!DBG.boxes);
     row(x2,52,'FRAME INFO: '+(DBG.info?'ON':'OFF'),DBG.info,false,()=>DBG.info=!DBG.info);
@@ -5465,9 +5474,9 @@ function renderDebug(g){dbgBg(g);const pg=G.dbgPage||1;
     button(g,x2,74,bw,17,'STUTTER LOG: '+(SL.on?'ON':'OFF'),()=>{SL.toggle();SFX.sel()},{col:SL.on?'#ff8aff':'#7fd8ff'});
     button(g,x1,96,bw,17,'VIEW STUTTER LOG',()=>{G.slPage=0;G.mode='dbglog';SFX.sel()},{col:'#9dffcf'});
     button(g,x2,96,bw,17,'CLEAR STUTTER LOG',()=>{SL.clear();SFX.sel()},{col:'#ff8a3a'});
-    const S=SL.st;txt(g,'LOG: '+S.fights+' FIGHTS  '+S.slow+' HITCHES  WORST '+S.worst+'MS',W/2,124,8,SL.on?'#ffd8ff':'#8a80b0','center');
-    txt(g,'BOXES: GREEN BODY, RED ATTACK, YELLOW SHOT',W/2,144,8,'#8a80b0','center');
-    txt(g,'FRAME INFO + STUTTER LOG ONLY WATCH,',W/2,162,8,'#8a80b0','center');txt(g,'SO THEY ALSO WORK ONLINE',W/2,173,8,'#8a80b0','center')}
+    const S=SL.st;txt(g,'LOG: '+S.fights+' FIGHTS  '+S.slow+' HITCHES  WORST '+S.worst+'MS',W/2,124,8,SL.on?'#ffd8ff':'#c4b9ee','center');
+    txt(g,'BOXES: GREEN BODY, RED ATTACK, YELLOW SHOT',W/2,144,8,'#c4b9ee','center');
+    txt(g,'FRAME INFO + STUTTER LOG ONLY WATCH,',W/2,162,8,'#c4b9ee','center');txt(g,'SO THEY ALSO WORK ONLINE',W/2,173,8,'#c4b9ee','center')}
   button(g,x1,199,bw,18,'RESET ALL',()=>{Object.assign(DBG,JSON.parse(JSON.stringify(DBG_DEF)));ch()},{col:'#ffd23f'});
   button(g,x2,199,bw,18,'BACK',()=>{G.mode='settings'},{def:true});
 }
@@ -5487,7 +5496,7 @@ function renderDbgLog(g){dbgBg(g);bigTxt(g,'STUTTER LOG',W/2,12,14,'#ffb0ff','#a
     txt(g,pad(e.gap,4),50,y,6,e.gap>=50?'#ff5a5a':e.gap>=34?'#ffb84a':'#fff6a0','left',false);
     txt(g,pad(Math.round(e.sim),3)+pad(Math.round(e.draw),5)+pad(Math.round(e.crt),5),80,y,6,'#bfffbf','left',false);
     let what=((e.gc?'GC ':'')+(e.ev&&e.ev.length?e.ev.join(' '):(e.t<0?'':'-'))).toUpperCase();if(what.length>34){what=what.slice(0,33);what=what.slice(0,what.lastIndexOf(' ')>0?what.lastIndexOf(' '):33)+'+'}txt(g,what,176,y,6,e.gc?'#ff8aff':'#d8d0ff','left',false)});
-  txt(g,'GAP/SIM/DRAW/CRT IN MS  *=FIRST TIME  GC=MEMORY CLEAN-UP',W/2,193,6,'#8a80b0','center',false);
+  txt(g,'GAP/SIM/DRAW/CRT IN MS  *=FIRST TIME  GC=MEMORY CLEAN-UP',W/2,193,6,'#c4b9ee','center',false);
   button(g,8,203,88,16,'NEWER',()=>{G.slPage=Math.max(0,p-1);SFX.sel()},{col:p>0?'#7fd8ff':'#4a3a6a'});
   txt(g,'PAGE '+(p+1)+'/'+pages,W/2,207,8,'#c8c0e8','center');
   button(g,W-96,203,88,16,'OLDER',()=>{G.slPage=Math.min(pages-1,p+1);SFX.sel()},{col:p<pages-1?'#7fd8ff':'#4a3a6a'})}
@@ -5538,34 +5547,36 @@ function renderMoveList(g){const L=G.ml;
   /* crouching medium and crouching heavy */for(const [ic,ges,k] of [['cmb:d|tap','DOWN + TAP','cL'],['cmb:d|fwd','DOWN + SWIPE FWD','dH']])if(M[k]){gestIcon(g,ic,22,y+4);txt(g,ges,40,y,8,'#c8c0e8');txt(g,stepName(c,k),180,y,8,'#ffffff');y+=step}/* gesture text starts a little further left so it stays clear of the move names */
   ML_ROWS.filter(r=>!isSup(r)).forEach(row);
   for(const e of ML_EXTRA[c.id]||[]){gestIcon(g,e.ic,22,y+4);txt(g,e.ges,38,y,8,'#c8c0e8');if(e.ges2)txt(g,e.ges2,38,y+10,8,'#c8c0e8');txt(g,e.name,180,y,8,'#ffffff');
-    if(e.sub)txt(g,e.sub,180,y+10,8,'#9a8fc8');y+=25}
+    if(e.sub)txt(g,e.sub,180,y+10,8,'#c4b9ee');y+=25}
   ML_ROWS.filter(isSup).forEach(row);/* supers always last, after any combination moves */
   if(c.stances)txt(g,st?'CRANE STANCE: AERIAL KICKS':'MANTIS STANCE: FAST HANDS',W/2,y+1,8,st?'#a0e0ff':'#7dff5a','center');
   (ML_NOTE[c.id]||[]).forEach((n,i)=>txt(g,n,W/2,y+1+i*10,8,'#8fe0ff','center'));
-  txt(g,'SUPERS NEED A FULL SUPER BAR',W/2,H-20,8,'#ffd23f','center');txt(g,'THROW, PARRY, DASH: SEE HOW TO PLAY',W/2,H-10,8,'#9a8fc8','center')}
+  txt(g,'SUPERS NEED A FULL SUPER BAR',W/2,H-20,8,'#ffd23f','center');txt(g,'THROW, PARRY, DASH: SEE HOW TO PLAY',W/2,H-10,8,'#c4b9ee','center')}
 function renderPause(g){
   if(G.net||G.b4){g.fillStyle='rgba(6,3,16,0.82)';/* darker: the match keeps running underneath, its flashes shouldn't fight the menu */g.fillRect(0,0,W,H);bigTxt(g,'MENU',W/2,40,16);txt(g,'THE MATCH KEEPS RUNNING!',W/2,58,8,'#ffd23f','center');
     let py=80;const pb=(l,cb,o)=>{button(g,W/2-70,py,140,17,l,cb,o);py+=21};
     pb('BACK TO FIGHT',()=>{G.paused=false},{def:true});
-    pb('SETTINGS',()=>{G.setFrom='online';G.setWarn=null;G.setRestart=false;G.mode='settings';SFX.sel()},{col:'#b48cff'});/* music, sound, CRT and the rest live on the full settings page */
+    pb('SETTINGS',()=>{G.setFrom='online';G.setWarn=null;G.setRestart=false;G.mode='settings';SFX.sel()},{col:'#7fd8ff'});/* music, sound, CRT and the rest live on the full settings page */
     pb('PING: '+(SET.netHud===false?'OFF':'ON'),()=>{SET.netHud=SET.netHud===false;saveSettings();SFX.sel()},{col:SET.netHud===false?'#4a3a6a':'#5aff8a'});
     py+=4;pb(G.b4?(G.b4.host?'CLOSE ROOM':'LEAVE ROOM'):'DISCONNECT',()=>{if(G.b4){b4Lost('');return}NX.ctrlSend({t:'bye'});netLost('')},{col:'#ff4a4a'});return}
   if(G.ml)return renderMoveList(g);
   if(G.training&&G.pauseSub==='train')return renderTrainSettings(g);
   if(G.trial&&G.pauseSub==='trial')return renderTrialSettings(g);G.pauseSub=null;
-  g.fillStyle='rgba(6,3,16,0.8)';g.fillRect(0,0,W,H);bigTxt(g,'PAUSE',W/2,30,16);
-  const bx=W/2-78,bw=156;let y=46;const b=(l,cb,o)=>{button(g,bx,y,bw,17,l,cb,o);y+=19};
+  g.fillStyle='rgba(6,3,16,0.8)';g.fillRect(0,0,W,H);bigTxt(g,'PAUSE',W/2,22,16);
+  /* yellow = carry on, blue = everything else, red = leave. The list is laid out once its length is known, so the gaps are as wide as the screen allows */
+  const bx=W/2-78,bw=156,L=[];const b=(l,cb,o)=>{L.push([l,cb,o])};
   b('RESUME',()=>{G.paused=false},{def:true});
-  b('RESTART',()=>{G.paused=false;if(G.brawl){brawlRestart();return}G.wins=[0,0];G.round=1;G.p1.meter=0;G.p2.meter=0;G.pbT=0;G.blk=null;startRound()});
-  if(G.tut)b('LESSON LIST',()=>{G.paused=false;tutLeave();go('tutsel')},{col:'#9dffcf'});
-  else if(G.trial){b('TRIAL SETTINGS',()=>{G.pauseSub='trial';SFX.sel()},{col:'#ff4fa3'});b('TRIAL LIST',()=>{G.paused=false;G.trPickId=G.trial.id;trialLeave();go('trialpick')},{col:'#ff8ac8'})}
-  else if(G.training)b('TRAINING SETTINGS',()=>{G.pauseSub='train';SFX.sel()},{col:'#9dffcf'});
-  b('HOW TO PLAY',()=>{G.howFrom='pause';G.mode='howto'},{col:'#7fd8ff'});
-  b('MOVE LIST',()=>{G.ml={tag:0,stance:null};SFX.sel()},{col:'#ffd23f'});
+  b('RESTART',()=>{G.paused=false;if(G.brawl){brawlRestart();return}G.wins=[0,0];G.round=1;G.p1.meter=0;G.p2.meter=0;G.pbT=0;G.blk=null;startRound()},{col:'#7fd8ff'});
+  if(G.tut)b('LESSON LIST',()=>{G.paused=false;tutLeave();go('tutsel')},{col:'#7fd8ff'});
+  else if(G.trial){b('TRIAL SETTINGS',()=>{G.pauseSub='trial';SFX.sel()},{col:'#7fd8ff'});b('TRIAL LIST',()=>{G.paused=false;G.trPickId=G.trial.id;trialLeave();go('trialpick')},{col:'#7fd8ff'})}
+  else if(G.training)b('TRAINING SETTINGS',()=>{G.pauseSub='train';SFX.sel()},{col:'#7fd8ff'});
+  b('CONTROLS',()=>{G.howFrom='pause';G.mode='howto'},{col:'#7fd8ff'});
+  b('MOVE LIST',()=>{G.ml={tag:0,stance:null};SFX.sel()},{col:'#7fd8ff'});
   if(dbgAny())b('DEBUG: RESET ALL',()=>{Object.assign(DBG,JSON.parse(JSON.stringify(DBG_DEF)));saveDbg()},{col:'#ff8aff'});
-  if(!G.tut&&!G.trial)b('CHARACTER SELECT',()=>askSel(()=>{G.paused=false;G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')}),{col:'#ff8a3a'});
-  b('SETTINGS',()=>{G.setFrom='pause';G.setWarn=null;G.setRestart=false;G.mode='settings'},{col:'#b48cff'});
+  if(!G.tut&&!G.trial)b('CHARACTER SELECT',()=>askSel(()=>{G.paused=false;G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')}),{col:'#7fd8ff'});
+  b('SETTINGS',()=>{G.setFrom='pause';G.setWarn=null;G.setRestart=false;G.mode='settings'},{col:'#7fd8ff'});
   b('MAIN MENU',()=>askMenu(()=>{G.paused=false;tutLeave();trialLeave();newDemo();go('title')}),{col:'#ff4a4a'});
+  const step=Math.min(24,Math.floor((H-38-4)/L.length));let y=38+Math.max(0,Math.floor((H-42-step*L.length)/2));for(const [l,cb,o] of L){button(g,bx,y,bw,17,l,cb,o);y+=step}
 }
 /* arcade ladder: 8 fights - 7 random opponents, then the final boss (bonus stages still after every 3 wins) */
 const ARCADE_FIGHTS=8;
@@ -5583,7 +5594,7 @@ function rmResultUI(g){const B=G.b4,L=B.L||{},res=L.res,cfg=B.cfg||{who:[],kind:
   /* green ticks beside a button: who picked it */
   const chips=(v,by)=>{if(!res)return;let x=W/2+80;for(const id of cfg.who){if(isCpuId(id)||res.ch[id]!==v)continue;const lab=id===me?'YOU':duo&&fighting?'RIVAL':'P'+(cfg.who.indexOf(id)+1),w=lab.length*6+16;sqBox(g,x,by,w,11,'#5aff8a');
       g.fillStyle='#120a20';g.fillRect(x+3,by+5,1,2);g.fillRect(x+4,by+6,1,2);g.fillRect(x+5,by+7,1,1);g.fillRect(x+6,by+5,1,2);g.fillRect(x+7,by+3,1,2);g.fillRect(x+8,by+2,1,1);txt(g,lab,x+12,by+3,6,'#120a20','left',false);x+=w+3}};
-  const opt=(l,v,c,d)=>{const mine=res&&res.ch[me]===v;if(fighting)button(g,W/2-74,y,148,17,l,()=>rmChoose(v),{col:c,on:mine,def:d&&!(res&&res.ch[me])});else{sqBox(g,W/2-74,y,148,17,'#161030','#3a2a5a');txt(g,l,W/2,y+5,8,'#8a7ab8','center')}chips(v,y+3);y+=20};
+  const opt=(l,v,c,d)=>{const mine=res&&res.ch[me]===v;if(fighting)button(g,W/2-74,y,148,17,l,()=>rmChoose(v),{col:c,on:mine,def:d&&!(res&&res.ch[me])});else{sqBox(g,W/2-74,y,148,17,'#161030','#3a2a5a');txt(g,l,W/2,y+5,8,'#c4b9ee','center')}chips(v,y+3);y+=20};
   if(res&&duo&&!res.done){opt('REMATCH','re','#ffd23f',true);opt('CHARACTER SELECT','cs','#ff8a3a');opt('BACK TO LOBBY','lob','#7fd8ff')}else if(res)opt('BACK TO LOBBY','lob','#7fd8ff',true);
   button(g,W/2-74,y,58,17,'LEAVE',()=>rmLeave(false),{col:'#ff8a3a'});button(g,W/2-12,y,86,17,'MAIN MENU',()=>rmLeave(true),{col:'#ff4a4a'});y+=22;
   const nmOf=id=>id===me?'YOU':fitS((rmMem(L,id)||{}).name||'PLAYER',16),oth=cfg.who.find(id=>id!==me&&!isCpuId(id)),V={re:'REMATCH',cs:'CHARACTER SELECT',lob:'BACK TO LOBBY'};
@@ -5601,22 +5612,22 @@ function renderResult(g){
   else if(spec)bigTxt(g,r.draw||!wB?'DRAW':((wB.nick&&wB.nick!=='CPU'?wB.nick:wB.ch.name)+' WINS').slice(0,22),W/2,40,wB&&(wB.nick||'').length>12?14:20,'#fff6a0','#ff7a1a');
   else bigTxt(g,r.draw?'DRAW':r.won?'YOU WIN!':'YOU LOSE',W/2,40,24,r.won||r.draw?'#fff6a0':'#ffd0d0',r.won||r.draw?'#ff7a1a':'#c02040');
   if(r.brawl&&G.brawl)brStats(g);else if(G.b4&&G.b4.cfg&&rmDuo(G.b4.cfg.kind))rmSetBox(g);else{
-  const q=wrap(g,'"'+w.ch.quote+'"',300);q.forEach((l,i)=>txt(g,l,W/2,78+i*10,8,'#d8d0ff','center'));txt(g,'- '+w.ch.name,W/2,80+q.length*10,8,w.ch.archCol,'center');}
+  const q=wrapBal(g,'"'+w.ch.quote+'"',300);q.forEach((l,i)=>txt(g,l,W/2,78+i*10,8,'#d8d0ff','center'));txt(g,'- '+w.ch.name,W/2,80+q.length*10,8,w.ch.archCol,'center');}
   let y=118;const b=(l,cb,o)=>{button(g,W/2-70,y,140,18,l,cb,o);y+=22};
   if(G.net){const N=G.net;if(N){
-      b('REMATCH',()=>{N.ready=false;G.result=null;N.live=false;G.mode='netsel';netSelBeat(true)},{def:true});b('LEAVE',()=>{NX.ctrlSend({t:'bye'});netLost('')},{col:'#ff8a3a'});b('MAIN MENU',()=>askMenu(()=>{NX.ctrlSend({t:'bye'});netLost('');newDemo();go('title')}),{col:'#ff4a4a'})}return}
+      b('REMATCH',()=>{N.ready=false;G.result=null;N.live=false;G.mode='netsel';netSelBeat(true)},{def:true});b('LEAVE',()=>{NX.ctrlSend({t:'bye'});netLost('')},{col:'#7fd8ff'});b('MAIN MENU',()=>askMenu(()=>{NX.ctrlSend({t:'bye'});netLost('');newDemo();go('title')}),{col:'#ff4a4a'})}return}
   if(G.training){b('AGAIN',()=>startMatch(),{def:true})}
   else if(G.b4){rmResultUI(g);return}
-  else if(r.brawl){y=134;b('REMATCH',()=>ADS.gate(()=>startBrawl()),{def:true});b('NEW FIGHTERS',()=>askSel(()=>ADS.gate(()=>{brSelReset();go('select')})),{col:'#ff8a3a'});b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff4a4a'});return}
-  else if(G.selMode==='vs'){y=126;b('REMATCH',()=>ADS.gate(()=>startMatch()),{def:true});b('NEW FIGHTERS',()=>askSel(()=>ADS.gate(()=>{G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')})),{col:'#ff8a3a'});b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff4a4a'});return}
+  else if(r.brawl){y=134;b('REMATCH',()=>ADS.gate(()=>startBrawl()),{def:true});b('NEW FIGHTERS',()=>askSel(()=>ADS.gate(()=>{brSelReset();go('select')})),{col:'#7fd8ff'});b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff4a4a'});return}
+  else if(G.selMode==='vs'){y=126;b('REMATCH',()=>ADS.gate(()=>startMatch()),{def:true});b('NEW FIGHTERS',()=>askSel(()=>ADS.gate(()=>{G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')})),{col:'#7fd8ff'});b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff4a4a'});return}
   else if(G.selMode==='tag'){y=126;b('REMATCH',()=>ADS.gate(()=>startTagMatch(true)),{def:true});b('NEW TEAMS',()=>askSel(()=>ADS.gate(()=>{G.sel={p1:null,p1b:null,p2:null,p2b:null,c1:0,c1b:0,c2:0,c2b:0,info:0};go('select')})),{col:'#7fd8ff'});b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff4a4a'});return}
-  else if(champ){y=126;b('AGAIN?',()=>ADS.gate(()=>arcadeAgain()),{def:true});b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff8a3a'});return}
+  else if(champ){y=126;b('AGAIN?',()=>ADS.gate(()=>arcadeAgain()),{def:true});b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff4a4a'});return}
   else if(r.won){y=126;b('NEXT FIGHT',()=>ADS.gate(()=>{const go=()=>{G.sel.p2=G.ladder[G.ladderIdx];G.stage=G.sel.p2===BOSS_ID?BOSS_STAGE:nextFightStage(G.lastFightStage??G.stage);G.lastFightStage=G.stage;startMatch()};
     if(G.ladderIdx%3===0&&G.ladderIdx<G.ladder.length){G.selMode='arcade';const k=(G.ladderIdx/3-1)%BONUS_TYPES.length;startBonus(BONUS_TYPES[k],go)}else go()}),{def:true})}
   else{b('CONTINUE',()=>ADS.gate(()=>{startMatch()}),{def:true})}
   if(G.training||!r.won)b('CHARACTER SELECT',()=>askSel(()=>ADS.gate(()=>{/* arcade loss: pick a new fighter and carry on from the fight you lost, not fight 1 */
     G.arcResume=(G.selMode==='arcade'&&!r.won&&G.ladder.length)?{ladder:G.ladder.slice(),idx:G.ladderIdx,stage:G.stage,last:G.lastFightStage}:null;
-    G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')})),{col:'#ff8a3a'});
+    G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')})),{col:'#7fd8ff'});
   b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff4a4a'});
 }
 function renderOverlay(){
@@ -6250,10 +6261,10 @@ function renderBonusHUD(g){const B=G.bonus;if(!B)return;drawBanner(g);
     txt(g,B.res.good?'REWARD: FULL SUPER METER NEXT FIGHT':'NO REWARD THIS TIME',W/2,112,8,B.res.good?'#9dffcf':'#aaa','center');
     button(g,W/2-60,132,120,20,'NEXT FIGHT',()=>{const a=B.after;G.bonus=null;a&&a()},{def:true});return}
   if(G.paused&&G.ml){renderMoveList(g);return}
-  if(G.paused){g.fillStyle='rgba(6,3,16,0.8)';g.fillRect(0,0,W,H);bigTxt(g,'PAUSE',W/2,34,16);button(g,W/2-70,56,140,18,'RESUME',()=>{G.paused=false},{def:true});button(g,W/2-70,80,140,18,'RESTART',()=>{G.paused=false;startBonus(B.type,B.after)});
-    button(g,W/2-70,104,140,18,'MOVE LIST',()=>{G.ml={tag:0,stance:null};SFX.sel()},{col:'#ffd23f'});
-    button(g,W/2-70,128,140,18,'SETTINGS',()=>{G.setFrom='bonus';G.setWarn=null;G.setRestart=false;go('settings')},{col:'#b48cff'});
-    if(B.free)button(g,W/2-70,152,140,18,'CHARACTER SELECT',()=>askSel(()=>{G.paused=false;G.bonus=null;G.selMode='bonus';G.training=false;G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')}),{col:'#ff8a3a'});
+  if(G.paused){g.fillStyle='rgba(6,3,16,0.8)';g.fillRect(0,0,W,H);bigTxt(g,'PAUSE',W/2,34,16);button(g,W/2-70,56,140,18,'RESUME',()=>{G.paused=false},{def:true});button(g,W/2-70,80,140,18,'RESTART',()=>{G.paused=false;startBonus(B.type,B.after)},{col:'#7fd8ff'});
+    button(g,W/2-70,104,140,18,'MOVE LIST',()=>{G.ml={tag:0,stance:null};SFX.sel()},{col:'#7fd8ff'});
+    button(g,W/2-70,128,140,18,'SETTINGS',()=>{G.setFrom='bonus';G.setWarn=null;G.setRestart=false;go('settings')},{col:'#7fd8ff'});
+    if(B.free)button(g,W/2-70,152,140,18,'CHARACTER SELECT',()=>askSel(()=>{G.paused=false;G.bonus=null;G.selMode='bonus';G.training=false;G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')}),{col:'#7fd8ff'});
     button(g,W/2-70,B.free?176:152,140,18,B.free?'QUIT TO MENU':'SKIP (NO REWARD)',()=>{if(B.free)askMenu(()=>{G.paused=false;G.bonus=null;newDemo();go('title')});else{G.paused=false;const a=B.after;G.bonus=null;a&&a()}},{col:'#ff4a4a'});return}
 }
 function startFreeBonus(){G.selMode='bonus';startBonus(G.bonusType||'car',null)}
@@ -6848,7 +6859,7 @@ function b4Pump(){const B=G.b4;if(!B)return;const now=performance.now();
 /* ---------- LOBBY screen: people, queue, rules ---------- */
 function renderB4Lobby(g){const B=G.b4;if(!B)return;menuBg(g);const L=B.L;
   bigTxt(g,(L?RM_NAME[L.kind]:'')+' ROOM',W/2,14,14,'#ffffff',L&&L.kind==='brawl'?'#ff8a3a':L&&L.kind==='tag'?'#c08aff':'#ffd23f');button(g,4,2,24,13,'<',()=>b4Lost(''));
-  txt(g,B.code||'-----',W-6,4,8,'#fff6a0','right');txt(g,'CODE',W-54,4,8,'#9a8fc8','right');
+  txt(g,B.code||'-----',W-6,4,8,'#fff6a0','right');txt(g,'CODE',W-54,4,8,'#c4b9ee','right');
   if(L)txt(g,L.pub?'PUBLIC':'PRIVATE',W-6,15,8,L.pub?'#9dffcf':'#c08aff','right');
   if(!L){txt(g,'JOINING ROOM'+'.'.repeat((G.tick>>4)%4),W/2,100,8,'#7fd8ff','center');return}
   if(L.phase==='match'&&!B.host){sqBox(g,40,H-44,W-80,20,'rgba(10,6,24,0.85)');txt(g,'MATCH IN PROGRESS - JOINING AS A SPECTATOR'+'.'.repeat((G.tick>>4)%4),W/2,H-38,8,'#7fd8ff','center')}
@@ -6861,7 +6872,7 @@ function renderB4Lobby(g){const B=G.b4;if(!B)return;menuBg(g);const L=B.L;
     const playing=who.includes(id),qi=i-who.filter(x=>!isCpuId(x)).length,c=sp?'#3a5a7a':L.kind==='brawl'&&L.teams?BR_TEAM[L.tm[id]|0]:playing?'#ffd23f':'#5a4a8a';
     g.save();sqPath(g,8.5,y+0.5,W-17,13);g.clip();g.fillStyle=c;g.fillRect(8,y,L.teams&&L.kind==='brawl'&&!sp?13:5,14);g.restore();sqBox(g,8,y,W-16,14,null,c);
     if(L.kind==='brawl'&&L.teams&&!sp){txt(g,(L.tm[id]|0)?'B':'R',15,y+3,8,'#120a20','center',false);if(B.host)BTN.push({x:4,y,w:20,h:14,cb:()=>{L.tm[id]=(L.tm[id]|0)^1;SFX.sel();b4Push()}})}
-    const tag=sp?'WATCH':playing?'PLAYING':qi===0?'NEXT':(qi+1)+(qi===1?'ND':qi===2?'RD':'TH');txt(g,tag,26,y+3,8,sp?'#7fd8ff':playing?'#ffd23f':qi===0?'#5aff8a':'#9a8fc8');
+    const tag=sp?'WATCH':playing?'PLAYING':qi===0?'NEXT':(qi+1)+(qi===1?'ND':qi===2?'RD':'TH');txt(g,tag,26,y+3,8,sp?'#7fd8ff':playing?'#ffd23f':qi===0?'#5aff8a':'#c4b9ee');
     let nx=88;if(rmDuo(L.kind)&&L.champ===id&&L.streak){g.fillStyle='#ffd23f';g.fillRect(nx,y+6,9,4);g.fillRect(nx,y+3,2,3);g.fillRect(nx+3.5,y+3,2,3);g.fillRect(nx+7,y+3,2,3);nx+=12}
     const champ=rmDuo(L.kind)&&L.champ===id&&L.streak;if(champ){txt(g,'x'+L.streak,nx,y+3,8,'#ffd23f');nx+=(String(L.streak).length+1)*8+6}/* win streak right after the crown: short, so the name keeps its room */
     txt(g,fitS(m.name||'PLAYER',Math.min(18,Math.floor((W-118-nx)/8))),nx,y+3,8,mine?'#9dffcf':'#fff');
@@ -6877,7 +6888,7 @@ function renderB4Lobby(g){const B=G.b4;if(!B)return;menuBg(g);const L=B.L;
   const goL=B.host?(B.goAt?Math.max(1,Math.ceil((B.goAt-performance.now())/1000)):0):L.goLeft|0,rdyL=B.host?(B.rdyEnd?Math.max(0,Math.ceil((B.rdyEnd-performance.now())/1000)):0):L.rdyLeft|0,inLine=L.order.includes(B.id);
   const note=B.note&&performance.now()-B.noteT<4000?B.note:'';
   const msg=note?note:goL&&!why?'EVERYONE READY - STARTING IN '+goL:why&&B.host?why:rdyL&&inLine&&!me.ready?'READY UP IN '+rdyL+'s OR MOVE TO SPECTATORS':rdyL?'WAITING FOR PLAYERS TO READY UP - '+rdyL+'s':B.host?(me.spec?'YOU ARE WATCHING - IT STARTS WHEN ALL ARE READY':me.ready?'WAITING FOR PLAYERS TO READY UP':L.teams&&L.kind==='brawl'?'TAP R/B TO SWAP TEAMS':'TAP READY WHEN YOU ARE SET'):me.spec?'YOU ARE WATCHING - TAP PLAY TO JOIN THE LINE':me.ready?'WAITING FOR THE HOST TO START':(rmDuo(L.kind)?'WINNER STAYS ON - TAP READY':'TAP READY WHEN YOU ARE SET');
-  txt(g,msg,W/2,168,8,note?'#ff8a3a':goL&&!why?'#5aff8a':rdyL&&inLine&&!me.ready?'#ffd23f':B.host&&why?'#ff8a3a':'#9a8fc8','center');
+  txt(g,msg,W/2,168,8,note?'#ff8a3a':goL&&!why?'#5aff8a':rdyL&&inLine&&!me.ready?'#ffd23f':B.host&&why?'#ff8a3a':'#c4b9ee','center');
   const roleB=(x,w)=>button(g,x,184,w,22,me.spec?'PLAY':'SPECTATE',()=>rmMyRole(!me.spec),{col:me.spec?'#5aff8a':'#7fd8ff'});/* SPECTATE: only watch. PLAY: join the back of the line */
   if(B.host){button(g,8,184,86,22,NATIVE||navigator.share?'SHARE CODE':'COPY CODE',()=>{NU.code=B.code;shareCode()},{col:'#9dffcf'});button(g,100,184,114,22,'ROOM SETTINGS',()=>{B.setOpen=true;SFX.sel()},{col:'#ff8a3a'});roleB(220,78);{/* host's ready: START when everyone else is ready (goes at once), otherwise READY / NOT READY */const others=L.order.every(id=>id==='H'||(rmMem(L,id)||{}).ready),canGo=!why&&L.order.length>0&&others;
     if(me.spec)button(g,304,184,72,22,'START',()=>{if(canGo)rmToSelect()},{col:canGo?'#5aff8a':'#5a5080',def:canGo});
@@ -6898,9 +6909,9 @@ function rmSettingList(L){const wrapN=(v,d,lo,hi)=>{v+=d;return v>hi?lo:v<lo?hi:
 function rmSettingsPop(g){const B=G.b4,L=B.L,host=B.host;BTN.length=0;g.fillStyle='rgba(4,2,12,0.8)';g.fillRect(0,0,W,H);const px=14,py=4,pw=W-28,ph=H-8;sqBox(g,px,py,pw,ph,'#1a1036',host?'#ff8a3a':'#7fd8ff',2);
   bigTxt(g,host?'ROOM SETTINGS':'ROOM INFO',W/2,py+14,14,'#ffffff',host?'#ff8a3a':'#7fd8ff');
   const R=rmSettingList(L),st=Math.min(16,Math.floor(140/R.length)),/* 9 rows (Brawl) stay clear of the note underneath */bh=st-1,x=px+22,bx=x+128,bw=170;
-  R.forEach(([lab,val,step,col],i)=>{const y=py+32+i*st,v=fitS(val,15);txt(g,lab,x,y+Math.floor((bh-7)/2),8,'#9a8fc8');
+  R.forEach(([lab,val,step,col],i)=>{const y=py+32+i*st,v=fitS(val,15);txt(g,lab,x,y+Math.floor((bh-7)/2),8,'#c4b9ee');
     if(host){const go=d=>()=>{step(d);SFX.sel();b4Push()};arrowSel(g,bx,y,bw,bh,v,col,go(-1),go(1),false)}else{sqBox(g,bx,y,bw,bh,'#120a26','#2a2040');txt(g,v,bx+bw/2,y+Math.floor((bh-7)/2),8,'#fff','center')}});
-  txt(g,host?'CHANGES APPLY FROM THE NEXT MATCH':'ONLY THE HOST CAN CHANGE THESE',W/2,py+ph-36,8,'#9a8fc8','center');
+  txt(g,host?'CHANGES APPLY FROM THE NEXT MATCH':'ONLY THE HOST CAN CHANGE THESE',W/2,py+ph-36,8,'#c4b9ee','center');
   button(g,W/2-60,py+ph-24,120,18,host?'DONE':'CLOSE',()=>{B.setOpen=false;SFX.sel()},{col:host?'#9dffcf':'#7fd8ff',def:true})}
 
 /* connection strength: 5 bars, green = strong, yellow = medium, red = weak (from the ping to the host) */
@@ -6932,13 +6943,13 @@ function renderB4Sel(g){const B=G.b4;if(!B||!B.L){G.mode='b4lobby';return}const 
       row(119,'1',p.c,p.ci,d=>{meP.ci=stepCi(CH[meP.c],meP.ci|0,d);rmSendPick()});row(134,'2',p.c2,p.ci2,d=>{meP.ci2=stepCi(CH[meP.c2],meP.ci2|0,d);rmSendPick()});
       const t=(locked(id)?'OK ':'')+(me?'YOU':fitS(nick(id),14)),w=t.length*8+6;sqBox(g,left?7:W-7-w,104,w,12,BK);txt(g,t,left?10:W-10,106,8,locked(id)?'#9dffcf':'#c8c0e8',left?'left':'right')}
     else if(duo){sel2Name(g,nmOf(p.c),left?10:W-10,left?'left':'right',col,tagOf(id));sub(id,left?10:W-10,135,left?'left':'right',p.c,p.ci,d=>{meP.ci=stepCi(CH[meP.c],meP.ci|0,d);LS.set('b4pick',meP.c);rmSendPick()})}
-    else{const x=xs[i],l=tagOf(id),nm=nmOf(p.c),tw=l.length*6+5,w=tw+4+nm.length*8,x0=Math.round(x-w/2);sqBox(g,x0,121,tw,10,col);txt(g,l,x0+3,123,6,chipInk(col),'left',false);txt(g,nm,x0+tw+4,122,8,p.c?'#fff':'#9a8fc8');
+    else{const x=xs[i],l=tagOf(id),nm=nmOf(p.c),tw=l.length*6+5,w=tw+4+nm.length*8,x0=Math.round(x-w/2);sqBox(g,x0,121,tw,10,col);txt(g,l,x0+3,123,6,chipInk(col),'left',false);txt(g,nm,x0+tw+4,122,8,p.c?'#fff':'#c4b9ee');
       if(!isCpuId(id))sub(id,x,135,'center',p.c,p.ci,d=>{meP.ci=stepCi(CH[meP.c],meP.ci|0,d);LS.set('b4pick',meP.c);rmSendPick()})}});
   if(duo)bigTxt(g,'VS',W/2,96,20,'#fff6a0','#ff7a1a');
   /* top bar: BACK (leave), title, timer, LOCK IN */
   button(g,6,3,56,15,'<',()=>b4Lost(''));
   const q=L.order.indexOf(B.id)-who.filter(x=>!isCpuId(x)).length,amSpec=!!(rmMem(L,B.id)||{}).spec;
-  txt(g,playing?RM_NAME[L.kind]+' ROOM':amSpec?'YOU ARE SPECTATING':q<=0?'YOU ARE NEXT IN LINE':'YOU ARE '+(q+1)+(q===1?'ND':q===2?'RD':'TH')+' IN LINE',(68+W-140)/2,7,8,playing?'#ffd23f':'#9a8fc8','center');
+  txt(g,playing?RM_NAME[L.kind]+' ROOM':amSpec?'YOU ARE SPECTATING':q<=0?'YOU ARE NEXT IN LINE':'YOU ARE '+(q+1)+(q===1?'ND':q===2?'RD':'TH')+' IN LINE',(68+W-140)/2,7,8,playing?'#ffd23f':'#c4b9ee','center');
   if(!B.host&&G.tick%60===0&&L.selLeft>0)L.selLeft--;txt(g,'0:'+String(Math.max(0,L.selLeft|0)).padStart(2,'0'),W-108,7,8,'#fff','right');
   {const nl=who.filter(locked).length,t=playing||amSpec?nl+' OF '+who.length+' LOCKED IN':'WATCHING - NEXT PICK: '+nmOf(meP.c)+(TAG?' + '+nmOf(meP.c2):''),w=t.length*8+8;sqBox(g,Math.round(W/2-w/2),20,w,12,BK);txt(g,t,W/2,22,8,playing?'#9a8fc8':'#9dffcf','center')}
   if(playing)button(g,W-102,2,96,17,meP.lock?'UNLOCK':'LOCK IN',()=>{meP.lock=!meP.lock;rmSendPick();SFX.ok()},{col:meP.lock?'#ff8a3a':'#5aff8a',def:!meP.lock});
@@ -7022,13 +7033,13 @@ function qmTick(){if(!QM.on||G.net)return;const now=performance.now(),el=(now-QM
     else if(j.s==='join'&&j.code){QM.phase='joining';QM.opp=j.name||'PLAYER';QM.foundT=performance.now();NX.close();clearTimeout(NU.recT);NU.status='';joinOnline(j.code)}})
    .catch(()=>{QM.busy=false;if(++QM.fail>=4)NU.tip='MATCHMAKER NOT RESPONDING - STILL TRYING'})}
 function renderQuick(g){const el=Math.max(0,(performance.now()-QM.t0)/1000),mm=Math.floor(el/60),ss=Math.floor(el%60);
-  bigTxt(g,'QUICK MATCH',W/2,20,16,'#ffffff','#7fd8ff');button(g,4,2,24,13,'<',()=>{qmStop();NU.view='main'});
+  head(g,'QUICK MATCH');button(g,4,2,24,13,'<',()=>{qmStop();NU.view='main'});
   modeLabel(g,W/2-60,38,120,16,'VERSUS','#ffd23f');
   const cx=W/2,cy=90;if(QM.phase==='search'){for(let i=0;i<12;i++){const a=i/12*6.283+G.tick*0.08,al=((i+(G.tick>>2))%12)/12;g.fillStyle='rgba(127,216,255,'+al.toFixed(2)+')';g.fillRect(Math.round(cx+Math.cos(a)*25-2),Math.round(cy+Math.sin(a)*25-2),4,4)}
     txt(g,mm+':'+String(ss).padStart(2,'0'),cx,cy-4,8,'#fff','center');
     txt(g,el>20?'SEARCHING EVERYWHERE'+'.'.repeat((G.tick>>4)%4):el>10?'SEARCHING NEARBY REGIONS'+'.'.repeat((G.tick>>4)%4):'SEARCHING NEAR YOU'+'.'.repeat((G.tick>>4)%4),W/2,124,8,'#7fd8ff','center');
-    txt(g,el<=20?'WIDENING THE SEARCH IN 0:'+String(Math.ceil((el>10?20:10)-el)).padStart(2,'0'):(QM.others?QM.others+' OTHER'+(QM.others>1?'S':'')+' SEARCHING':'IT CAN TAKE A MINUTE AT QUIET TIMES'),W/2,136,8,'#5a5080','center')}
-  else{bigTxt(g,'OPPONENT FOUND!',W/2,96,16,'#fff6a0','#ffd23f');txt(g,QM.opp,W/2,116,8,'#7fd8ff','center');txt(g,'CONNECTING'+'.'.repeat((G.tick>>4)%4),W/2,130,8,'#9a8fc8','center')}
+    txt(g,el<=20?'WIDENING THE SEARCH IN 0:'+String(Math.ceil((el>10?20:10)-el)).padStart(2,'0'):(QM.others?QM.others+' OTHER'+(QM.others>1?'S':'')+' SEARCHING':'IT CAN TAKE A MINUTE AT QUIET TIMES'),W/2,136,8,'#c4b9ee','center')}
+  else{bigTxt(g,'OPPONENT FOUND!',W/2,96,16,'#fff6a0','#ffd23f');txt(g,QM.opp,W/2,116,8,'#7fd8ff','center');txt(g,'CONNECTING'+'.'.repeat((G.tick>>4)%4),W/2,130,8,'#c4b9ee','center')}
   button(g,W/2-60,170,120,20,'CANCEL',()=>{qmStop();NU.view='main'},{col:'#ff4a4a'});
   if(NU.tip)txt(g,NU.tip,W/2,196,8,'#ff8a3a','center');qmTick()}
 /* ---------- PUBLIC ROOMS: a public room's host says "still here" to the matchmaker every few seconds; Find a Room lists them */
@@ -7038,26 +7049,26 @@ function roomUnlist(){if(!NU.listed)return;NU.listed=null;NU.beatT=0;if(MM_API)m
 const FR={rooms:null,any:false,t:0,busy:false};
 function frFetch(force){const t=performance.now();if(!MM_API||FR.busy||(!force&&t-FR.t<4000))return;FR.t=t;FR.busy=true;
   mmPost('/rooms/list',{ver:NET_VER(),any:FR.any}).then(j=>{FR.busy=false;FR.rooms=j.rooms||[];if(j.online!=null)NU.online=j.online}).catch(()=>{FR.busy=false;if(!FR.rooms)FR.rooms=[];NU.tip='COULD NOT REACH THE ROOM LIST'})}
-function renderFind(g){bigTxt(g,'FIND A ROOM',W/2,18,16,'#ffffff','#7fd8ff');frFetch(false);
+function renderFind(g){head(g,'FIND A ROOM');frFetch(false);
   arrowSel(g,W/2-60,32,120,16,FR.any?'ANYWHERE':'NEAR YOU','#7fd8ff',()=>{FR.any=!FR.any;FR.rooms=null;frFetch(true);SFX.sel()},()=>{FR.any=!FR.any;FR.rooms=null;frFetch(true);SFX.sel()},false);
   if(!MM_API){txt(g,'ROOM LIST IS NOT SET UP YET',W/2,100,8,'#ff8a3a','center');return}
   if(FR.rooms===null){txt(g,'LOOKING FOR ROOMS'+'.'.repeat((G.tick>>4)%4),W/2,100,8,'#7fd8ff','center')}
-  else if(!FR.rooms.length){txt(g,'NO PUBLIC ROOMS '+(FR.any?'RIGHT NOW':'NEAR YOU'),W/2,92,8,'#fff','center');txt(g,FR.any?'CREATE ONE AND OTHERS CAN JOIN YOU':'TRY ANYWHERE, OR CREATE ONE',W/2,106,8,'#5a5080','center')}
-  else{txt(g,'HOST',14,54,8,'#5a5080');txt(g,'GAME',150,54,8,'#5a5080');txt(g,'PLAYERS',252,54,8,'#5a5080','center');txt(g,'STATUS',370,54,8,'#5a5080','right');
+  else if(!FR.rooms.length){txt(g,'NO PUBLIC ROOMS '+(FR.any?'RIGHT NOW':'NEAR YOU'),W/2,92,8,'#fff','center');txt(g,FR.any?'CREATE ONE AND OTHERS CAN JOIN YOU':'TRY ANYWHERE, OR CREATE ONE',W/2,106,8,'#c4b9ee','center')}
+  else{txt(g,'HOST',14,54,8,'#5a5080');txt(g,'GAME',150,54,8,'#5a5080');txt(g,'PLAYERS',252,54,8,'#c4b9ee','center');txt(g,'STATUS',370,54,8,'#5a5080','right');
     FR.rooms.slice(0,5).forEach((r,i)=>{const y=64+i*21,live=r.st==='match'&&r.n<r.max,open=r.st==='open'||live,c=r.game==='1v1'?'#ffd23f':r.game==='tag'?'#9dffcf':r.game==='tbrawl'?'#c08aff':'#ff8a3a';
       sqBox(g,8,y,368,19,open?'#1c1234':'#150e26',open?'#5a4a8a':'#2a2040');
       const tc=open?'#fff':'#5a5080';txt(g,fitS(r.name,16),14,y+6,8,tc);txt(g,{['1v1']:'VERSUS',tag:'TAG',brawl:'BRAWL',tbrawl:'TEAM BRAWL'}[r.game]||'?',150,y+6,8,open?c:'#5a5080');
       txt(g,r.n+'/'+r.max,252,y+6,8,tc,'center');txt(g,live?'IN MATCH':open?(r.where==='near'?'NEAR':'FAR'):'FULL',370,y+6,8,live?'#7fd8ff':open?(r.where==='near'?'#5aff8a':'#ffd23f'):'#5a5080','right');
       if(open)BTN.push({x:8,y,w:368,h:19,cb:()=>{SFX.ok();NU.view='main';joinOnline(r.code,'list')}})});
-    if(FR.rooms.length>5)txt(g,'+'+(FR.rooms.length-5)+' MORE - REFRESH TO SHUFFLE',W/2,170,8,'#5a5080','center')}
+    if(FR.rooms.length>5)txt(g,'+'+(FR.rooms.length-5)+' MORE - REFRESH TO SHUFFLE',W/2,170,8,'#c4b9ee','center')}
   button(g,22,182,110,20,'REFRESH',()=>{FR.rooms=null;frFetch(true);SFX.sel()},{col:'#7fd8ff'});button(g,W-148,182,126,20,'CREATE ROOM',()=>{NU.view='create';SFX.sel()},{col:'#9dffcf',def:true});
-  txt(g,'TAP A ROOM TO JOIN - IN MATCH = WATCH FIRST',W/2,208,8,'#5a5080','center')}
+  txt(g,'TAP A ROOM TO JOIN - IN MATCH = WATCH FIRST',W/2,208,8,'#c4b9ee','center')}
 function crOpt(){return LS.get('crOpt',null)||{game:'brawl',pub:true}}
-function renderCreate(g){const o=crOpt(),sv=()=>{LS.set('crOpt',o);SFX.sel()};bigTxt(g,'CREATE ROOM',W/2,18,16,'#ffffff','#7fd8ff');
+function renderCreate(g){const o=crOpt(),sv=()=>{LS.set('crOpt',o);SFX.sel()};head(g,'CREATE ROOM');
   const brawlOK=brawlOn();if(!brawlOK&&o.game==='brawl')o.game='1v1';
   if(!['1v1','tag','brawl'].includes(o.game))o.game='1v1';const gl=brawlOK?['1v1','tag','brawl']:['1v1','tag'],gstep=d=>{o.game=gl[(gl.indexOf(o.game)+d+gl.length)%gl.length];sv()};
   o.max=clamp(o.max|0||RM_MAX,2,RM_MAX);o.priv=clamp(o.priv|0,0,o.max-1);const wrapN=(v,d,lo,hi)=>{v+=d;return v>hi?lo:v<lo?hi:v},x=W/2-140,lw=124,bw=156;
-  const row=(y,lab,val,col,st,dim)=>{txt(g,lab,x,y+4,8,dim?'#4a4068':'#9a8fc8');arrowSel(g,x+lw,y,bw,15,val,dim?'#4a4068':col,()=>st(-1),()=>st(1),false)};
+  const row=(y,lab,val,col,st,dim)=>{txt(g,lab,x,y+4,8,dim?'#4a4068':'#c4b9ee');arrowSel(g,x+lw,y,bw,15,val,dim?'#4a4068':col,()=>st(-1),()=>st(1),false)};
   row(42,'GAME',{['1v1']:'VERSUS',tag:'TAG',brawl:'BRAWL (3-4)'}[o.game],'#ff8a3a',gstep);
   row(62,'WHO CAN JOIN',o.pub?'PUBLIC':'PRIVATE','#9dffcf',()=>{o.pub=!o.pub;sv()});
   row(82,'MAX PLAYERS',String(o.max),'#ffd23f',d=>{o.max=wrapN(o.max,d,2,RM_MAX);o.priv=Math.min(o.priv,o.max-1);sv()});
@@ -7073,40 +7084,40 @@ function renderMFound(g){const N=G.net;menuBg(g);const t=G.tick-(N&&N.mfT||0);
   bigTxt(g,'MATCH FOUND!',W/2,26,20,'#fff6a0','#ffd23f');
   const me=myNick(),op=(N&&N.rname)||QM.opp||'PLAYER';
   for(const [i,nm,c,lab] of [[0,me,'#ffd23f','YOU'],[1,op,'#7fd8ff','OPPONENT']]){const x=i?W-160:8;sqBox(g,x,58,152,70,'#1c1234',c);
-    txt(g,fitS(nm,18),x+76,82,8,i?'#7fd8ff':'#fff6a0','center');txt(g,lab,x+76,104,8,'#9a8fc8','center')}
+    txt(g,fitS(nm,18),x+76,82,8,i?'#7fd8ff':'#fff6a0','center');txt(g,lab,x+76,104,8,'#c4b9ee','center')}
   bigTxt(g,'VS',W/2,93,24,'#ffffff','#ff4a4a');
   if(N&&N.ping){const ms=Math.round(N.ping),c=ms<60?'#5aff8a':ms<120?'#ffd23f':'#ff5a4a';txt(g,ms+'MS',W/2,150,8,c,'center')}
   txt(g,'PICK YOUR FIGHTER IN '+Math.max(1,3-Math.floor(t/60)),W/2,184,8,'#fff','center');
   if(t>=170)G.mode='netsel'}
 function renderNet(g){
   menuBg(g);
-  bigTxt(g,'VERSUS PLAY',W/2,22,16,'#ffffff','#7fd8ff');
+  head(g,'VERSUS PLAY');
   if(!(NU.view==='quick'&&QM.on))button(g,4,2,24,13,'<',()=>{roomUnlist();NU.pub=false;NX.close();NU.status='';NU.err='';hidePanel();if(NU.view==='friends'&&NU.status===''){NU.view='main';return}go('title')});
   if(NU.view==='quick'&&QM.on){menuBg(g);BTN.length=0;renderQuick(g)}
-  else if(NU.status==='hosting'){if(NU.pub&&NU.code&&!G.net)roomBeat({code:NU.code,game:'1v1',n:1,max:2});txt(g,NU.pub?'PUBLIC ROOM - LISTED IN FIND A ROOM':'PRIVATE ROOM - CODE ONLY',W/2,40,8,NU.pub?'#9dffcf':'#c08aff','center');txt(g,'YOUR ROOM CODE',W/2,52,8,'#9a8fc8','center');bigTxt(g,NU.code,W/2,82,32,'#fff6a0','#ffd23f');
+  else if(NU.status==='hosting'){if(NU.pub&&NU.code&&!G.net)roomBeat({code:NU.code,game:'1v1',n:1,max:2});txt(g,NU.pub?'PUBLIC ROOM - LISTED IN FIND A ROOM':'PRIVATE ROOM - CODE ONLY',W/2,40,8,NU.pub?'#9dffcf':'#c08aff','center');txt(g,'YOUR ROOM CODE',W/2,52,8,'#c4b9ee','center');bigTxt(g,NU.code,W/2,82,32,'#fff6a0','#ffd23f');
     txt(g,'TELL YOUR FRIEND TO PRESS',W/2,110,8,'#fff','center');txt(g,'JOIN WITH CODE AND ENTER THIS',W/2,120,8,'#fff','center');
     if(NU.recon)txt(g,'RECONNECTING'+'.'.repeat((G.tick>>4)%4),W/2,140,8,'#ff8a3a','center');else txt(g,'WAITING'+'.'.repeat((G.tick>>4)%4),W/2,140,8,'#7fd8ff','center');
     const cp=NU.copied!=null&&Math.abs(G.tick-Math.abs(NU.copied))<150;
-    txt(g,cp?(NU.copied>0?'CODE COPIED - PASTE IT TO YOUR FRIEND':'COPY FAILED - TYPE THE CODE IN YOUR MESSAGE'):'SEND IT, THEN COME BACK HERE',W/2,160,8,cp?(NU.copied>0?'#9dffcf':'#ff8a3a'):'#5a5080','center');if(TURN_API&&NU.relay)txt(g,'RELAY '+NU.relay,W-6,H-10,8,NU.relay==='READY'?'#9dffcf':'#ff8a3a','right');
+    txt(g,cp?(NU.copied>0?'CODE COPIED - PASTE IT TO YOUR FRIEND':'COPY FAILED - TYPE THE CODE IN YOUR MESSAGE'):'SEND IT, THEN COME BACK HERE',W/2,160,8,cp?(NU.copied>0?'#9dffcf':'#ff8a3a'):'#c4b9ee','center');if(TURN_API&&NU.relay)txt(g,'RELAY '+NU.relay,W-6,H-10,8,NU.relay==='READY'?'#9dffcf':'#ff8a3a','right');
     button(g,W/2-124,178,120,18,NATIVE||navigator.share?'SHARE CODE':'COPY CODE',()=>shareCode(),{col:'#9dffcf',def:true});
     button(g,W/2+4,178,120,18,'CANCEL',()=>{roomUnlist();NU.pub=false;NX.close();clearTimeout(NU.recT);NU.recon=false;NU.status=''},{col:'#ff4a4a'})}
-  else if(NU.status==='joining'){txt(g,'CONNECTING'+'.'.repeat((G.tick>>4)%4),W/2,100,8,'#7fd8ff','center');if(NU.tip)txt(g,NU.tip,W/2,116,8,'#9a8fc8','center');button(g,W/2-60,178,120,18,'CANCEL',()=>{NX.close();NU.status=''},{col:'#ff4a4a'})}
+  else if(NU.status==='joining'){txt(g,'CONNECTING'+'.'.repeat((G.tick>>4)%4),W/2,100,8,'#7fd8ff','center');if(NU.tip)txt(g,NU.tip,W/2,116,8,'#c4b9ee','center');button(g,W/2-60,178,120,18,'CANCEL',()=>{NX.close();NU.status=''},{col:'#ff4a4a'})}
   else if(NU.view==='find'){menuBg(g);BTN.length=0;button(g,4,2,24,13,'<',()=>{NU.view='main';NU.tip=''});renderFind(g)}
   else if(NU.view==='create'){menuBg(g);BTN.length=0;button(g,4,2,24,13,'<',()=>{NU.view='main'});renderCreate(g)}
   else if(NU.view!=='friends'){/* main: your name + four ways to play */
     sqBox(g,W/2-150,36,300,30,'#1c1234','#9dffcf');
-    txt(g,'YOUR NAME',W/2-142,40,8,'#9a8fc8');txt(g,myNick(),W/2-142,52,8,'#fff6a0');button(g,W/2+92,42,52,18,'NEW',()=>{LS.set('nick',genNick());SFX.sel()},{col:'#9dffcf'});
-    let y=70;const b=(l,cb,o,sub)=>{button(g,W/2-90,y,180,18,l,cb,o);txt(g,sub,W/2,y+20,8,'#5a5080','center');y+=31};
+    txt(g,'YOUR NAME',W/2-142,40,8,'#c4b9ee');txt(g,myNick(),W/2-142,52,8,'#fff6a0');button(g,W/2+92,42,52,18,'NEW',()=>{LS.set('nick',genNick());SFX.sel()},{col:'#9dffcf'});
+    let y=70;const b=(l,cb,o,sub)=>{button(g,W/2-90,y,180,18,l,cb,o);txt(g,sub,W/2,y+20,8,'#c4b9ee','center');y+=31};
     b('QUICK MATCH',()=>{NU.err='';qmStart()},{def:true},'PLAY SOMEONE NEAR YOU');
     b('FIND A ROOM',()=>{NU.err='';NU.tip='';FR.rooms=null;NU.view='find';frFetch(true);SFX.sel()},{col:'#7fd8ff'},'BROWSE PUBLIC ROOMS');
-    b('CREATE ROOM',()=>{NU.err='';NU.view='create';SFX.sel()},{col:'#9dffcf'},brawlOn()?'VERSUS, TAG OR BRAWL':'VERSUS OR TAG');
-    b('JOIN WITH CODE',()=>{NU.err='';panelJoin()},{col:'#c08aff'},'A FRIEND\'S ROOM CODE');
+    b('CREATE ROOM',()=>{NU.err='';NU.view='create';SFX.sel()},{col:'#7fd8ff'},brawlOn()?'VERSUS, TAG OR BRAWL':'VERSUS OR TAG');
+    b('JOIN WITH CODE',()=>{NU.err='';panelJoin()},{col:'#7fd8ff'},'A FRIEND\'S ROOM CODE');
     mmStats();if(MM_API&&NU.online!=null){NU.onlY=G.tick;const ot=NU.online+' PLAYER'+(NU.online===1?'':'S')+' ONLINE';sqBox(g,Math.round(W/2+4-ot.length*4-9),H-10,5,5,'#5aff8a');txt(g,ot,W/2+4,H-12,8,'#9dffcf','center')}}
-  else{let y=72;const b=(l,cb,o,sub)=>{button(g,W/2-90,y,180,20,l,cb,o);if(sub)txt(g,sub,W/2,y+22,8,'#5a5080','center');y+=sub?38:26};
+  else{let y=72;const b=(l,cb,o,sub)=>{button(g,W/2-90,y,180,20,l,cb,o);if(sub)txt(g,sub,W/2,y+22,8,'#c4b9ee','center');y+=sub?38:26};
     b('HOST ONLINE',()=>hostOnline(),{def:true},'GET A ROOM CODE TO SHARE');
     b('JOIN ONLINE',()=>{NU.err='';panelJoin()},{col:'#7fd8ff'},'ENTER A FRIEND\'S CODE');
     if(brawlOn())b('HOST BRAWL ROOM',()=>b4HostStart(),{col:'#ff8a3a'},'3-4 PLAYERS, CPUS FILL EMPTY SEATS');
-    txt(g,EMBED?'TIP: ONLINE NEEDS THE DOWNLOADED FILE':NU.tip?NU.tip:'ROLLBACK NETCODE  -  AUTO DELAY',W/2,H-24,8,EMBED||NU.tip?'#ffd23f':'#5a5080','center')}
+    txt(g,EMBED?'TIP: ONLINE NEEDS THE DOWNLOADED FILE':NU.tip?NU.tip:'ROLLBACK NETCODE  -  AUTO DELAY',W/2,H-24,8,EMBED||NU.tip?'#ffd23f':'#c4b9ee','center')}
   if(NU.err)txt(g,NU.err,W/2,NU.onlY===G.tick||(NU.view==='main'||!NU.view)&&!NU.status&&!G.net?H-26:H-12,8,'#ff6a6a','center');/* main menu: above the players-online line */
   updButton(g,W-96,2,92,13);/* online needs both phones on the same version */
 }
@@ -7127,7 +7138,7 @@ function renderNetSel(g){const N=G.net;netSelBeat();menuBg(g);sel2Floor(g,true);
   if(T){const plate=(y,l,col,c,hid,ci,cyc)=>{const nm=hid?'RANDOM':c.name,pk=!hid&&!N.ready;sqBox(g,7,y-2,19+nm.length*8+(pk?56:4),15,BK);sqBox(g,10,y,12,11,col);txt(g,l,13,y+2,8,'#fff','left',false);txt(g,nm,26,y+2,8,'#fff');if(pk)selPicker(g,26+nm.length*8+6,y,c,ci,cyc,null,true)};
     if(A)plate(119,'1','#4aa0ff',A,N.h1,N.pc,d=>{N.pc=stepCi(A,N.pc,d,opts(A));send()});
     if(A2)plate(134,'2','#3a8ac8',A2,N.h2,N.pc2,d=>{N.pc2=stepCi(A2,N.pc2|0,d,opts(A2));send()});
-    const plateR=(y,l,c,hid)=>{const R=W-10,nm=!c?'...':hid?'RANDOM':c.name,bw=27+nm.length*8+4;sqBox(g,R+3-bw,y-2,bw,15,BK);sqBox(g,R-20,y,20,11,c?RC:'#6a5a9a');txt(g,l,R-18,y+2,8,'#fff','left',false);txt(g,nm,R-24,y+2,8,c?'#fff':'#9a8fc8','right')};
+    const plateR=(y,l,c,hid)=>{const R=W-10,nm=!c?'...':hid?'RANDOM':c.name,bw=27+nm.length*8+4;sqBox(g,R+3-bw,y-2,bw,15,BK);sqBox(g,R-20,y,20,11,c?RC:'#6a5a9a');txt(g,l,R-18,y+2,8,'#fff','left',false);txt(g,nm,R-24,y+2,8,c?'#fff':'#c4b9ee','right')};
     plateR(119,'R1',Rv,N.rh1);plateR(134,'R2',Rv2,N.rh2)}
   else{if(A)sel2Name(g,N.h1?'RANDOM':A.name,10,'left','#4aa0ff','YOU');sel2Name(g,Rv?(N.rh1?'RANDOM':Rv.name):'???',W-10,'right',Rv?RC:'#b48cff','RIVAL');
     if(A&&!N.h1&&!N.ready)selPicker(g,10,135,A,N.pc,d=>{N.pc=stepCi(A,N.pc,d,opts(A));send()},null,true)}
