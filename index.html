@@ -4145,7 +4145,7 @@ function bigTxt(g,s,x,y,size,c1='#fff6a0',c2='#ff7a1a',stroke='#1a0610'){g.font=
   g.lineJoin='round';g.lineWidth=Math.max(3,size/5);g.strokeStyle=stroke;g.strokeText(s,x,y+2);g.strokeText(s,x,y);
   const gr=g.createLinearGradient(0,y-size/2,0,y+size/2);gr.addColorStop(0,c1);gr.addColorStop(0.55,c1);gr.addColorStop(0.56,c2);gr.addColorStop(1,shade(c2,-0.2));g.fillStyle=gr;g.fillText(s,x,y)}
 /* a label in the button style that can't be tapped (e.g. which mode you are in on fighter select) */
-/* the one page title used by every menu page */
+/* the standard page title (16px, centred) for the full menu pages; pop-ups, the debug pages and CONTROLS: BRAWL draw their own */
 function head(g,t){bigTxt(g,t,W/2,13,16,'#fff6a0','#ff7a1a')}
 function modeLabel(g,x,y,w,h,label,c){sqBox(g,x,y,w,h,shade(c,-0.62),c);txt(g,label,x+w/2,y+(h-8)/2,8,c,'center')}
 /* BACK buttons: every '<' button is drawn as a wider '< BACK' with a pixel chevron (same tap action) */
@@ -4166,7 +4166,7 @@ function button(g,x,y,w,h,label,cb,opt={}){if(label==='<'&&w>=20)return backButt
   const c=opt.col||'#ffd23f';sqButton(g,x,y,w,h,c,opt.on?shade(c,-0.55):'#241640');
   txt(g,label,x+w/2,y+(h-8)/2,8,opt.tc||'#fff','center')}
 function wrap(g,s,maxW){g.font='8px '+FONT;const words=s.split(' '),lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(g.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t}if(cur)lines.push(cur);return lines}
-/* wrap, then narrow the lines so the last one is not a lone word */
+/* wrap, then re-wrap at the narrowest width (down to half) that needs no extra line: evens the lines out, which usually stops a lone last word */
 function wrapBal(g,s,maxW){let best=wrap(g,s,maxW);if(best.length<2)return best;for(let w=maxW-8;w>maxW*0.5;w-=8){const l=wrap(g,s,w);if(l.length>best.length)break;best=l}return best}
 /* thumbs miss small buttons: a tap that lands just outside goes to the nearest button within TAP_SLOP pixels */
 const TAP_SLOP=6;
@@ -4616,10 +4616,11 @@ function renderTitle(g){
   MW.items=items;MW.on=!(!LS.get('tutOffered',false)&&!tutDone().some(Boolean)&&fadeIn>=1);mwDraw(g);
   updButton(g,W-96,2,92,13);
   g.globalAlpha=1;
+  if(frame.note&&performance.now()-frame.note<6000)txt(g,'SOMETHING WENT WRONG - BACK AT THE MENU',W/2,H-12,8,'#ff8a3a','center');
   /* first launch: offer the tutorial once (the menu underneath can't be tapped while it shows) */
   if(!LS.get('tutOffered',false)&&!tutDone().some(Boolean)&&fadeIn>=1){BTN=[];g.fillStyle='rgba(4,2,12,0.8)';g.fillRect(0,0,W,H);
     sqBox(g,W/2-160,62,320,96,'#140e2e','#ffd23f');
-    bigTxt(g,'NEW TO SWIPE STRIKE?',W/2,80,10,'#ffffff','#ff4fa3');txt(g,'LEARN THE CONTROLS IN 10 QUICK LESSONS',W/2,98,8,'#c8c0e8','center');
+    bigTxt(g,'NEW TO SWIPE STRIKE?',W/2,80,10,'#ffffff','#ff4fa3');txt(g,'LEARN THE CONTROLS IN '+TUT.length+' QUICK LESSONS',W/2,98,8,'#c8c0e8','center');
     button(g,W/2-120,124,116,20,'TRY TUTORIAL',()=>{LS.set('tutOffered',true);go('tutsel')},{def:true});
     button(g,W/2+4,124,116,20,'MAYBE LATER',()=>{LS.set('tutOffered',true);SFX.sel()},{col:'#9a8fc8'})}
 }
@@ -4707,7 +4708,7 @@ function gestIcon(g,type,x,y){
     case'stickH':arrow(x-2,y,x+8,y);arrow(x+2,y,x-8,y);break;case'flick2':arrow(x-8,y-2,x-1,y-2);arrow(x-1,y+2,x+7,y+2);break;
   }
 }
-/* HOW TO PLAY page 2: the Brawl rules (button top right; shown where Brawl is available) */
+/* CONTROLS, last page: the Brawl rules (only where Brawl is available; reached with the page arrows) */
 function renderHowBrawl(g){
   txt(g,'CONTROLS: BRAWL',W/2+24,7,8,'#ffd23f','center');sqBox(g,6,18,372,176,'#1a1236');
   const L=[['VS CPU > MODE BUTTON > BRAWL','#ff8aa8'],
@@ -4723,7 +4724,7 @@ function pageArrows(g,cx,pg,n,set){const arrow=(x,dir,v)=>{sqButton(g,x,205,18,1
     for(let k=0;k<4;k++){const yy=211-k,xx=dir<0?x+6+k:x+11-k;g.fillRect(xx,yy,1,1+k*2)}BTN.push({x:x-6,y:199,w:30,h:24,cb:()=>{set(v);SFX.sel()}})};
   arrow(cx-56,-1,(pg+n-1)%n);arrow(cx+38,1,(pg+1)%n);txt(g,'PAGE '+(pg+1)+'/'+n,cx,208,8,'#fff','center');
   for(let i=0;i<n;i++){g.fillStyle=i===pg?'#ffd23f':'#3a3460';g.fillRect(Math.round(cx-n*5+i*10+2),199,6,3)}}
-/* HOW TO PLAY: one topic per page (move, defence, attacks, specials + combos, then the Brawl rules where Brawl is available) */
+/* CONTROLS (opened from the HOW TO PLAY hub and the pause menu): one topic per page (move, defence, attacks, specials + combos, then the Brawl rules where Brawl is available) */
 const HOW_PAGES=[
   ['LEFT THUMB: MOVE','#7fd8ff',[['st:b+f','WALK','SLIDE LEFT OR RIGHT'],['st:u','JUMP','SLIDE UP'],['st:d','CROUCH','SLIDE DOWN'],['st:f>f','DASH','FLICK TWICE THE SAME WAY'],['st:d>u','SUPER JUMP','DOWN, THEN QUICKLY UP'],['st:f','THROW','HOLD RIGHT THUMB STILL + WALK IN']]],
   ['DEFENCE','#9dffcf',[['st:b','BLOCK','HOLD BACK'],['hold','BLOCK','OR HOLD RIGHT THUMB STILL'],['st:db','LOW BLOCK','HOLD DOWN + BACK'],['back','PARRY','SWIPE BACK AS THE HIT LANDS','#8fe0ff'],['st:b>f','PUSHBLOCK','WHILE BLOCKING, PUSH FORWARD']]],
@@ -5493,6 +5494,7 @@ function renderDbgLog(g){dbgBg(g);bigTxt(g,'STUTTER LOG',W/2,12,14,'#ffb0ff','#a
   const L=SL.list.slice().reverse(),per=12,pages=Math.max(1,Math.ceil(L.length/per)),p=Math.min(G.slPage||0,pages-1);
   if(!L.length)txt(g,SL.on?'NO HITCHES YET - PLAY A FEW FIGHTS':'TURN THE LOG ON, THEN PLAY A FEW FIGHTS',W/2,110,6,'#c8c0e8','center',false);
   L.slice(p*per,p*per+per).forEach((e,i)=>{const y=53+i*11,pad=(v,n)=>String(v).padStart(n,' ');
+    if(e.err){/* a caught game error: where, line:column, message */txt(g,'ERROR',8,y,6,'#ff5a5a','left',false);txt(g,String(e.ev&&e.ev[0]||'').toUpperCase().slice(0,55),44,y,6,'#ffb0b0','left',false);return}
     const tm=e.t>=0?pad(e.t.toFixed(1)+'S',6):pad(e.m.slice(0,6).toUpperCase(),6);
     txt(g,tm,8,y,6,e.t>=0&&e.t<5?'#ffb070':'#c8c0e8','left',false);
     txt(g,pad(e.gap,4),50,y,6,e.gap>=50?'#ff5a5a':e.gap>=34?'#ffb84a':'#fff6a0','left',false);
@@ -5553,19 +5555,19 @@ function renderMoveList(g){const L=G.ml;
   ML_ROWS.filter(isSup).forEach(row);/* supers always last, after any combination moves */
   if(c.stances)txt(g,st?'CRANE STANCE: AERIAL KICKS':'MANTIS STANCE: FAST HANDS',W/2,y+1,8,st?'#a0e0ff':'#7dff5a','center');
   (ML_NOTE[c.id]||[]).forEach((n,i)=>txt(g,n,W/2,y+1+i*10,8,'#8fe0ff','center'));
-  txt(g,'SUPERS NEED A FULL SUPER BAR',W/2,H-20,8,'#ffd23f','center');txt(g,'THROW, PARRY, DASH: SEE HOW TO PLAY',W/2,H-10,8,'#c4b9ee','center')}
+  txt(g,'SUPERS NEED A FULL SUPER BAR',W/2,H-20,8,'#ffd23f','center');txt(g,'THROW, PARRY, DASH: SEE CONTROLS',W/2,H-10,8,'#c4b9ee','center')}
 function renderPause(g){
   if(G.net||G.b4){g.fillStyle='rgba(6,3,16,0.82)';/* darker: the match keeps running underneath, its flashes shouldn't fight the menu */g.fillRect(0,0,W,H);bigTxt(g,'MENU',W/2,40,16);txt(g,'THE MATCH KEEPS RUNNING!',W/2,58,8,'#ffd23f','center');
     let py=80;const pb=(l,cb,o)=>{button(g,W/2-70,py,140,17,l,cb,o);py+=21};
     pb('BACK TO FIGHT',()=>{G.paused=false},{def:true});
     pb('SETTINGS',()=>{G.setFrom='online';G.setWarn=null;G.setRestart=false;G.mode='settings';SFX.sel()},{col:'#7fd8ff'});/* music, sound, CRT and the rest live on the full settings page */
     pb('PING: '+(SET.netHud===false?'OFF':'ON'),()=>{SET.netHud=SET.netHud===false;saveSettings();SFX.sel()},{col:SET.netHud===false?'#4a3a6a':'#5aff8a'});
-    py+=4;pb(G.b4?(G.b4.host?'CLOSE ROOM':'LEAVE ROOM'):'DISCONNECT',()=>{if(G.b4){b4Lost('');return}NX.ctrlSend({t:'bye'});netLost('')},{col:'#ff4a4a'});return}
+    py+=4;pb(G.b4?(G.b4.host?'CLOSE ROOM':'LEAVE ROOM'):'DISCONNECT',()=>askMenu(()=>{if(G.b4){b4Lost('');return}NX.ctrlSend({t:'bye'});netLost('')},G.b4?(G.b4.host?'CLOSE THE ROOM FOR EVERYONE?':'LEAVE THIS ROOM?'):'DISCONNECT FROM THIS MATCH?'),{col:'#ff4a4a'});return}
   if(G.ml)return renderMoveList(g);
   if(G.training&&G.pauseSub==='train')return renderTrainSettings(g);
   if(G.trial&&G.pauseSub==='trial')return renderTrialSettings(g);G.pauseSub=null;
   g.fillStyle='rgba(6,3,16,0.8)';g.fillRect(0,0,W,H);bigTxt(g,'PAUSE',W/2,22,16);
-  /* yellow = carry on, blue = everything else, red = leave. The list is laid out once its length is known, so the gaps are as wide as the screen allows */
+  /* offline pause: yellow = RESUME, red = MAIN MENU, blue = the rest (the debug reset keeps its pink). Buttons are collected first; the step then shrinks to fit a long list (24 at most) and the block is centred under the title */
   const bx=W/2-78,bw=156,L=[];const b=(l,cb,o)=>{L.push([l,cb,o])};
   b('RESUME',()=>{G.paused=false},{def:true});
   b('RESTART',()=>{G.paused=false;if(G.brawl){brawlRestart();return}G.wins=[0,0];G.round=1;G.p1.meter=0;G.p2.meter=0;G.pbT=0;G.blk=null;startRound()},{col:'#7fd8ff'});
@@ -5596,7 +5598,7 @@ function rmResultUI(g){const B=G.b4,L=B.L||{},res=L.res,cfg=B.cfg||{who:[],kind:
   /* green ticks beside a button: who picked it */
   const chips=(v,by)=>{if(!res)return;let x=W/2+80;for(const id of cfg.who){if(isCpuId(id)||res.ch[id]!==v)continue;const lab=id===me?'YOU':duo&&fighting?'RIVAL':'P'+(cfg.who.indexOf(id)+1),w=lab.length*6+16;sqBox(g,x,by,w,11,'#5aff8a');
       g.fillStyle='#120a20';g.fillRect(x+3,by+5,1,2);g.fillRect(x+4,by+6,1,2);g.fillRect(x+5,by+7,1,1);g.fillRect(x+6,by+5,1,2);g.fillRect(x+7,by+3,1,2);g.fillRect(x+8,by+2,1,1);txt(g,lab,x+12,by+3,6,'#120a20','left',false);x+=w+3}};
-  const opt=(l,v,c,d)=>{const mine=res&&res.ch[me]===v;if(fighting)button(g,W/2-74,y,148,17,l,()=>rmChoose(v),{col:c,on:mine,def:d&&!(res&&res.ch[me])});else{sqBox(g,W/2-74,y,148,17,'#161030','#3a2a5a');txt(g,l,W/2,y+5,8,'#c4b9ee','center')}chips(v,y+3);y+=20};
+  const opt=(l,v,c,d)=>{const mine=res&&res.ch[me]===v;if(fighting)button(g,W/2-74,y,148,17,l,()=>rmChoose(v),{col:c,on:mine,def:d&&!(res&&res.ch[me])});else{sqBox(g,W/2-74,y,148,17,'#161030','#3a2a5a');txt(g,l,W/2,y+5,8,'#8a7ab8','center')}chips(v,y+3);y+=20};
   if(res&&duo&&!res.done){opt('REMATCH','re','#ffd23f',true);opt('CHARACTER SELECT','cs','#ff8a3a');opt('BACK TO LOBBY','lob','#7fd8ff')}else if(res)opt('BACK TO LOBBY','lob','#7fd8ff',true);
   button(g,W/2-74,y,58,17,'LEAVE',()=>rmLeave(false),{col:'#ff8a3a'});button(g,W/2-12,y,86,17,'MAIN MENU',()=>rmLeave(true),{col:'#ff4a4a'});y+=22;
   const nmOf=id=>id===me?'YOU':fitS((rmMem(L,id)||{}).name||'PLAYER',16),oth=cfg.who.find(id=>id!==me&&!isCpuId(id)),V={re:'REMATCH',cs:'CHARACTER SELECT',lob:'BACK TO LOBBY'};
@@ -6058,7 +6060,7 @@ function endScene(){const e=G.end,s=e.sc[e.i];e.t=0;e.out=0;e.flash=0;
     if(a.k||a.eye)ch=Object.assign(Object.create(ch),{scale:ch.scale*(a.k||1),style:a.eye?Object.assign({},ch.style,{eyeGlow:true,eyeGlowCol:a.eye}):ch.style});
     let ci=me?(G.sel.c1||0):(a.c||0);
     if(a.look){/* a one-off look for story extras (kids, Master Han): new hair, clothes and colours on an existing body */
-      const col=Object.assign({},ch.col,a.look.col||{});ch=Object.assign({},ch,{style:Object.assign({},ch.style,a.look.style||{}),col,cols:[col],pals:[makePal(col)]});ci=0}
+      const col=Object.assign({},ch.col,a.look.col||{});ch=Object.assign(Object.create(ch),{style:Object.assign({},ch.style,a.look.style||{}),col,cols:[col],pals:[makePal(col)]});ci=0}
     const f=new Fighter(ch,0,ci);f.reset(a.x);f.facing=a.f||1;if(a.sil)f.pal=flatPal(a.sil);return{a,f}})}
 function endNext(){const e=G.end;if(!e||e.out)return;e.out=1}
 function stepEnding(){const e=G.end;if(!e)return;e.t++;
@@ -6877,8 +6879,8 @@ function renderB4Lobby(g){const B=G.b4;if(!B)return;menuBg(g);const L=B.L;
     const tag=sp?'WATCH':playing?'PLAYING':qi===0?'NEXT':(qi+1)+(qi===1?'ND':qi===2?'RD':'TH');txt(g,tag,26,y+3,8,sp?'#7fd8ff':playing?'#ffd23f':qi===0?'#5aff8a':'#c4b9ee');
     let nx=88;if(rmDuo(L.kind)&&L.champ===id&&L.streak){g.fillStyle='#ffd23f';g.fillRect(nx,y+6,9,4);g.fillRect(nx,y+3,2,3);g.fillRect(nx+3.5,y+3,2,3);g.fillRect(nx+7,y+3,2,3);nx+=12}
     const champ=rmDuo(L.kind)&&L.champ===id&&L.streak;if(champ){txt(g,'x'+L.streak,nx,y+3,8,'#ffd23f');nx+=(String(L.streak).length+1)*8+6}/* win streak right after the crown: short, so the name keeps its room */
-    {const nm=fitS(m.name||'PLAYER',Math.min(18,Math.floor((W-118-nx)/8)));txt(g,nm,nx,y+3,8,mine?'#9dffcf':'#fff');
-      if(mine&&nx+nm.length*8+34<=W-116){const ux=nx+nm.length*8+5;sqBox(g,ux,y+2,28,10,'#9dffcf');txt(g,'YOU',ux+14,y+3,8,'#120a20','center',false)}}/* your own row: a YOU tag when there is room for it */
+    {const lim=m.id==='H'?W-126:W-116,nm=fitS(m.name||'PLAYER',Math.min(18,Math.floor((lim-2-nx)/8)));txt(g,nm,nx,y+3,8,mine?'#9dffcf':'#fff');
+      if(mine&&nx+nm.length*8+34<=lim){const ux=nx+nm.length*8+5;sqBox(g,ux,y+2,28,10,'#9dffcf');txt(g,'YOU',ux+14,y+3,8,'#120a20','center',false)}}/* your own row: a YOU tag when there is room for it */
     if(!sp)txt(g,m.ready?'READY':'NOT READY',W-13,y+3,8,m.ready?'#5aff8a':'#8a80b0','right');/* the host readies up too */
     if(m.id==='H')txt(g,'HOST',W-90,y+3,8,'#9dffcf','right');else if(m.ping)sigBars(g,W-110,y+2,m.ping)}
   /* the settings live in the ROOM SETTINGS pop-up; the lobby shows a two-line summary */
@@ -6893,7 +6895,7 @@ function renderB4Lobby(g){const B=G.b4;if(!B)return;menuBg(g);const L=B.L;
   const msg=note?note:goL&&!why?'EVERYONE READY - STARTING IN '+goL:why&&B.host?why:rdyL&&inLine&&!me.ready?'READY UP IN '+rdyL+'s OR MOVE TO SPECTATORS':rdyL?'WAITING FOR PLAYERS TO READY UP - '+rdyL+'s':B.host?(me.spec?'YOU ARE WATCHING - IT STARTS WHEN ALL ARE READY':me.ready?'WAITING FOR PLAYERS TO READY UP':L.teams&&L.kind==='brawl'?'TAP R/B TO SWAP TEAMS':'TAP READY WHEN YOU ARE SET'):me.spec?'YOU ARE WATCHING - TAP PLAY TO JOIN THE LINE':me.ready?'WAITING FOR THE HOST TO START':(rmDuo(L.kind)?'WINNER STAYS ON - TAP READY':'TAP READY WHEN YOU ARE SET');
   txt(g,msg,W/2,168,8,note?'#ff8a3a':goL&&!why?'#5aff8a':rdyL&&inLine&&!me.ready?'#ffd23f':B.host&&why?'#ff8a3a':'#c4b9ee','center');
   const roleB=(x,w)=>button(g,x,184,w,22,me.spec?'PLAY':'SPECTATE',()=>rmMyRole(!me.spec),{col:'#7fd8ff'});/* SPECTATE: only watch. PLAY: join the back of the line */
-  if(B.host){button(g,8,184,86,22,NATIVE||navigator.share?'SHARE CODE':'COPY CODE',()=>{NU.code=B.code;shareCode()},{col:'#7fd8ff'});button(g,100,184,112,22,'ROOM SETTINGS',()=>{B.setOpen=true;SFX.sel()},{col:'#7fd8ff'});roleB(218,74);{/* host's ready: START when everyone else is ready (goes at once), otherwise READY / NOT READY */const others=L.order.every(id=>id==='H'||(rmMem(L,id)||{}).ready),canGo=!why&&L.order.length>0&&others;
+  if(B.host){button(g,8,184,86,22,NATIVE||navigator.share?'SHARE CODE':'COPY CODE',()=>{NU.code=B.code;shareCode()},{col:'#7fd8ff'});button(g,100,184,112,22,'ROOM SETTINGS',()=>{B.setOpen=true;SFX.sel()},{col:'#7fd8ff'});roleB(218,74);{/* host's button: START (goes at once) when the room can start and everyone else is ready; otherwise READY / UNREADY. A watching host always sees START, greyed until it can go */const others=L.order.every(id=>id==='H'||(rmMem(L,id)||{}).ready),canGo=!why&&L.order.length>0&&others;
     if(me.spec)button(g,298,184,78,22,'START',()=>{if(canGo)rmToSelect()},{col:canGo?'#ffd23f':'#5a5080',def:canGo});
     else if(canGo)button(g,298,184,78,22,'START',()=>{me.ready=true;rmToSelect()},{col:'#ffd23f',def:true});
     else button(g,298,184,78,22,me.ready?'UNREADY':'READY',()=>{me.ready=!me.ready;SFX.sel();b4Push()},{col:me.ready?'#7fd8ff':'#ffd23f',def:!me.ready})}}
@@ -6913,7 +6915,7 @@ function rmSettingsPop(g){const B=G.b4,L=B.L,host=B.host;BTN.length=0;g.fillStyl
   bigTxt(g,host?'ROOM SETTINGS':'ROOM INFO',W/2,py+14,14,'#fff6a0','#ff7a1a');
   const R=rmSettingList(L),st=Math.min(18,Math.floor(146/R.length)),/* 9 rows (Brawl) stay clear of the note underneath */bh=st-1,x=px+22,bx=x+128,bw=170;
   R.forEach(([lab,val,step,col],i)=>{const y=py+32+i*st,v=fitS(val,15);txt(g,lab,x,y+Math.floor((bh-7)/2),8,'#c4b9ee');
-    if(host){const go=d=>()=>{step(d);SFX.sel();b4Push()};arrowSel(g,bx,y,bw,bh,v,'#7fd8ff',go(-1),go(1),false)}else{sqBox(g,bx,y,bw,bh,'#120a26','#2a2040');txt(g,v,bx+bw/2,y+Math.floor((bh-7)/2),8,'#fff','center')}});
+    if(host){const go=d=>()=>{step(d);SFX.sel();b4Push()};arrowSel(g,bx,y,bw,bh,v,col==='#4a4068'?col:'#7fd8ff',go(-1),go(1),false)}else{sqBox(g,bx,y,bw,bh,'#120a26','#2a2040');txt(g,v,bx+bw/2,y+Math.floor((bh-7)/2),8,'#fff','center')}});
   txt(g,host?'CHANGES APPLY FROM THE NEXT MATCH':'ONLY THE HOST CAN CHANGE THESE',W/2,py+ph-36,8,'#c4b9ee','center');
   button(g,W/2-60,py+ph-24,120,18,host?'DONE':'CLOSE',()=>{B.setOpen=false;SFX.sel()},{col:host?'#ffd23f':'#7fd8ff',def:true})}
 
@@ -7210,9 +7212,25 @@ const SL={on:LS.get('slogOn',false),list:LS.get('slog',[]),st:LS.get('slogSt',{f
  const _wr=WARM.run;WARM.run=function(){SL.warm=true;try{return _wr.apply(this,arguments)}finally{SL.warm=false}}}
 let last=performance.now(),acc=0;
 let dbgSlowN=0;function dbgStepOK(){if(DBG.speed<=1||!dbgLive()||(G.mode!=='fight'&&G.mode!=='bonus')||G.paused)return true;return(++dbgSlowN%DBG.speed)===0}
-/* safety net: an error in one frame must never stop the game. The frame is skipped; if it keeps failing for 2 seconds offline, go back to the title */
-function frameErr(e){frame.bad=(frame.bad||0)+1;if(frame.bad<4)try{console.error(e)}catch(_){}try{for(let i=0;i<40;i++)cx.restore();cx.setTransform(1,0,0,1,0,0);cx.globalAlpha=1;cx.globalCompositeOperation='source-over'}catch(_){}if(frame.bad>240&&!(G.net&&G.net.live)&&!(G.b4&&G.b4.N)){frame.bad=0;try{G.paused=false;G.result=null;G.end=null;G.trial=null;G.tut=null;G.tag=null;G.brawl=null;G.bonus=null;G.training=false;newDemo();go('title')}catch(_){}}}
-function frame(now){const slGap=now-last;let slSim=0,slDraw=0,slCrt=0;if(SET.crt&&CRT.ok)CRT.__pending=true;G.fpsAvg=lerp(G.fpsAvg||16.7,Math.min(100,now-last),0.05);acc+=Math.min(100,now-last);last=now;let n=0;const cap=(G.net&&G.net.live)||(G.b4&&G.b4.N)?10:4;/* online: catch up fully after a slow frame, otherwise the rival has to wait for us */{const t0=performance.now();while(acc>=1000/60&&n<cap){if(!window.__freeze&&dbgStepOK()){try{step();frame.bad=0}catch(e){frameErr(e)}}acc-=1000/60;n++}if(n)PF.m('sim',t0);slSim=performance.now()-t0}if(n>=cap)acc=0;/* 90Hz and 120Hz screens: nothing has moved between game ticks, so the picture is only redrawn when a tick ran */if(n>0||!frame.drawn){frame.drawn=true;liteWatch();const t0=performance.now();try{render()}catch(e){frameErr(e)}PF.m('all',t0);slDraw=performance.now()-t0;FPSC.n++;if(now-FPSC.t>=500){FPSC.v=Math.round(FPSC.n*1000/(now-FPSC.t));FPSC.n=0;FPSC.t=now}const t1=performance.now();CRT.draw();slCrt=performance.now()-t1}if(SL.on)try{SL.frame(now,slGap,slSim,slDraw,slCrt,n)}catch(e){}requestAnimationFrame(frame)}
+/* safety net: an error in step() or the drawing must never stop the loop. The failing call is abandoned and the canvas state reset.
+   Game ticks and drawing are counted separately (each count is cleared only by its own success):
+   - offline: more than 240 failures in a row (about 4 seconds) goes back to the title with a note
+   - online, in a live match: one failed tick ends the match with a message. Carrying on with a half-done tick would put the two phones out of step
+   - online, anywhere else (lobby, select, watching): 30 failed ticks in a row, or 240 failed draws, leaves the room properly
+   The first error of each run is written to the stutter log (debug menu) so it can be seen on the phone. */
+function errLog(e,where){try{const st=String(e&&e.stack||''),p=/:(\d+:\d+)\)?\s*$/m.exec(st.split('\n')[1]||'')||/:(\d+:\d+)/.exec(st);
+  SL.list.push({t:-1,m:'ERROR',gap:0,sim:0,draw:0,crt:0,n:0,err:1,ev:[where+' '+G.mode+((G.net||G.b4)?' ON':'')+' '+(p?p[1]+' ':'')+String(e&&e.message||e)]});if(SL.list.length>200)SL.list.shift();LS.set('slog',SL.list)}catch(_){}}
+function frameErr(e,where){const k=where==='step'?'badS':'badR',n=frame[k]=(frame[k]||0)+1;frame.bad=n;
+  if(n===1){try{console.error(e)}catch(_){}errLog(e,where)}
+  try{for(let i=0;i<40;i++)cx.restore();cx.setTransform(1,0,0,1,0,0);cx.globalAlpha=1;cx.globalCompositeOperation='source-over';cx.shadowBlur=0;cx.filter='none'}catch(_){}
+  const live=!!((G.net&&G.net.live)||(G.b4&&G.b4.N)),online=!!(G.net||G.b4);
+  if(online){if(where==='step'?(live||n>=30):n>240){frame.badS=frame.badR=frame.bad=0;
+      try{if(G.b4)b4Lost(G.b4.host?'GAME ERROR - ROOM CLOSED':'GAME ERROR - LEFT THE ROOM');else{try{NX.ctrlSend({t:'bye'})}catch(_){}netLost('GAME ERROR - MATCH ENDED')}}catch(x){errLog(x,'recover')}}
+    return}
+  if(n>240){frame.badS=frame.badR=frame.bad=0;frame.note=performance.now();try{G.ask=null;G.ml=null;G.paused=false;G.result=null;G.end=null;G.trial=null;G.tut=null;G.tag=null;G.brawl=null;G.bonus=null;G.training=false;newDemo();go('title')}catch(x){errLog(x,'recover')}}}
+addEventListener('error',ev=>{if(ev&&ev.error)errLog(ev.error,'event')});addEventListener('unhandledrejection',ev=>{errLog(ev&&ev.reason,'promise')});
+function frame(now){try{frame0(now)}catch(e){frameErr(e,'loop')}requestAnimationFrame(frame)}
+function frame0(now){const slGap=now-last;let slSim=0,slDraw=0,slCrt=0;if(SET.crt&&CRT.ok)CRT.__pending=true;G.fpsAvg=lerp(G.fpsAvg||16.7,Math.min(100,now-last),0.05);acc+=Math.min(100,now-last);last=now;let n=0;const cap=(G.net&&G.net.live)||(G.b4&&G.b4.N)?10:4;/* online: catch up fully after a slow frame, otherwise the rival has to wait for us */{const t0=performance.now();while(acc>=1000/60&&n<cap){if(!window.__freeze&&dbgStepOK()){try{step();frame.badS=0}catch(e){frameErr(e,'step')}}acc-=1000/60;n++}if(n)PF.m('sim',t0);slSim=performance.now()-t0}if(n>=cap)acc=0;/* 90Hz and 120Hz screens: nothing has moved between game ticks, so the picture is only redrawn when a tick ran */if(n>0||!frame.drawn){frame.drawn=true;liteWatch();const t0=performance.now();try{render();frame.badR=0}catch(e){frameErr(e,'draw')}PF.m('all',t0);slDraw=performance.now()-t0;FPSC.n++;if(now-FPSC.t>=500){FPSC.v=Math.round(FPSC.n*1000/(now-FPSC.t));FPSC.n=0;FPSC.t=now}const t1=performance.now();CRT.draw();slCrt=performance.now()-t1}if(SL.on)try{SL.frame(now,slGap,slSim,slDraw,slCrt,n)}catch(e){}}
 function boot(){ADS.init();setTimeout(()=>UPD.check(true),3000);resize();CRT.resize();STAGES=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14].map(buildStage);try{document.fonts&&document.fonts.ready.then(()=>{STAGES[TRAIN_STAGE]=buildStage(TRAIN_STAGE)})}catch(e){}newDemo();requestAnimationFrame(frame)}
 if(document.fonts&&document.fonts.load){Promise.race([document.fonts.load('8px "Press Start 2P"'),new Promise(r=>setTimeout(r,1500))]).then(boot,boot)}else boot();
 window.__G=G;
