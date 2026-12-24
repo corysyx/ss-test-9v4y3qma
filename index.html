@@ -1279,7 +1279,7 @@ const NEONS={
   raiko:{name:'OVERCHARGE',style:{hair:'pony',tail:'hair',band:true,sleeve:'full',boots:true,gloves:true,eyeGlow:true,eyeGlowCol:'#f4ff60',neon:'#f4ff60'},altStyle:{eyeGlowCol:'#c060ff',neon:'#c060ff'},col:{top:'#14141c',pants:'#14141c',glove:'#24242e',shoe:'#24242e',belt:'#f4ff60',band:'#f4ff60',accent:'#f4ff60'},alt:{belt:'#c060ff',band:'#c060ff',accent:'#c060ff'}},
   archon:{name:'GHOST KING',style:{hair:'long',tail:'hair',sleeve:'full',boots:true,bootStyle:'wing',sash:true,eyeGlow:true,eyeGlowCol:'#e8f4ff',neon:'#e8f4ff'},altStyle:{eyeGlowCol:'#ff3030',neon:'#ff3030'},col:{top:'#14161c',pants:'#14161c',glove:'#262a34',shoe:'#262a34',belt:'#e8f4ff',band:'#e8f4ff',accent:'#e8f4ff'},alt:{belt:'#ff3030',band:'#ff3030',accent:'#ff3030'}}};
 /* every costume pack: its costumes, first colour slot, Google Play ids and the prefix its purchases are stored under on the device */
-const COS_SETS=[{name:'PACK 1',set:COSTUMES,ci:COS_CI,pre:COS_PREFIX,all:COS_ALL,key:''},{name:'NEON FUTURE',set:NEONS,ci:COS_CI3,pre:NEON_PREFIX,all:NEON_ALL,key:'n:',soon:true}];/* soon: not on sale yet (its Google Play products do not exist); delete the flag when they do */
+const COS_SETS=[{name:'PACK 1',set:COSTUMES,ci:COS_CI,pre:COS_PREFIX,all:COS_ALL,key:''},{name:'NEON FUTURE',set:NEONS,ci:COS_CI3,pre:NEON_PREFIX,all:NEON_ALL,key:'n:'}];/* a pack that is not on sale yet can carry soon:true, which shows COMING SOON instead of the buy buttons */
 const COS_VAR={};
 /* alt=true: the costume's second palette, used so a costume mirror match shows two different colourways */
 function costumeChar(c,alt,pk=0){const cs=COS_SETS[pk].set[c.id];if(!cs)return c;const key=pk+c.id+(alt?'_alt':'');if(COS_VAR[key])return COS_VAR[key];
@@ -4862,7 +4862,7 @@ function renderCostumes(g){menuBg(g);let gr=g.createLinearGradient(0,118,0,H);gr
   g.fillStyle='rgba(157,255,207,0.2)';g.fillRect(px+10,83,pw-20,1);
   if(all){const ow=(PK.name+' OWNED').length*8+16;sqBox(g,cxp-ow/2,93,ow,14,'#143a22','#3fdc6a');txt(g,PK.name+' OWNED',cxp,96,8,'#9dffcf','center');txt(g,'THANK YOU!',cxp,114,8,'#9dffcf','center')}
   else if(PS.soon){txt(g,'FULL PACK',cxp,96,8,'#ff8a3a','center');txt(g,'COMING SOON',cxp,110,8,'#c4b9ee','center')}
-  else{button(g,px+12,90,pw-24,20,PK.name+(pa?'  '+pa:''),()=>ADS.buyCostume('all',pk),{col:'#ff8a3a'});txt(g,'EVERY COSTUME',cxp,114,8,'#c4b9ee','center')}
+  else{button(g,px+12,90,pw-24,20,(pa?[PK.name+'  '+pa,'FULL PACK  '+pa,'PACK '+pa,pa].find((t,i,A)=>t.length<=16||i===A.length-1):PK.name)/* long local prices: shorten the words, never the price */,()=>ADS.buyCostume('all',pk),{col:'#ff8a3a'});txt(g,'EVERY COSTUME',cxp,114,8,'#c4b9ee','center')}
   if(NATIVE)button(g,px+34,126,pw-68,14,'RESTORE',()=>ADS.restore(),{col:'#7fd8ff'});else txt(g,'IN THE APP ONLY',cxp,130,8,'#c4b9ee','center');
   /* roster: every fighter's head, wearing the costume */
   const cw=40,ch=31,gap=3,row=(arr,y)=>{const x0=Math.round((W-(arr.length*cw+(arr.length-1)*gap))/2);arr.forEach((id,i)=>{const x=x0+i*(cw+gap),k=costumeChar(CH[id],false,pk),hi=id===sel,ow=COS.has(id,pk);
