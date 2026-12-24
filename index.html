@@ -1488,7 +1488,8 @@ function drawRig(g,ch,Q,pal,opt={}){
   armR(Q.shB,Q.elB,Q.haB,5*S*th,4.5*S*th,armCol(1,1),armCol(1,0),null,null,false);fist(Q.elB,Q.haB,(st.gloves?3.3:2.3)*S*th,pal.gloveD,null,st.gloves);
   // --- back leg
   legR(Q.hipB,Q.knB,Q.ftB,6.5*S*th,5.5*S*th,pal.pantsD,legLow(1),null,null);shoe(Q.knB,Q.ftB,bare?pal.skinD:pal.shoeD,bare?null:pal.shoe,bare,pal.skinD);
-  if(strip)strip([[Q.shB,Q.elB,0.2,0.85],[Q.elB,Q.haB,0.1,0.65],[Q.hipB,Q.knB,0.3,0.85],[Q.knB,Q.ftB,0.12,0.78]],0.6);
+  /* sleeves only: no strips on bare arms */const slU=st.sleeve==='full'||st.sleeve==='upper',slL=st.sleeve==='full';
+  if(strip)strip([...(slU?[[Q.shB,Q.elB,0.2,0.85]]:[]),...(slL?[[Q.elB,Q.haB,0.1,0.65]]:[]),[Q.hipB,Q.knB,0.3,0.85],[Q.knB,Q.ftB,0.12,0.78]],0.6);
   // --- torso
   const tx=Q.sh.x-Q.hip.x,ty=Q.sh.y-Q.hip.y,tl=Math.hypot(tx,ty)||1,dx=tx/tl,dy=ty/tl,nx=-dy,ny=dx;
   const hw=ch.hw*S*0.5*(th>1?1.1:1),sw=ch.sw*S*0.5;
@@ -1692,7 +1693,7 @@ function drawRig(g,ch,Q,pal,opt={}){
   if(!opt.flat){if(st.eyeGlow){g.fillStyle=st.neon?st.neon+'59':st.eyeGlowCol?'rgba(255,220,100,0.5)':'rgba(255,30,60,0.45)';g.beginPath();g.arc(e.x,e.y,(st.neon?2.1:2.6)*S,0,7);g.fill();g.fillStyle=st.eyeGlowCol||'#ff2a4a';g.fillRect(Math.round(e.x-1),Math.round(e.y-1),2*S,1.6*S)}else{g.fillStyle='#fff';g.fillRect(Math.round(e.x-1.4),Math.round(e.y-1),1,1)}}
   // --- front arm
   armR(Q.shF,Q.elF,Q.haF,5*S*th,4.5*S*th,armCol(0,1),armCol(0,0),armHl(0,1),armHl(0,0),true);fist(Q.elF,Q.haF,(st.gloves?3.5:2.4)*S*th,pal.glove,pal.gloveL,st.gloves);
-  if(strip)strip([[Q.shF,Q.elF,0.15,0.85],[Q.elF,Q.haF,0.12,0.65]]);
+  if(strip&&slU)strip([[Q.shF,Q.elF,0.15,0.85],...(slL?[[Q.elF,Q.haF,0.12,0.65]]:[])]);
 }
 
 const HEM={x:0,y:0};
@@ -4634,7 +4635,7 @@ function renderPremBars(g){
     if(own)button(g,W/2-12,124,114,22,inUse?'STOP USING':'USE THIS',()=>premUse(inUse?null:P.id),{col:inUse?'#7fd8ff':'#ffd23f',def:!inUse});
     else button(g,W/2-12,124,114,22,premPrice(P.id)?'BUY '+premPrice(P.id):'BUY',()=>ADS.buyBars(P.id),{col:'#ffd23f',def:true});
     if(ADS.msgT>0){ADS.msgT--;txt(g,ADS.msg,W/2,164,8,'#ffd23f','center')}return}
-  menuBg(g);head(g,'PREMIUM BARS');button(g,4,4,56,16,'<',()=>go('custom'),{});
+  menuBg(g);if(G.premFrom==='custom'){head(g,'PREMIUM BARS');button(g,4,4,56,16,'<',()=>go('custom'),{})}else{button(g,6,4,56,14,'<',()=>go('shop'),{def:true});shopTabs(g,1);txt(g,PREM.length+' STYLES',305,7,8,'#ffd23f','center')}
   PREM.forEach((P,i)=>{const cx=6+(i%2)*190,cy=26+Math.floor(i/2)*55,cw=182,ch=51,own=BARS.has(P.id),inUse=premId()===P.id;
     sqBox(g,cx,cy,cw,ch,'rgba(20,12,44,0.85)',inUse?'#5aff8a':P.col);txt(g,P.name,cx+8,cy+5,8,'#fff');
     const tag=inUse?'IN USE':own?'OWNED':(premPrice(P.id)||'LOCKED'),tw=tag.length*6+10;sqBox(g,cx+cw-tw-5,cy+3,tw,11,'#2a1440',own?'#5aff8a':'#ffd23f');txt(g,tag,cx+cw-5-tw/2,cy+5,6,own?'#5aff8a':'#ffd23f','center',false);
@@ -4670,7 +4671,7 @@ function renderCustom(g){menuBg(g);head(g,'CUSTOMIZE');
        if(key==='sup')hudSuper(g,sx,y+4,sw,7,1,false,(G.tick%120)>=60);else hudLife(g,sx,y+4,sw,7,1,false,false);HUDS[key]=s0;HUDS.prem=p0}g.restore();PREMQ.length=0;
       txt(g,P.name,x+cw/2,y+14,6,on?'#fff':'#c4b9ee','center',false)})};
   row(106,'LIFE BAR','life');row(134,'SUPER BAR','sup');row(162,'BAR STYLE','style');
-  button(g,4,4,56,16,'<',()=>go('title'),{});button(g,W/2-90,194,180,20,premId()?'PREMIUM: '+premP(premId()).name:'PREMIUM BARS',()=>{G.premView=null;go('prembars')},{col:premId()?premP(premId()).col:'#ffd23f'})}
+  button(g,4,4,56,16,'<',()=>go('title'),{});button(g,W/2-90,194,180,20,premId()?'PREMIUM: '+premP(premId()).name:'PREMIUM BARS',()=>{G.premView=null;G.premFrom='custom';go('prembars')},{col:premId()?premP(premId()).col:'#ffd23f'})}
 
 function renderHUD(g){if(G.brawl)return brawlHUD(g);
   const p1=G.p1,p2=G.p2;
@@ -4810,19 +4811,29 @@ function renderTitle(g){
     button(g,W/2-120,124,116,20,'TRY TUTORIAL',()=>{LS.set('tutOffered',true);go('tutsel')},{def:true});
     button(g,W/2+4,124,116,20,'MAYBE LATER',()=>{LS.set('tutOffered',true);SFX.sel()},{col:'#9a8fc8'})}
 }
-function renderShop(g){menuBg(g);head(g,'SHOP');
-  /* one squircle row per item: name, one line on what it gives you, and its button (or an OWNED tag) on the right */
-  const x=36,w=312;let y=28;const row=(l,d,bl,cb,c,done,o)=>{sqBox(g,x,y,w,30,'#1a1236',done?'#2a8a4a':'#3a3460');txt(g,l,x+10,y+6,8,done?'#9dffcf':'#fff');txt(g,d,x+10,y+18,8,'#c4b9ee');
-    if(done){const tw=done.length*8+12;sqBox(g,x+w-10-tw,y+8,tw,14,'#143a22','#3fdc6a');txt(g,done,x+w-10-tw/2,y+11,8,'#9dffcf','center')}else button(g,x+w-98,y+6,88,18,bl,cb,Object.assign({col:c},o));y+=33};
+/* the two sides of the shop: tabs along the top of the costumes and life bars pages flip between them */
+function shopTabs(g,on){[['COSTUMES',68,74,()=>go('costumes')],['LIFE BARS',145,82,()=>{G.premView=null;G.premFrom='shop';go('prembars')}]].forEach(([t,x,w,cb],i)=>{const a=i===on;
+  sqBox(g,x,3,w,16,a?'#ffd23f':'#1a1236',a?'#ffd23f':'#5a4a8a');txt(g,t,x+w/2,7,8,a?'#1a1030':'#c4b9ee','center',!a);if(!a)BTN.push({x:x-1,y:0,w:w+2,h:22,cb:()=>{SFX.sel();cb()}})})}
+const shopObj={};
+function renderShop(g){menuBg(g);head(g,'SHOP');const msg=ADS.msgT>0;
+  /* two doors: costumes on the left, life bars on the right, each showing the real thing */
+  const door=(x,c,name,sub,cb,art)=>{const y=26,w=180,h=88;sqBox(g,x,y,w,h,'#1a1236',c,2);g.save();sqPath(g,x+2,y+2,w-4,h-4);g.clip();
+    const gr=g.createLinearGradient(0,y,0,y+h);gr.addColorStop(0,c+'10');gr.addColorStop(1,c+'50');g.fillStyle=gr;g.fillRect(x,y,w,h);art(x,y,w,h);
+    g.fillStyle='rgba(10,5,26,0.86)';g.fillRect(x,y+h-23,w,23);g.restore();txt(g,name,x+9,y+h-16,8,'#fff');txt(g,sub,x+w-9,y+h-16,8,c,'right');BTN.push({x,y,w,h,cb:()=>{SFX.sel();cb()}})};
+  door(8,'#7fd8ff','COSTUMES',COS_SETS.length+' PACKS >',()=>{G.cosSel=G.cosSel||'kaito';G.cosFrom=null;go('costumes')},(x,y,w,h)=>{const ids=Object.keys(COSTUMES).filter(id=>id!==BOSS_ID),k=Math.floor(G.tick/150);
+    [[34,0],[90,5],[146,9]].forEach(([dx,o],i)=>{const id=ids[(k+o)%ids.length],ch=costumeChar(CH[id],false,(k+i)%2),b=Math.sin(G.tick*0.07+i),pz=Object.assign({},POSES.idle);pz.lean+=b*1.5;pz.fa1+=b*3;
+      g.save();g.translate(x+dx,y+h-9);g.scale(0.86,0.86);drawChar(g,ch,pz,0,0,1,shopObj[id+(k+i)%2]||(shopObj[id+(k+i)%2]={}),{pal:ch.pal});g.restore()})});
+  door(196,'#ff8a3a','LIFE BARS',PREM.length+' STYLES >',()=>{G.premView=null;G.premFrom='shop';go('prembars')},(x,y,w)=>{const k=Math.floor(G.tick/240);
+    for(let i=0;i<3;i++){const P=PREM[(k*3+i)%PREM.length],d=premDemo(i*70);txt(g,P.name,x+10,y+6+i*19,6,P.col,'left',false);premLife(g,P.id,x+10,y+14+i*19,w-20,8,d.r,d.rr,false,d.hit)}premFlush(g)});
+  const x=8,w=368;let y=119;const row=(l,d,bl,cb,c,done,o)=>{sqBox(g,x,y,w,27,'#1a1236',done?'#2a8a4a':'#3a3460');txt(g,l,x+10,y+5,8,done?'#9dffcf':'#fff');txt(g,d,x+10,y+16,8,'#c4b9ee');
+    if(done){const tw=done.length*8+12;sqBox(g,x+w-10-tw,y+7,tw,14,'#143a22','#3fdc6a');txt(g,done,x+w-10-tw/2,y+10,8,'#9dffcf','center')}else button(g,x+w-98,y+5,88,17,bl,cb,Object.assign({col:c},o));y+=30};
   const left=ADS.goldUntil-Date.now();
   row('REMOVE ADS',ADS.noAds?'THANK YOU!':'NO ADS + GOLD COLOURS',ADS.price||'BUY',()=>ADS.buy(),'#ffd23f',ADS.noAds?'OWNED':null,{def:true});
   row('GOLD COLOURS'+(ADS.noAds?'':' 24H'),ADS.noAds?'YOURS FOR GOOD':left>0?'UNLOCKED FOR NOW':'FREE: WATCH ONE AD','WATCH AD',()=>ADS.watchForGold(),'#7fd8ff',ADS.noAds?'OWNED':left>0?Math.ceil(left/3600e3)+'H LEFT':null);
-  row('DLC COSTUMES','NEW LOOKS FOR FIGHTERS','OPEN',()=>{G.cosSel=G.cosSel||'kaito';G.cosFrom=null;go('costumes')},'#7fd8ff');
-  row('RESTORE PURCHASES','GET YOUR PURCHASES BACK','RESTORE',()=>ADS.restore(),'#7fd8ff');
-  if(ADS.msgT>0){ADS.msgT--;txt(g,ADS.msg,W/2,168,8,'#fff','center')}else txt(g,'GOLD COLOURS: USE THE COLOUR ARROWS ON SELECT',W/2,168,8,'#c4b9ee','center');
-  /* privacy: the policy page, plus Google's ad-consent form where the law requires one */
-  if(ADS.privacy){button(g,W/2-156,188,150,18,'PRIVACY POLICY',()=>openURL(PRIVACY_URL),{col:'#7fd8ff'});button(g,W/2+6,188,150,18,'PRIVACY SETTINGS',()=>ADS.privacyForm(),{col:'#7fd8ff'})}
-  else button(g,W/2-75,188,150,18,'PRIVACY POLICY',()=>openURL(PRIVACY_URL),{col:'#7fd8ff'});
+  if(msg){ADS.msgT--;txt(g,ADS.msg,W/2,184,8,'#fff','center')}else txt(g,'GOLD COLOURS: USE THE COLOUR ARROWS ON SELECT',W/2,184,8,'#c4b9ee','center');
+  /* restore, the privacy policy page, plus Google's ad-consent form where the law requires one */
+  const B=ADS.privacy?[['RESTORE',82,()=>ADS.restore()],['PRIVACY POLICY',132,()=>openURL(PRIVACY_URL)],['PRIVACY SETTINGS',146,()=>ADS.privacyForm()]]:[['RESTORE PURCHASES',181,()=>ADS.restore()],['PRIVACY POLICY',181,()=>openURL(PRIVACY_URL)]];
+  let bx=8;for(const[t,bw,cb]of B){button(g,bx,200,bw,18,t,cb,{col:'#7fd8ff'});bx+=bw+(ADS.privacy?4:6)}
   button(g,6,4,56,14,'<',()=>go('title'),{def:true});
 }
 /* DLC costume packs: < > arrows by the title step through them */
@@ -4830,11 +4841,11 @@ const COS_PACKS=COS_SETS.map(P=>({name:P.name,ids:()=>Object.keys(P.set).filter(
 const cosCardObj={};
 function renderCostumes(g){menuBg(g);let gr=g.createLinearGradient(0,118,0,H);gr.addColorStop(0,'rgba(8,4,24,0)');gr.addColorStop(0.35,'rgba(8,4,24,0.82)');gr.addColorStop(1,'rgba(8,4,24,0.96)');g.fillStyle=gr;g.fillRect(0,118,W,H-118);
   const pk=clamp(G.cosPack|0,0,COS_PACKS.length-1),PK=COS_PACKS[pk],ids=PK.ids(),sel=ids.includes(G.cosSel)?G.cosSel:ids[0],C=CH[sel],PS=COS_SETS[pk],cs=PS.set[sel],own=COS.has(sel,pk),v=costumeChar(C,false,pk),va=costumeChar(C,true,pk);
-  txt(g,'DLC COSTUMES - '+PK.name,W/2+22,7,8,'#ffd23f','center');
-  if(COS_PACKS.length>1){const n=COS_PACKS.length,tw=('DLC COSTUMES - '+PK.name).length*4;button(g,W/2+22-tw-20,4,14,13,'<',()=>{G.cosPack=(pk+n-1)%n;SFX.sel()},{});button(g,W/2+22+tw+6,4,14,13,'>',()=>{G.cosPack=(pk+1)%n;SFX.sel()},{})}
+  shopTabs(g,0);
+  {const n=COS_PACKS.length;txt(g,PK.name,305,7,8,'#ffd23f','center');if(n>1){button(g,234,4,14,13,'<',()=>{G.cosPack=(pk+n-1)%n;SFX.sel()},{});button(g,362,4,14,13,'>',()=>{G.cosPack=(pk+1)%n;SFX.sel()},{})}}
   /* the costume, large: it cross-fades between its main colours and the alternate every few seconds */
   const CY=432,FD=36,ph=G.tick%CY,/* each colourway holds 3 seconds (180 frames), fades take 36 */half=CY/2,aAlt=ph<half-FD?0:ph<half?(ph-(half-FD))/FD:ph<CY-FD?1:1-(ph-(CY-FD))/FD,showAlt=aAlt>=0.5;
-  {const x=96,sc=1.55,pz=Object.assign({},POSES.idle),b=Math.sin(G.tick*0.07);pz.lean+=b*1.5;pz.fa1+=b*3;const o=cosCardObj['big_'+pk+sel]||(cosCardObj['big_'+pk+sel]={});
+  {const x=96,sc=1.42,pz=Object.assign({},POSES.idle),b=Math.sin(G.tick*0.07);pz.lean+=b*1.5;pz.fa1+=b*3;const o=cosCardObj['big_'+pk+sel]||(cosCardObj['big_'+pk+sel]={});
     const hex=c=>(c&&c.length===7)?c:'#ffd23f',glow=(c,a)=>{if(a<=0)return;const rg=g.createRadialGradient(x,100,6,x,100,108);rg.addColorStop(0,c+'55');rg.addColorStop(1,c+'00');g.globalAlpha=a;g.fillStyle=rg;g.fillRect(x-110,-10,220,220);/* the whole circle: a shorter box cut the glow off in a straight line near the top */g.globalAlpha=1};
     glow(hex(v.col.accent),1-aAlt);glow(hex(va.col.accent),aAlt);
     const draw=(ch,a)=>ghostLayer(g,a,lg=>{lg.save();lg.translate(x,150);lg.scale(sc,sc);drawChar(lg,ch,pz,0,0,1,o,{pal:ch.pal});lg.restore()});
