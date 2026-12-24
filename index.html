@@ -2024,7 +2024,7 @@ class Fighter{
       case 'down':case 'ko':return POSES.down;
       case 'getup':return t<8?POSES.crouch:POSES.idle;
       case 'parry':return POSES.parry;
-      case 'win':return POSES.win;
+      case 'win':return winPose(this);
       case 'taunt':case 'cine':return POSES.reaper;
       case 'attack':{const m=this.move;let pn=m.pose;
         if(pn==='rush'){const rp=this.ch.rushPoses||['jab','heavy'];if(t<=m.s)pn='palm';else{const mu=m.multi||4,k=Math.floor((t-m.s-1+2)/mu);pn=(m.finPose&&k>=(m.hits||1)-1)?m.finPose:rp[k%2]}}
@@ -3457,6 +3457,43 @@ function playbackInput(me,op){const inp=EMPTY();if(!REC_BUF||!REC_BUF.length)ret
 function saveTS(){try{localStorage.setItem('ss_train',JSON.stringify({life:TS.life,meter:TS.meter,tbreak:TS.tbreak,block:TS.block,combo:TS.combo,dummy:G.dummy==='playback'?'stand':G.dummy}))}catch(e){}}
 function startRound(){if(G.brawl)return brawlStartRound();if(G.tag)tagRoundReset();G.p1.reset(STAGE_W/2-70);G.p2.reset(STAGE_W/2+70);G.p1.resUsed=false;G.p2.resUsed=false;if(G.bonusReward&&G.round===1&&!G.net){G.p1.meter=100;G.bonusReward=false}G.projs=[];G.fx=[];G.timer=matchRules().time||99;G.timerF=0;if(dbgLive()&&G.mode!=='bonus')[G.p1,G.p2].forEach((f,i)=>{const L=DBG.life[i];if(L==='low')f.hp=Math.round(f.ch.hp*0.1);else if(L==='one')f.hp=1;f.redHp=f.hp});G.phase='intro';G.phaseT=0;
   G.camX=(STAGE_W-W)/2;G.superFlash=null;G.cine=null;G.thr=null;G.hitstop=0;G.slow=0;G.comboDisp=null;G.perfect=false;G.koWinner=null;if(G.training){[G.p1,G.p2].forEach((f,i)=>{f.meter=TS.meter[i]==='refill'||TS.meter[i]==='full'?100:0});G.phase='fight';banner(G.tut?'TUTORIAL':G.trial?'COMBO TRIAL':'TRAINING',60,16)}}
+/* the zoom anchor that puts the winner's chest in the middle of the screen, eased in from the normal camera and never past the stage edges */
+function winAnchor(z,ax,ay,fx,fy){const k=G.wcw,tx=clamp((fx*z-W/2)/(z-1),0,W),ty=clamp((fy*z-H*0.53)/(z-1),0,H);return[lerp(ax,tx,k),lerp(ay,ty,k)]}
+/* ============================ WIN POSES ============================
+   After the final K.O. of a match the camera pushes in on the winner, who strikes a pose of their own before the result screen.
+   Each entry is [frame, pose] steps; the normal pose spring moves between them. It fits inside the existing round-over time, so match timing (and online sync) is unchanged. */
+const WP0=o=>Object.assign({lean:0,head:0,fa1:0,fa2:0,ba1:0,ba2:0,fl1:10,fl2:-4,bl1:-12,bl2:-4,rot:0,dx:0,dy:0},o);
+const WINP=(()=>{const crouch=WP0({lean:22,head:10,fa1:-14,fa2:70,ba1:-20,ba2:70,fl1:44,fl2:-62,bl1:12,bl2:-62}),
+  flexA=WP0({lean:-3,head:-8,fa1:82,fa2:105,ba1:-78,ba2:-105,fl1:26,fl2:-8,bl1:-26,bl2:-8}),flexB=WP0({lean:5,head:4,fa1:60,fa2:125,ba1:-58,ba2:-125,fl1:30,fl2:-18,bl1:-28,bl2:-16}),
+  upA=WP0({lean:-6,head:-14,fa1:158,fa2:12,ba1:-158,ba2:-12,fl1:18,bl1:-18}),upB=WP0({lean:-2,head:-6,fa1:136,fa2:50,ba1:-136,ba2:-50,fl1:20,fl2:-10,bl1:-20,bl2:-10}),stand=WP0({fl1:4,fl2:-2,bl1:-4,bl2:-2});
+  return{
+  kaito:[[0,crouch],[16,WP0({lean:-4,head:-12,fa1:178,fa2:4,ba1:22,ba2:30,fl1:12,bl1:-14})]],
+  riot:[[0,WP0({lean:4,head:0,fa1:20,fa2:60,ba1:-20,ba2:60})],[14,WP0({lean:-8,head:10,fa1:96,fa2:72,ba1:-52,ba2:96,fl1:20,fl2:-6,bl1:-6})]],
+  sol:[[0,Object.assign({},stand,{fa1:26,fa2:112,ba1:22,ba2:112})],[26,WP0({lean:22,head:24,fa1:2,fa2:112,ba1:-2,ba2:112,fl1:4,fl2:-2,bl1:-4,bl2:-2})],[110,Object.assign({},stand,{fa1:26,fa2:112,ba1:22,ba2:112})]],
+  tank:[[0,flexB],[14,flexA],[62,flexB],[76,flexA],[116,flexB],[128,flexA]],
+  nyx:[[0,WP0({lean:26,head:14,fa1:24,fa2:8,ba1:-46,ba2:26,fl1:74,fl2:-80,bl1:-4,bl2:-84})]],
+  genryu:[[0,Object.assign({},stand,{ba1:-28,ba2:62})],[18,WP0({lean:-2,head:-4,fa1:34,fa2:128,ba1:-28,ba2:62,fl1:6,fl2:-2,bl1:-8,bl2:-2})],[70,WP0({lean:-2,head:-8,fa1:24,fa2:108,ba1:-28,ba2:62,fl1:6,fl2:-2,bl1:-8,bl2:-2})],[92,WP0({lean:-2,head:-4,fa1:34,fa2:128,ba1:-28,ba2:62,fl1:6,fl2:-2,bl1:-8,bl2:-2})]],
+  magatsu:[[0,WP0({lean:30,head:22,fa1:-6,fa2:40,ba1:-30,ba2:30,fl1:36,fl2:-44,bl1:-6,bl2:-40})],[22,WP0({lean:-20,head:-26,fa1:62,fa2:44,ba1:-72,ba2:-30,fl1:28,fl2:-22,bl1:-24,bl2:-14})]],
+  shenwu:[[0,stand],[12,WP0({lean:-2,head:-2,fa1:112,fa2:-34,ba1:-112,ba2:34,fl1:84,fl2:-88,bl1:0,bl2:0})]],
+  taolin:[[0,WP0({lean:-2,fa1:110,fa2:20,ba1:-110,ba2:-20,fl1:6,fl2:-2,bl1:-8,bl2:-2})],[20,WP0({lean:8,head:6,fa1:62,fa2:50,ba1:54,ba2:62,fl1:6,fl2:-2,bl1:-8,bl2:-2})]],
+  lihua:[[0,WP0({lean:-6,fa1:40,fa2:80,ba1:-30,ba2:40,fl1:88,fl2:-100,bl1:2,bl2:-2})],[16,WP0({lean:-20,head:8,fa1:30,fa2:70,ba1:-60,ba2:20,fl1:142,fl2:-4,bl1:2,bl2:-2})]],
+  drake:[[0,stand],[16,WP0({lean:-3,head:0,fa1:74,fa2:128,ba1:-4,ba2:6,fl1:3,fl2:-1,bl1:-4,bl2:-1})],[120,stand]],
+  rocco:[[0,upB],[12,upA],[56,upB],[68,upA],[112,upB],[124,upA]],
+  raiko:[[0,crouch],[18,WP0({lean:-6,head:-16,fa1:150,fa2:22,ba1:-34,ba2:-14,fl1:24,fl2:-12,bl1:-20,bl2:-6})]],
+  archon:[[0,stand],[14,WP0({lean:-6,head:14,fa1:12,fa2:116,ba1:6,ba2:122,fl1:8,fl2:-2,bl1:-10,bl2:-2})]]}})();
+/* true once this round-over ends the match with a winner (not a draw, not a round in the middle) */
+function winShow(){if(G.phase!=='roundover'||G.training)return false;const nd=matchRules().need;
+  if(G.brawl){const R=G.brawl;return R.final>=0&&(R.rule!=='lms'||R.wins.some(x=>x>=nd))}
+  return(G.wins[0]>=nd)!==(G.wins[1]>=nd)}
+const winStar=()=>{if(G.brawl){const F=G.brawl.F.filter(f=>f.state==='win');return F.includes(G.me)?G.me:F[0]}return G.p1&&G.p1.state==='win'?G.p1:G.p2&&G.p2.state==='win'?G.p2:null};
+function winPose(f){const L=WINP[f.ch.id];if(!L||!winShow())return POSES.win;let q=L[0][1];for(const[t,p]of L)if(f.t>=t)q=p;const b=Math.sin(f.t*0.09);return Object.assign({},q,{lean:q.lean+b*0.8,head:q.head+b})}
+/* the little extras: Nyx leaves in smoke, Magatsu's roar shakes the screen */
+function winStep(){if(!winShow())return;for(const f of G.brawl?G.brawl.F:[G.p1,G.p2]){if(f.state!=='win')continue;
+  if(f.ch.id==='nyx'){if(G.phaseT===112&&!G.resim)for(let i=0;i<4;i++)addFx('smoke',f.x+rnd(-9,9),f.y-rnd(4,46)*f.S);if(G.phaseT>=116)f.hidden=true}
+  else if(f.ch.id==='magatsu'&&!G.resim&&G.phaseT>=26&&G.phaseT<70){G.shake=Math.max(G.shake,1.6);if(G.phaseT%4===0){const e=addFx('pember',f.x+rnd(-16,16),f.y-rnd(2,30),1,null,f.col.accent);if(e){e.vx=rnd(-0.4,0.4);e.vy=-rnd(0.6,1.4)}}}}}
+/* Raiko calls a bolt down onto her raised fist (drawn only) */
+function winBolt(g,camX){if(!winShow())return;for(const f of G.brawl?G.brawl.F:[G.p1,G.p2]){if(f.state!=='win'||f.ch.id!=='raiko'||f.hidden)continue;const t=G.phaseT;if(t<30||t>64||(t>>2)%3===2)continue;
+  const Q=rigPts(f.ch,f.dpose),x=f.x-camX+Q.haF.x*f.facing,y=f.y+Q.haF.y-3,k=(t>>2)*17%23-11;g.save();g.lineCap='round';if(!SLOW())fxGlow(g,x,y,26,f.col.accent,0.7);ltnBolt(g,x+k*2,-40,x,y,8,9,f.col.accent,3.2,0.6);ltnBolt(g,x+k*2,-40,x,y,8,9,'#ffffff',1.2,1);g.restore();g.globalAlpha=1}}
 function endRound(winner){
   if(winner)G.wins[winner===G.p1?0:1]++;else{G.wins[0]++;G.wins[1]++}/* DRAW: both players take the round */
   G.phase='roundover';G.phaseT=0;
@@ -3942,7 +3979,7 @@ function brawlCore(netIn){const R=G.brawl,F=R.F;R.fr=(R.fr||0)+1;
         G.tuWin=ks.length&&(ks.length===1||sc[ks[0]]>sc[ks[1]])?R.F.find(f=>String(f.team)===ks[0]):null;G.phase='timeup';G.phaseT=0}}break;
     case'timeup':if(G.phaseT>=90)brEndRound(G.tuWin);break;
     case'ko':{const settled=F.every(f=>!f.air)&&G.slow<=0;if(G.phaseT>110&&settled)brEndRound(G.koWinner);break}
-    case'roundover':if(G.phaseT>=160){const nd=matchRules().need;if(R.rule!=='lms'||R.wins.some(x=>x>=nd))brMatchOver();else{G.round++;startRound()}}break;
+    case'roundover':winStep();if(G.phaseT>=160){const nd=matchRules().need;if(R.rule!=='lms'||R.wins.some(x=>x>=nd))brMatchOver();else{G.round++;startRound()}}break;
   }
   if(G.comboDisp&&--G.comboDisp.t<=0)G.comboDisp=null;
   updFx();brFix();
@@ -4047,7 +4084,7 @@ function stepFightCore(netIn){if(G.brawl)return brawlCore(netIn&&netIn.length>2|
     case'fight':if(!G.training&&!(dbgLive()&&DBG.timer==='off')&&matchRules().time>0&&++G.timerF>=60){G.timerF=0;G.timer--;if(G.timer<=0){G.timer=0;banner('TIME',90,32);if(!G.demo)SFX.ann('ann_time');const r1=G.tag?tagRatio(0):p1.hp/p1.ch.hp,r2=G.tag?tagRatio(1):p2.hp/p2.ch.hp;G.phase='timeup';G.phaseT=0;G.tuWin=r1===r2?null:(r1>r2?p1:p2)}}break;
     case'timeup':if(G.phaseT>=90)endRound(G.tuWin);break;
     case'ko':{const settled=!p1.air&&!p2.air&&G.slow<=0;if(G.phaseT>110&&settled)endRound(G.koWinner);break}
-    case'roundover':if(G.phaseT===60&&G.annPend){SFX.ann(G.annPend);G.annPend=null}if(G.phaseT>=160){const MR=matchRules(),nd=MR.need;
+    case'roundover':winStep();if(G.phaseT===60&&G.annPend){SFX.ann(G.annPend);G.annPend=null}if(G.phaseT>=160){const MR=matchRules(),nd=MR.need;
       if(G.wins[0]>=nd&&G.wins[1]>=nd){G.wins=[0,0];G.round=1;startRound()}/* tied set (a draw put both on the winning number): play the whole set again */
       else if(G.wins[0]>=nd||G.wins[1]>=nd)matchOver();else{G.round++;startRound()}}break;
   }
@@ -4345,22 +4382,24 @@ function renderWorld0(g){
   let zt=bz,fx=(fxl+fxr)/2-camX,fy=bz>1?H*0.74:H*0.62;
   if(G.superFlash){const f=G.superFlash.f;zt=Math.max(1.32,bz);fx=f.x-camX;fy=f.y-40*f.S}
   else if(G.phase==='ko'&&G.slow>0){const l=G.brawl?(G.brawl.lastKO||p1):p1.ko?p1:p2;zt=Math.max(1.2,bz);fx=l.x-camX;fy=l.y-30}
+  const WS=G.mode==='fight'&&winShow()?winStar():null;if(WS){zt=1.7;fx=WS.x-camX;fy=WS.y-40*WS.S}
+  G.wcw=WS?lerp(G.wcw||0,1,0.07):0;/* win pose: how far the camera has moved in on the winner */
   G.zoomKick=(G.zoomKick||0)*0.86;zt+=G.zoomKick;
   let zo=1;
   if(G.brawl){/* BRAWL CAMERA: one zoom that always eases - never two zooms switching on and off.
       base = zoom-out as the group spreads (G.bzo) or the close camera when bunched; supers / the final KO / heavy hits
       multiply it, so they ease in from wherever the camera is. The focus slides between the group and the action. */
     G.bzin=lerp(G.bzin||1,bz,0.12);const zb=(G.bzo||1)*G.bzin;/* both ease, so their product can never jump */
-    let mt=1,focus=0;if(G.superFlash){mt=clamp(zb*1.35,1.1,1.32)/zb;focus=1}else if(G.phase==='ko'&&G.slow>0){mt=clamp(zb*1.25,1.05,1.2)/zb;focus=1}
+    let mt=1,focus=0;if(G.superFlash){mt=clamp(zb*1.35,1.1,1.32)/zb;focus=1}else if(G.phase==='ko'&&G.slow>0){mt=clamp(zb*1.25,1.05,1.2)/zb;focus=1}else if(WS){mt=1.5/zb;focus=1}
     mt*=1+Math.min(G.zoomKick,0.05)*0.6;
     /* springs (gentle start, no overshoot to speak of) rather than a plain ease, so a super doesn't jolt on its first frame */G.bmv=(G.bmv||0)*0.6+(mt-(G.bmul||1))*0.05;G.bmul=(G.bmul||1)+G.bmv;G.bcv=(G.bcv||0)*0.6+(focus-(G.bcw||0))*0.05;G.bcw=clamp((G.bcw||0)+G.bcv,0,1);
     const z=Math.max(BR_ZMIN*0.98,zb*G.bmul);G.zoom=z;
     G.zfx=lerp(G.zfx??fx,fx,0.2);G.zfy=lerp(G.zfy??fy,fy,0.2);G.bgx=lerp(G.bgx??W/2,(fxl+fxr)/2-camX,0.12);/* group centre eases too: it jumps when someone is K.O.'d */
-    if(z<1)zo=z;else if(z>1.0005){const gx=G.bgx,gy=H*0.74,ax=clamp(lerp(gx,G.zfx,G.bcw),0,W),ay=clamp(lerp(gy,G.zfy,G.bcw),H*0.3,H*0.85);g.translate(ax,ay);g.scale(z,z);g.translate(-ax,-ay)}}
+    if(z<1)zo=z;else if(z>1.0005){const gx=G.bgx,gy=H*0.74;let ax=clamp(lerp(gx,G.zfx,G.bcw),0,W),ay=clamp(lerp(gy,G.zfy,G.bcw),H*0.3,H*0.85);if(WS)[ax,ay]=winAnchor(z,ax,ay,fx,fy);g.translate(ax,ay);g.scale(z,z);g.translate(-ax,-ay)}}
   else{
-  G.zoom=lerp(G.zoom||1,zt,0.16);G.zfx=lerp(G.zfx??fx,fx,0.2);G.zfy=lerp(G.zfy??fy,fy,0.2);
-  if(G.zoom>1.003){const z=G.zoom;let ax=clamp(G.zfx,W/2/z*0.5,W-W/2/z*0.5);const ay=clamp(G.zfy,H*0.3,H*0.85);
-    if(!G.superFlash){const xl=fxl-camX,xr=fxr-camX,hiA=(xl*z-22)/(z-1),loA=(xr*z-(W-22))/(z-1);if(loA<=hiA)ax=clamp(ax,loA,hiA)}/* keep both fighters inside the zoomed view */ax=clamp(ax,0,W);/* never zoom past the stage edges */g.translate(ax,ay);g.scale(z,z);g.translate(-ax,-ay)}}
+  G.zoom=lerp(G.zoom||1,zt,WS?0.05:0.16);G.zfx=lerp(G.zfx??fx,fx,0.2);G.zfy=lerp(G.zfy??fy,fy,0.2);
+  if(G.zoom>1.003){const z=G.zoom;let ax=clamp(G.zfx,W/2/z*0.5,W-W/2/z*0.5);let ay=clamp(G.zfy,H*0.3,H*0.85);
+    if(!G.superFlash){const xl=fxl-camX,xr=fxr-camX,hiA=(xl*z-22)/(z-1),loA=(xr*z-(W-22))/(z-1);if(loA<=hiA)ax=clamp(ax,loA,hiA)}/* keep both fighters inside the zoomed view */ax=clamp(ax,0,W);if(WS)[ax,ay]=winAnchor(z,ax,ay,fx,fy);/* never zoom past the stage edges */g.translate(ax,ay);g.scale(z,z);g.translate(-ax,-ay)}}
   {const t0=performance.now();drawStage(g,camX,zo);PF.m('st',t0)}drawSuperBg(g);
   if(zo<1){g.translate(W/2,FLOOR_TOP);g.scale(zo,zo);g.translate(-W/2,-FLOOR_TOP)}
   const L=STAGES[G.stage];g.fillStyle=L.floorGlow;
@@ -4373,6 +4412,7 @@ function renderWorld0(g){
   for(const p of G.projs)if(p.beam)drawProj(g,p,camX);
   const order=G.brawl?FL.slice().sort((a,b)=>(a.state==='attack')-(b.state==='attack')||(a===G.me)-(b===G.me)):(p2.state==='attack'&&p1.state!=='attack')?[p1,p2]:[p2,p1];
   {const t0=performance.now();for(const f of order)if(!f.hidden&&!(f.invT>0&&(G.tick>>2)&1))drawFighterWorld(g,f,camX);PF.m('fi',t0)}
+  winBolt(g,camX);
   for(const p of G.projs)if(!p.beam){if(p.type==='orb'&&(p.t||0)<ORB_POP_N)orbPop(g,p,camX);/* Sol's orbs pop in */else if(p.type==='wave'&&(p.t||0)<5)ghostLayer(g,Math.max(0.1,(p.t||0)/5),lg=>drawProj(lg,p,camX));/* Genryu's ripple fades in fast */else drawProj(g,p,camX)}
   if(G.mode==='bonus')drawBonusFront(g,camX);
   {const t0=performance.now();drawFx(g,camX);PF.m('fx',t0)}
@@ -4433,7 +4473,7 @@ function renderTagBtn(g){const T=G.tag,me=G.me;if(!T||!me||G.demo||G.phase!=='fi
   sqBox(g,x,y,w,h,null,ok?'#7fd8ff':'#4a4a60');txt(g,dead?'SOLO':'TAG',x+w/2,y+3,8,ok?'#ffffff':'#6a6a80','center');g.restore();
   BTN.push({x:x-4,y:y-4,w:w+8,h:h+8,cb:()=>{if(inFightControls()&&ok)IN.tag=true}})}
 /* big centre-screen announcer text (ROUND 1, FIGHT!, K.O., READY, GO!) - used by fights and bonus stages */
-function drawBanner(g){premFlush(g);/* the HUD is done and unclipped: flames, arcs and sparkles go on now */if(!G.banner)return;if(G.paused&&(G.net||G.b4)){if(G.banner.t++>=G.banner.life)G.banner=null;return}/* online: still counts down under the menu, just not drawn */const b=G.banner;if(!G.paused)b.t++;if(b.fit==null){b.lines=b.text.split('\n');b.fit=Math.min(b.size,Math.floor((W-20)/Math.max(1,...b.lines.map(l=>l.length))))}/* long text shrinks to fit the screen; \n = two lines */const k=b.t/b.life;const sc=b.t<8?1+(8-b.t)*0.15:1;g.save();g.translate(W/2,H/2-14);g.scale(sc,sc);g.globalAlpha=k>0.85?(1-k)/0.15:1;
+function drawBanner(g){premFlush(g);/* the HUD is done and unclipped: flames, arcs and sparkles go on now */if(!G.banner)return;if(G.paused&&(G.net||G.b4)){if(G.banner.t++>=G.banner.life)G.banner=null;return}/* online: still counts down under the menu, just not drawn */const b=G.banner;if(!G.paused)b.t++;if(b.fit==null){b.lines=b.text.split('\n');b.fit=Math.min(b.size,Math.floor((W-20)/Math.max(1,...b.lines.map(l=>l.length))))}/* long text shrinks to fit the screen; \n = two lines */const k=b.t/b.life;const sc=b.t<8?1+(8-b.t)*0.15:1;g.save();g.translate(W/2,G.phase==='roundover'&&G.mode==='fight'&&winShow()?H-40:H/2-14);/* the winner has the middle of the screen */g.scale(sc,sc);g.globalAlpha=k>0.85?(1-k)/0.15:1;
   if(b.text==='K.O.')bigTxt(g,b.text,0,0,b.fit,'#ffffff','#ff2a2a');else if(b.text==='PERFECT')bigTxt(g,b.text,0,0,b.fit,'#fff6c0','#ffb000');else if(b.text==='TRIAL CLEAR!'||b.text==='GREAT!'||b.text==='TUTORIAL COMPLETE!')bigTxt(g,b.text,0,0,b.fit,'#ffffff','#3fdc6a');else if(b.lines.length>1){const lh=b.fit+6;b.lines.forEach((l,i)=>bigTxt(g,l,0,(i-(b.lines.length-1)/2)*lh,b.fit))}else bigTxt(g,b.text,0,0,b.fit);g.restore();g.globalAlpha=1;if(b.t>=b.life)G.banner=null}
 /* ===== HUD STYLE: the player picks life bar / super bar colours and a bar style on the CUSTOMIZE page (main menu).
    Saved on this phone only (LS hudStyle); online, each player sees their own choice. CLASSIC = the original look. ===== */
