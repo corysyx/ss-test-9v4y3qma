@@ -804,16 +804,19 @@ const ADS={ok:false,noAds:LS.get('noads',false),goldUntil:LS.get('gold',0),match
   async checkPurchases(){const P=CP('NativePurchases');if(!P)return false;let reached=false;/* true once the store has answered with the purchase list */
     try{const r=await P.getProduct({productIdentifier:ADCFG.removeAdsId,productType:'inapp'});this.price=r&&r.product&&r.product.priceString||''}catch(e){}
     try{const r=await P.getPurchases({productType:'inapp'});reached=true;const ok=t=>!t.purchaseState||t.purchaseState==='PURCHASED'||t.purchaseState==='1';
-      for(const t of (r.purchases||[]))if(ok(t)){if(t.productIdentifier===ADCFG.removeAdsId)this.grantNoAds();else if(t.productIdentifier===COS_ALL)COS.grant('all');else if((t.productIdentifier||'').startsWith(COS_PREFIX))COS.grant(t.productIdentifier.slice(COS_PREFIX.length))}}catch(e){}
-    try{const ids=[COS_ALL,...Object.keys(COSTUMES).map(k=>COS_PREFIX+k)];const r=await P.getProducts({productIdentifiers:ids,productType:'inapp'});for(const q of (r.products||[]))if(q.identifier)COS.prices[q.identifier]=q.priceString||''}catch(e){}return reached},
+      for(const t of (r.purchases||[]))if(ok(t)){if(t.productIdentifier===ADCFG.removeAdsId)this.grantNoAds();else if(t.productIdentifier===COS_ALL)COS.grant('all');else if(t.productIdentifier===BARS_ALL)BARS.grant('all');else if((t.productIdentifier||'').startsWith(BARS_PREFIX))BARS.grant(t.productIdentifier.slice(BARS_PREFIX.length));else if((t.productIdentifier||'').startsWith(COS_PREFIX))COS.grant(t.productIdentifier.slice(COS_PREFIX.length))}}catch(e){}
+    try{const ids=[COS_ALL,...Object.keys(COSTUMES).map(k=>COS_PREFIX+k)];const r=await P.getProducts({productIdentifiers:ids,productType:'inapp'});for(const q of (r.products||[]))if(q.identifier)COS.prices[q.identifier]=q.priceString||''}catch(e){}
+    try{const ids=[BARS_ALL,...PREM.map(p=>BARS_PREFIX+p.id)];const r=await P.getProducts({productIdentifiers:ids,productType:'inapp'});for(const q of (r.products||[]))if(q.identifier)BARS.prices[q.identifier]=q.priceString||''}catch(e){}return reached},
   /* a purchase that did not complete: CANCELLED only when the player backed out; otherwise say it failed and ask the store what is owned (covers 'already owned') */
   buyFail(e){let m='';try{m=String(e&&(e.message||e.errorMessage||e.code)||e||'')}catch(_){}if(/cancel/i.test(m)){this.say('PURCHASE CANCELLED');return}this.say('PURCHASE FAILED - TRY AGAIN');try{errLog(e,'purchase')}catch(_){}this.checkPurchases()},
   async buy(){const P=CP('NativePurchases');if(!P||this.busy){this.say('STORE NOT AVAILABLE');return}this.busy=true;
     try{await P.purchaseProduct({productIdentifier:ADCFG.removeAdsId,productType:'inapp',quantity:1});this.grantNoAds();this.say('THANK YOU! ADS REMOVED')}catch(e){this.buyFail(e)}this.busy=false},
   async restore(){const P=CP('NativePurchases');if(!P){this.say('STORE NOT AVAILABLE');return}
-    try{await P.restorePurchases()}catch(e){}const had=this.noAds,hadC=COS.owned.length,reached=await this.checkPurchases();this.say(this.noAds!==had||COS.owned.length>hadC?'PURCHASES RESTORED':!reached?'COULD NOT REACH THE STORE - TRY AGAIN':(this.noAds||COS.owned.length?'ALL PURCHASES UP TO DATE':'NO PURCHASES FOUND'))},
+    try{await P.restorePurchases()}catch(e){}const had=this.noAds,hadC=COS.owned.length+BARS.owned.length,reached=await this.checkPurchases();this.say(this.noAds!==had||COS.owned.length+BARS.owned.length>hadC?'PURCHASES RESTORED':!reached?'COULD NOT REACH THE STORE - TRY AGAIN':(this.noAds||COS.owned.length||BARS.owned.length?'ALL PURCHASES UP TO DATE':'NO PURCHASES FOUND'))},
   async buyCostume(id){const P=CP('NativePurchases');if(!P||this.busy){this.say('STORE NOT AVAILABLE IN THIS VERSION');return}this.busy=true;
     try{await P.purchaseProduct({productIdentifier:id==='all'?COS_ALL:COS_PREFIX+id,productType:'inapp',quantity:1});COS.grant(id);this.say(id==='all'?'COSTUME PACK 1 UNLOCKED!':'COSTUME UNLOCKED!')}catch(e){this.buyFail(e)}this.busy=false},
+  async buyBars(id){const P=CP('NativePurchases');if(!P||this.busy){this.say('STORE NOT AVAILABLE IN THIS VERSION');return}this.busy=true;
+    try{await P.purchaseProduct({productIdentifier:id==='all'?BARS_ALL:BARS_PREFIX+id,productType:'inapp',quantity:1});BARS.grant(id);if(id!=='all')premUse(id);this.say(id==='all'?'ALL PREMIUM BARS UNLOCKED!':'BAR STYLE UNLOCKED!')}catch(e){this.buyFail(e)}this.busy=false},
   privacyForm(){const A=CP('AdMob');A&&A.showPrivacyOptionsForm().catch(()=>{})}};
 
 
@@ -4399,7 +4402,7 @@ function renderTagBtn(g){const T=G.tag,me=G.me;if(!T||!me||G.demo||G.phase!=='fi
   sqBox(g,x,y,w,h,null,ok?'#7fd8ff':'#4a4a60');txt(g,dead?'SOLO':'TAG',x+w/2,y+3,8,ok?'#ffffff':'#6a6a80','center');g.restore();
   BTN.push({x:x-4,y:y-4,w:w+8,h:h+8,cb:()=>{if(inFightControls()&&ok)IN.tag=true}})}
 /* big centre-screen announcer text (ROUND 1, FIGHT!, K.O., READY, GO!) - used by fights and bonus stages */
-function drawBanner(g){if(!G.banner)return;if(G.paused&&(G.net||G.b4)){if(G.banner.t++>=G.banner.life)G.banner=null;return}/* online: still counts down under the menu, just not drawn */const b=G.banner;if(!G.paused)b.t++;if(b.fit==null){b.lines=b.text.split('\n');b.fit=Math.min(b.size,Math.floor((W-20)/Math.max(1,...b.lines.map(l=>l.length))))}/* long text shrinks to fit the screen; \n = two lines */const k=b.t/b.life;const sc=b.t<8?1+(8-b.t)*0.15:1;g.save();g.translate(W/2,H/2-14);g.scale(sc,sc);g.globalAlpha=k>0.85?(1-k)/0.15:1;
+function drawBanner(g){premFlush(g);/* the HUD is done and unclipped: flames, arcs and sparkles go on now */if(!G.banner)return;if(G.paused&&(G.net||G.b4)){if(G.banner.t++>=G.banner.life)G.banner=null;return}/* online: still counts down under the menu, just not drawn */const b=G.banner;if(!G.paused)b.t++;if(b.fit==null){b.lines=b.text.split('\n');b.fit=Math.min(b.size,Math.floor((W-20)/Math.max(1,...b.lines.map(l=>l.length))))}/* long text shrinks to fit the screen; \n = two lines */const k=b.t/b.life;const sc=b.t<8?1+(8-b.t)*0.15:1;g.save();g.translate(W/2,H/2-14);g.scale(sc,sc);g.globalAlpha=k>0.85?(1-k)/0.15:1;
   if(b.text==='K.O.')bigTxt(g,b.text,0,0,b.fit,'#ffffff','#ff2a2a');else if(b.text==='PERFECT')bigTxt(g,b.text,0,0,b.fit,'#fff6c0','#ffb000');else if(b.text==='TRIAL CLEAR!'||b.text==='GREAT!'||b.text==='TUTORIAL COMPLETE!')bigTxt(g,b.text,0,0,b.fit,'#ffffff','#3fdc6a');else if(b.lines.length>1){const lh=b.fit+6;b.lines.forEach((l,i)=>bigTxt(g,l,0,(i-(b.lines.length-1)/2)*lh,b.fit))}else bigTxt(g,b.text,0,0,b.fit);g.restore();g.globalAlpha=1;if(b.t>=b.life)G.banner=null}
 /* ===== HUD STYLE: the player picks life bar / super bar colours and a bar style on the CUSTOMIZE page (main menu).
    Saved on this phone only (LS hudStyle); online, each player sees their own choice. CLASSIC = the original look. ===== */
@@ -4419,12 +4422,13 @@ const HUDP={
     {id:'royal',name:'ROYAL',fa:'#ffb8f0',fb:'#c03aff',ua:'#ff4ad8',ub:'#7a1aff',sa:'#e0a0ff',su:'#ff7ad8'},
     {id:'pink',name:'PINK',fa:'#ffd8f0',fb:'#ff4fa3',ua:'#ff6ab8',ub:'#d0105a',sa:'#ff9ad0',su:'#ff4fa3'}],
   style:[{id:'smooth',name:'SMOOTH'},{id:'seg',name:'SEGMENTED'},{id:'cel',name:'OUTLINED'}]};
-const HUDS=Object.assign({life:'classic',sup:'classic',style:'smooth'},LS.get('hudStyle',{}));
+const HUDS=Object.assign({life:'classic',sup:'classic',style:'smooth',prem:null},LS.get('hudStyle',{}));
 const hudPick=(k)=>HUDP[k].find(p=>p.id===HUDS[k])||HUDP[k][0];
 /* the round timer wears the life bar's colour (CLASSIC = gold). Looks only: each phone shows its own choice */
-const hudTimer=()=>hudPick('life').t||'#ffd23f';
+const hudTimer=()=>{const p=premId();return p?premP(p).col:hudPick('life').t||'#ffd23f'};
 /* life fill: ratio r of a bar w x h at (x,y); right = player 2 (fills from the right) */
-function hudLife(g,x,y,w,h,r,right,low,rr){const P=hudPick('life'),ww=Math.round(w*r),fx=right?x+w-ww:x;
+function hudLife(g,x,y,w,h,r,right,low,rr){{const pid=premId();if(pid){premBar(g,pid,x,y,w,h,r,right,r<0.25,'life');hudSegs(g,x,y,w,h,10);return}}
+  const P=hudPick('life'),ww=Math.round(w*r),fx=right?x+w-ww:x;
   if(HUDS.style==='cel'){/* OUTLINED: flat colour, hard light/shadow bands, a dark edge on the end of the fill (and of the red chip) */
     if(P.id==='classic')g.fillStyle=low?'#ff8080':'#ffd23f';else{const gr=right?g.createLinearGradient(x+w,0,x,0):g.createLinearGradient(x,0,x+w,0);gr.addColorStop(0,P.a);gr.addColorStop(1,P.b);g.fillStyle=gr}
     g.fillRect(fx,y,ww,h);if(low&&P.id!=='classic'){g.fillStyle='rgba(255,255,255,0.55)';g.fillRect(fx,y,ww,h)}
@@ -4448,7 +4452,8 @@ function hudEdge(g,x,y,w,h,ww,right){if(ww<=0||ww>=w)return;const lw=h>=6?2:1,ex
 function hudSpan(g,x,y,w,h,a,b,right,col){const x0=Math.round(w*a),x1=Math.round(w*b);if(x1<=x0)return;g.fillStyle=col;right?g.fillRect(x+w-x1,y,x1-x0,h):g.fillRect(x+x0,y,x1-x0,h)}
 function hudSegs(g,x,y,w,h,n){if(HUDS.style!=='seg')return;g.fillStyle='rgba(18,10,22,0.75)';for(let i=1;i<n;i++)g.fillRect(Math.round(x+w*i/n),y,1,h)}
 /* super meter fill */
-function hudSuper(g,x,y,w,h,m,right,full){const P=hudPick('sup'),ww=Math.round(w*m),fx=right?x+w-ww:x,cel=HUDS.style==='cel';
+function hudSuper(g,x,y,w,h,m,right,full){{const pid=premId();if(pid){premBar(g,pid,x,y,w,h,m,right,full,'sup');hudSegs(g,x,y,w,h,4);return}}
+  const P=hudPick('sup'),ww=Math.round(w*m),fx=right?x+w-ww:x,cel=HUDS.style==='cel';
   if(cel&&P.id!=='classic'&&!full){const gr=right?g.createLinearGradient(x+w,0,x,0):g.createLinearGradient(x,0,x+w,0);gr.addColorStop(0,P.fa);gr.addColorStop(1,P.fb);g.fillStyle=gr;g.fillRect(fx,y,ww,h);hudCel(g,x,y,w,h,ww,right);return}
   if(P.id==='classic'){g.fillStyle=full?(G.tick%10<5?'#ffffff':'#7fd8ff'):'#3a7aff';g.fillRect(fx,y,ww,h)}
   else{const lin=()=>right?g.createLinearGradient(x+w,0,x,0):g.createLinearGradient(x,0,x+w,0);
@@ -4458,9 +4463,116 @@ function hudSuper(g,x,y,w,h,m,right,full){const P=hudPick('sup'),ww=Math.round(w
       const s=((G.tick*3)%(w+40))-20,sx=right?x+w-s:x+s;g.fillStyle='rgba(255,255,220,0.75)';g.fillRect(Math.round(sx)-3,y,6,h);
       g.fillStyle='rgba(255,255,255,'+(0.18+0.18*Math.sin(G.tick*0.3))+')';g.fillRect(fx,y,ww,h)}}
   if(cel)hudCel(g,x,y,w,h,ww,right);hudSegs(g,x,y,w,h,4)}
-function hudLabel(full){const P=hudPick('sup');if(P.id==='classic')return full?'#ffd23f':'#a8c4ff';return full?(G.tick%10<5?'#ffffff':P.su):P.sa}
+function hudLabel(full){{const pid=premId();if(pid)return full?(G.tick%10<5?'#ffffff':premP(pid).col):'#c8c0e8'}const P=hudPick('sup');if(P.id==='classic')return full?'#ffd23f':'#a8c4ff';return full?(G.tick%10<5?'#ffffff':P.su):P.sa}
 /* the full-bar glow around a full super meter (not on classic) */
-function hudGlow(g,x,y,w,h,full){const P=hudPick('sup');if(!full||P.id==='classic')return;g.save();g.globalAlpha=0.35+0.25*Math.sin(G.tick*0.3);sqBox(g,x-3,y-3,w+6,h+6,null,P.ub,2);g.restore()}
+function hudGlow(g,x,y,w,h,full){const P=hudPick('sup');if(!full||P.id==='classic'||premId())return;g.save();g.globalAlpha=0.35+0.25*Math.sin(G.tick*0.3);sqBox(g,x-3,y-3,w+6,h+6,null,P.ub,2);g.restore()}
+
+/* ============================ PREMIUM BAR STYLES (DLC) ============================
+   Six animated looks for the life bar, super bar and timer. One style covers all three. Looks only: nothing here is read
+   by the fight, and each phone shows its own choice. Sold singly (swipestrike.bars.<id>) or all together
+   (swipestrike.bars.all). hudLife / hudSuper hand over to premIn when a style is in use; the parts that reach outside
+   the bar (flames, arcs, sparkles) are queued and drawn by premFlush once the HUD has dropped its clip. */
+const BARS_PREFIX='swipestrike.bars.',BARS_ALL='swipestrike.bars.all';
+const PREM=[
+  {id:'inferno',name:'INFERNO',col:'#ff7a1a',note:'FLAMES LICK OFF THE BAR'},
+  {id:'storm',name:'STORM',col:'#5ac8ff',note:'LIGHTNING ARCS ON HITS'},
+  {id:'prism',name:'PRISM',col:'#ff5ad8',note:'RAINBOW SWEEP + SPARKLES'},
+  {id:'galaxy',name:'GALAXY',col:'#b48cff',note:'DRIFTING STARS + COMET'},
+  {id:'neon',name:'NEON',col:'#ff3aa0',note:'GLOWING TUBE, FLICKERS LOW'},
+  {id:'gold',name:'GOLD',col:'#ffd23f',note:'POLISHED GOLD + GLINTS'}];
+const BARS={owned:LS.get('bars',[]),prices:{},
+  has(id){return PREM.some(p=>p.id===id)&&(DBG.cosAll||this.owned.includes('all')||this.owned.includes(id))},
+  all(){return PREM.every(p=>this.has(p.id))},
+  grant(id){if(!this.owned.includes(id)){this.owned.push(id);LS.set('bars',this.owned)}}};
+/* the style in use: only ever one the player owns */
+const premId=()=>HUDS.prem&&BARS.has(HUDS.prem)?HUDS.prem:null;
+const premP=id=>PREM.find(p=>p.id===id);
+const prnd=(i)=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+const plin=(g,x,w,right,stops)=>{const gr=right?g.createLinearGradient(x+w,0,x,0):g.createLinearGradient(x,0,x+w,0);stops.forEach((c,i)=>gr.addColorStop(i/(stops.length-1),c));return gr};
+/* PRISM: the rainbow is painted once into four 164px strips (normal / bright, and each mirrored for player 2) and slid along the bar, instead of one fillRect per pixel every frame */
+const PR_W=164;let PR_S=null;
+function prStrips(){if(PR_S)return PR_S;PR_S=[];for(let k=0;k<4;k++){const c=document.createElement('canvas');c.width=PR_W;c.height=1;const q=c.getContext('2d');for(let i=0;i<PR_W;i++){q.fillStyle='hsl('+Math.round(i*360/PR_W)+',95%,'+(k&1?75:60)+'%)';q.fillRect(k&2?PR_W-1-i:i,0,1,1)}PR_S.push(c)}return PR_S}
+/* frames since a bar was last hit (life) or became full (super), remembered per bar position */
+const PREMEV=new Map(),PREMQ=[];
+function premEv(kind,x,y,right,v){const k=kind+x+','+y+(right?'r':'l'),t=G.tick;let e=PREMEV.get(k);if(!e||t<e.at){e={v,t:-1e9,at:t};PREMEV.set(k,e)}
+  if(kind==='life'?v<e.v-0.001:(v>=1&&e.v<1))e.t=t;e.v=v;e.at=t;return t-e.t}
+/* the fill and what moves inside it. kind 'life' or 'sup'; r = fill 0..1; hot = low health (life) or full (super) */
+function premIn(g,id,x,y,w,h,r,right,hot,kind){const t=G.tick,ww=Math.round(w*r),fx=right?x+w-ww:x;if(ww<=0)return;
+  const px=i=>right?x+w-1-i:x+i,lite=SET.lite;/* px: the i-th pixel from the outer end */
+  g.save();g.beginPath();g.rect(fx,y,ww,h);g.clip();
+  if(id==='inferno'){g.fillStyle=plin(g,x,w,right,['#7a0a00','#ff3a00','#ff9a10','#ffe23a']);g.fillRect(fx,y,ww,h);
+    for(let i=0;i<ww;i+=lite?4:2){const f=Math.sin(i*0.35-t*0.35)+Math.sin(i*0.13+t*0.21);g.fillStyle=f>0.9?'rgba(255,250,180,0.55)':f>0.2?'rgba(255,200,60,0.25)':'rgba(120,0,0,0.25)';g.fillRect(px(i)-(right?1:0),y,lite?4:2,h)}
+    if(hot&&t%8<4){g.fillStyle='rgba(255,255,220,0.35)';g.fillRect(fx,y,ww,h)}}
+  else if(id==='storm'){g.fillStyle=plin(g,x,w,right,['#0a1a6a','#1a5aff','#5ac8ff']);g.fillRect(fx,y,ww,h);
+    const seed=Math.floor(t/3);g.strokeStyle='rgba(235,250,255,0.95)';g.lineWidth=1;g.beginPath();let yy=y+h/2;g.moveTo(px(0),yy);
+    for(let i=4;i<ww;i+=4){yy=y+1+prnd(seed*31+i)*(h-2);g.lineTo(px(i),yy)}g.stroke();
+    if(hot){g.fillStyle='rgba(200,240,255,'+(0.2+0.3*prnd(seed))+')';g.fillRect(fx,y,ww,h)}}
+  else if(id==='prism'){const S=prStrips()[(hot&&t%10<5?1:0)+(right?2:0)],off=Math.floor(t*1.8)%PR_W,sm=g.imageSmoothingEnabled;g.imageSmoothingEnabled=false;
+    if(right)for(let k=0;k*PR_W-off<ww;k++)g.drawImage(S,x+w-(k*PR_W-off)-PR_W,y,PR_W,h);else for(let k=0;k*PR_W-off<ww;k++)g.drawImage(S,x+k*PR_W-off,y,PR_W,h);g.imageSmoothingEnabled=sm;
+    g.fillStyle='rgba(255,255,255,0.3)';g.fillRect(fx,y,ww,Math.max(1,Math.round(h*0.3)))}
+  else if(id==='galaxy'){g.fillStyle=plin(g,x,w,right,['#120830','#3a1a7a','#7a2aa0']);g.fillRect(fx,y,ww,h);
+    const nb=((t*0.6)%(w+60))-30;g.fillStyle='rgba(255,90,200,0.25)';g.beginPath();g.ellipse(px(Math.round(nb)),y+h/2,18,h,0,0,7);g.fill();
+    for(let k=0;k<Math.ceil(ww/5);k++){const i=Math.floor((k*5+prnd(k)*5+t*0.3)%ww),tw=Math.sin(t*0.2+k*1.7);if(tw>-0.2){g.fillStyle=tw>0.7?'#ffffff':'#c8b8ff';g.fillRect(px(i),y+1+Math.floor(prnd(k+9)*(h-2)),1,1)}}
+    if(hot){const c=((t*4)%(ww+30))-10;g.fillStyle='#ffffff';for(let j=0;j<14;j++){g.globalAlpha=j/14;g.fillRect(px(Math.round(c-14+j)),y+Math.round(h/2)-1,1,2)}g.globalAlpha=1}}
+  else if(id==='neon'){const dead=hot&&prnd(Math.floor(t/2))<0.25;g.fillStyle='#2a0420';g.fillRect(fx,y,ww,h);
+    if(!dead){const pul=0.75+0.25*Math.sin(t*0.12);g.fillStyle='rgba(255,58,160,'+(0.45*pul)+')';g.fillRect(fx,y,ww,h);
+      g.fillStyle='rgba(255,140,210,'+pul+')';g.fillRect(fx,y+Math.floor(h/2)-1,ww,Math.max(1,Math.round(h*0.3)));g.fillStyle='#ffe0f4';g.fillRect(fx,y+Math.floor(h/2),ww,1)}}
+  else if(id==='gold'){const b=Math.max(1,Math.round(h*0.3));g.fillStyle=plin(g,x,w,right,['#8a5a00','#ffd23f','#fff2a0','#e0a010']);g.fillRect(fx,y,ww,h);
+    g.fillStyle='rgba(255,255,230,0.55)';g.fillRect(fx,y,ww,b);g.fillStyle='rgba(90,50,0,0.35)';g.fillRect(fx,y+h-b,ww,b);
+    const sw=((t*(hot?5:2.5))%(w+40))-20;g.fillStyle='rgba(255,255,255,0.8)';for(let j=0;j<h;j++)g.fillRect(px(Math.round(sw+j)),y+h-1-j,2,1)}
+  g.restore()}
+/* the parts that reach outside the bar. ev = frames since the hit / since the super filled */
+function premOut(g,id,x,y,w,h,r,right,hot,kind,ev){const t=G.tick,ww=Math.round(w*r),fx=right?x+w-ww:x;if(ww<=0)return;const px=i=>right?x+w-1-i:x+i;
+  if(id==='inferno'){const n=kind==='sup'?(hot?14:6):Math.ceil(ww/9);for(let k=0;k<n;k++){const i=Math.floor(prnd(k*7+Math.floor(t/4))*ww),life=(t*0.25+k*0.37)%1,hh=(hot?6:3)*(1-life)+1;
+      g.fillStyle=life<0.4?'#fff2a0':life<0.7?'#ffa020':'rgba(255,60,0,0.6)';g.fillRect(px(i),Math.round(y-1-life*(hot?7:4)),1,Math.max(1,Math.round(hh/2)))}}
+  if(id==='storm'&&ww>12){/* lightning arcs: a burst for a moment after a hit or when the super fills, otherwise a rare flicker */
+    const burst=ev<22,n=burst?3:1,rate=3;if(kind==='sup'&&!hot&&!burst)return;
+    for(let a=0;a<n;a++){const slot=Math.floor((t+a*7)/rate),on=burst?prnd(slot*3+a)<0.8:prnd(slot*3+a)<0.012;if(!on)continue;
+      const span=Math.min(ww-4,(kind==='sup'?14:18)+prnd(slot+a*5)*(kind==='sup'?30:46)),i0=2+prnd(slot*7+a)*(ww-4-span),up=kind==='sup'?prnd(slot+11)<0.7:prnd(slot+11)<0.3;/* life bars sit at the top of the screen, so most arcs leap down */
+      const ht=(kind==='sup'?(hot?9:5):6+prnd(slot*13)*7),ya=up?y:y+h,dir=up?-1:1,pts=[];
+      for(let k=0;k<=8;k++){const u=k/8,jx=(k&&k<8)?(prnd(slot*17+k+a*3)-0.5)*4:0,jy=(k&&k<8)?(prnd(slot*19+k+a)-0.5)*3:0;pts.push([px(Math.round(i0+span*u))+jx,ya+dir*(Math.sin(Math.PI*u)*ht)+jy])}
+      const path=()=>{g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(const q of pts)g.lineTo(q[0],q[1])};
+      g.save();g.lineJoin='miter';g.strokeStyle='rgba(90,200,255,0.35)';g.lineWidth=3;path();g.stroke();g.strokeStyle='#f0fbff';g.lineWidth=1;path();g.stroke();
+      if(prnd(slot*23+a)<0.5){const b=pts[3+Math.floor(prnd(slot+a)*3)];g.strokeStyle='rgba(200,240,255,0.8)';g.beginPath();g.moveTo(b[0],b[1]);g.lineTo(b[0]+(prnd(slot*29)-0.5)*8,b[1]+dir*3);g.lineTo(b[0]+(prnd(slot*31)-0.5)*10,b[1]+dir*6);g.stroke()}
+      g.fillStyle='#ffffff';g.fillRect(Math.round(pts[0][0])-1,Math.round(ya)-1,2,2);g.fillRect(Math.round(pts[8][0])-1,Math.round(ya)-1,2,2);g.restore()}}
+  if(id==='prism'||id==='gold'){const n=hot?4:2;for(let k=0;k<n;k++){const ph=(t+k*29)%60;if(ph<12){const q=Math.floor((t+k*29)/60),i=Math.floor(prnd(k*13+q)*ww),sy=y+Math.floor(prnd(k*5+q)*h),a=ph<6?ph/6:(12-ph)/6;
+      g.fillStyle='rgba(255,255,255,'+a+')';g.fillRect(px(i),sy-2,1,5);g.fillRect(px(i)-2,sy,5,1)}}}
+  if(id==='neon'&&!(hot&&prnd(Math.floor(t/2))<0.25)){g.save();g.globalAlpha=0.25+0.1*Math.sin(t*0.12);sqBox(g,fx-2,y-2,ww+4,h+4,null,'#ff3aa0',1);g.restore()}}
+/* called by hudLife / hudSuper (which are drawn inside the bar's clip): fill now, queue the outside parts */
+function premBar(g,id,x,y,w,h,r,right,hot,kind){premIn(g,id,x,y,w,h,r,right,hot,kind);
+  if(!SET.lite&&(kind==='life'?h>=8:w>=90))PREMQ.push([id,x,y,w,h,r,right,hot,kind,premEv(kind,x,y,right,r)])}
+function premFlush(g){if(!PREMQ.length)return;for(const q of PREMQ)premOut(g,...q);PREMQ.length=0}
+/* a whole bar drawn on its own (shop previews): frame, empty part, red chip, fill, outside parts */
+function premLife(g,id,x,y,w,h,r,rr,right,ev){sqBox(g,x-2,y-2,w+4,h+4,'#120a16');g.save();sqPath(g,x,y,w,h);g.clip();hudSpan(g,x,y,w,h,Math.max(r,rr),1,right,'#4a1020');hudSpan(g,x,y,w,h,r,Math.max(r,rr),right,'#ff3030');premIn(g,id,x,y,w,h,r,right,r<0.25,'life');g.restore();
+  if(!SET.lite)premOut(g,id,x,y,w,h,r,right,r<0.25,'life',ev)}
+function premSup(g,id,x,y,w,h,m,right,ev){const full=m>=1;sqBox(g,x-2,y-2,w+4,h+4,'#120a16');g.save();sqPath(g,x,y,w,h);g.clip();hudSpan(g,x,y,w,h,m,1,right,'#101a40');premIn(g,id,x,y,w,h,m,right,full,'sup');g.restore();if(!SET.lite)premOut(g,id,x,y,w,h,m,right,full,'sup',ev)}
+const premDemo=(ph)=>{const t=G.tick,p=((t+ph)%640),k=Math.min(7,Math.floor(p/75)),r=p>600?1:1-0.12*k,cp=p-k*75,prev=k?1-0.12*(k-1):1;
+  const q=(t+ph)%300;return{r,rr:p>600?1:(cp<20?prev:cp<36?prev-(prev-r)*(cp-20)/16:r),m:Math.min(1,q/190),hit:k>0&&p<=600?cp:1e9,full:q>=190?q-190:1e9}};
+const premPrice=id=>BARS.prices[id==='all'?BARS_ALL:BARS_PREFIX+id]||'';
+function premUse(id){HUDS.prem=id;LS.set('hudStyle',HUDS);SFX.sel()}
+/* the PREMIUM BARS page (from CUSTOMIZE): six cards with live bars; tap one to see it full size and use or buy it */
+function renderPremBars(g){
+  if(G.premView){const P=premP(G.premView),own=BARS.has(P.id),inUse=premId()===P.id;g.fillStyle='rgba(8,4,20,0.5)';g.fillRect(0,0,W,H);
+    const a=premDemo(0),b=premDemo(200);premLife(g,P.id,12,8,158,10,a.r,a.rr,false,a.hit);premLife(g,P.id,W-12-158,8,158,10,b.r,b.rr,true,b.hit);
+    txt(g,'KAITO',12,22,8,'#fff');txt(g,'RIOT',W-12,22,8,'#fff','right');sqBox(g,W/2-20,2,40,26,'#120a16');sqBox(g,W/2-19,3,38,24,'#2a1440',P.col);txt(g,'99',W/2,8,16,P.col,'center');
+    premSup(g,P.id,10,H-12,96,4,a.m,false,a.full);premSup(g,P.id,W-10-96,H-12,96,4,b.m,true,b.full);
+    txt(g,a.m>=1?'SUPER!':'SA',110,H-14,8,a.m>=1?P.col:'#c8c0e8');txt(g,b.m>=1?'SUPER!':'SA',W-110,H-14,8,b.m>=1?P.col:'#c8c0e8','right');
+    sqBox(g,W/2-110,60,220,96,'rgba(6,3,16,0.88)',P.col,2);bigTxt(g,P.name,W/2,76,14,'#ffffff',P.col);txt(g,P.note,W/2,90,8,'#c4b9ee','center');
+    txt(g,own?(inUse?'IN USE ON YOUR BARS':'YOU OWN THIS STYLE'):'LIFE BAR, SUPER BAR AND TIMER',W/2,104,8,own?'#5aff8a':'#c4b9ee','center');
+    button(g,W/2-102,124,84,22,'<',()=>{G.premView=null;SFX.sel()},{});
+    if(own)button(g,W/2-12,124,114,22,inUse?'STOP USING':'USE THIS',()=>premUse(inUse?null:P.id),{col:inUse?'#7fd8ff':'#ffd23f',def:!inUse});
+    else button(g,W/2-12,124,114,22,premPrice(P.id)?'BUY '+premPrice(P.id):'BUY',()=>ADS.buyBars(P.id),{col:'#ffd23f',def:true});
+    if(ADS.msgT>0){ADS.msgT--;txt(g,ADS.msg,W/2,164,8,'#ffd23f','center')}return}
+  menuBg(g);head(g,'PREMIUM BARS');button(g,4,4,56,16,'<',()=>go('custom'),{});
+  PREM.forEach((P,i)=>{const cx=6+(i%2)*190,cy=26+Math.floor(i/2)*55,cw=182,ch=51,own=BARS.has(P.id),inUse=premId()===P.id;
+    sqBox(g,cx,cy,cw,ch,'rgba(20,12,44,0.85)',inUse?'#5aff8a':P.col);txt(g,P.name,cx+8,cy+5,8,'#fff');
+    const tag=inUse?'IN USE':own?'OWNED':(premPrice(P.id)||'LOCKED'),tw=tag.length*6+10;sqBox(g,cx+cw-tw-5,cy+3,tw,11,'#2a1440',own?'#5aff8a':'#ffd23f');txt(g,tag,cx+cw-5-tw/2,cy+5,6,own?'#5aff8a':'#ffd23f','center',false);
+    const d=premDemo(i*70);premLife(g,P.id,cx+10,cy+20,cw-20,8,d.r,d.rr,false,d.hit);premSup(g,P.id,cx+10,cy+34,96,4,d.m,false,d.full);
+    txt(g,d.m>=1?'SUPER!':'SA',cx+112,cy+32,6,d.m>=1?P.col:'#c8c0e8','left',false);txt(g,P.note,cx+8,cy+42,6,'#c4b9ee','left',false);
+    BTN.push({x:cx,y:cy,w:cw,h:ch,cb:()=>{G.premView=P.id;SFX.sel()}})});
+  if(BARS.all())txt(g,'YOU OWN EVERY STYLE - TAP ONE TO USE IT',W/2,198,8,'#5aff8a','center');
+  else button(g,W/2-110,193,220,20,'UNLOCK ALL 6'+(premPrice('all')?'  '+premPrice('all'):''),()=>ADS.buyBars('all'),{col:'#ffd23f',def:true});
+  if(ADS.msgT>0){ADS.msgT--;sqBox(g,W/2-150,172,300,16,'rgba(6,3,16,0.92)','#ffd23f');txt(g,ADS.msg,W/2,176,8,'#ffd23f','center')}}
 
 /* ===== the CUSTOMIZE page (main menu wheel): live HUD preview on top, tap a chip to pick ===== */
 function renderCustom(g){menuBg(g);head(g,'CUSTOMIZE');
@@ -4470,23 +4582,24 @@ function renderCustom(g){menuBg(g);head(g,'CUSTOMIZE');
     const rr=p>330?1:(cp<22?prev:cp<40?prev-(prev-r)*(cp-22)/18:r);return{r,rr}};
   const bar=(x,right,d,name)=>{const w=158,h=10,y=34;sqBox(g,x-2,y-2,w+4,h+4,'#120a16');g.save();sqPath(g,x,y,w,h);g.clip();
     hudSpan(g,x,y,w,h,Math.max(d.r,d.rr),1,right,'#4a1020');hudSpan(g,x,y,w,h,d.r,Math.max(d.r,d.rr),right,'#ff3030');
-    hudLife(g,x,y,w,h,d.r,right,d.r<0.25&&G.tick%20<10,d.rr);if(HUDS.style!=='cel'){g.fillStyle='rgba(255,255,255,0.5)';g.fillRect(x+3,y+1,w-6,1)}g.restore();
+    hudLife(g,x,y,w,h,d.r,right,d.r<0.25&&G.tick%20<10,d.rr);if(HUDS.style!=='cel'&&!premId()){g.fillStyle='rgba(255,255,255,0.5)';g.fillRect(x+3,y+1,w-6,1)}g.restore();
     txt(g,name,right?x+w:x,y+h+4,8,'#fff',right?'right':'left')};
   bar(12,false,demo(0),'KAITO');bar(W-12-158,true,demo(170),'RIOT');
   sqBox(g,W/2-20,30,40,26,'#120a16');sqBox(g,W/2-19,31,38,24,'#2a1440',hudTimer());txt(g,'99',W/2,36,16,hudTimer(),'center');
   const sup=(x,right,ph)=>{const mw=96,my=86,p=(t+ph)%300,m=Math.min(1,p/190),full=m>=1;hudGlow(g,x,my,mw,4,full);
     sqBox(g,x-2,my-2,mw+4,8,'#120a16');g.save();sqPath(g,x,my,mw,4);g.clip();hudSpan(g,x,my,mw,4,m,1,right,'#101a40');hudSuper(g,x,my,mw,4,m,right,full);g.restore();
     txt(g,full?'SUPER!':'SA',right?x-4:x+mw+4,my-2,8,hudLabel(full),right?'right':'left')};
-  sup(10,false,0);sup(W-10-96,true,120);
+  sup(10,false,0);sup(W-10-96,true,120);premFlush(g);
+  if(premId())txt(g,'PREMIUM: '+premP(premId()).name,W/2,64,8,premP(premId()).col,'center');
   /* choices: tap a chip */
-  const row=(y,label,key)=>{txt(g,label,10,y+8,8,'#fff');HUDP[key].forEach((P,i)=>{const cw=key==='style'?97:48,x=key==='style'?85+i*98:85+i*49,on=HUDS[key]===P.id;
-      button(g,x,y,cw,24,'',()=>{HUDS[key]=P.id;LS.set('hudStyle',HUDS);SFX.sel()},{col:on?'#ffd23f':'#4a3a6a',on:false});
+  const row=(y,label,key)=>{txt(g,label,10,y+8,8,'#fff');HUDP[key].forEach((P,i)=>{const cw=key==='style'?97:48,x=key==='style'?85+i*98:85+i*49,pm=key!=='style'&&premId(),on=HUDS[key]===P.id&&!pm;
+      button(g,x,y,cw,24,'',()=>{HUDS[key]=P.id;if(key!=='style')HUDS.prem=null;/* picking a colour goes back to the plain bars */LS.set('hudStyle',HUDS);SFX.sel()},{col:on?'#ffd23f':'#4a3a6a',on:false});
       const sx=x+6,sw=cw-12;g.save();sqPath(g,sx,y+4,sw,7);g.clip();g.fillStyle='#120a16';g.fillRect(sx,y+4,sw,7);
-      {const s0=HUDS[key];HUDS[key]=P.id;/* each chip shows its own colours */
-       if(key==='sup')hudSuper(g,sx,y+4,sw,7,1,false,(G.tick%120)>=60);else hudLife(g,sx,y+4,sw,7,1,false,false);HUDS[key]=s0}g.restore();
+      {const s0=HUDS[key],p0=HUDS.prem;HUDS[key]=P.id;if(key!=='style')HUDS.prem=null;/* each chip shows its own colours */
+       if(key==='sup')hudSuper(g,sx,y+4,sw,7,1,false,(G.tick%120)>=60);else hudLife(g,sx,y+4,sw,7,1,false,false);HUDS[key]=s0;HUDS.prem=p0}g.restore();PREMQ.length=0;
       txt(g,P.name,x+cw/2,y+14,6,on?'#fff':'#c4b9ee','center',false)})};
-  row(110,'LIFE BAR','life');row(140,'SUPER BAR','sup');row(170,'BAR STYLE','style');
-  button(g,4,4,56,16,'<',()=>go('title'),{});txt(g,'SHOWS IN EVERY FIGHT',W/2,206,8,'#c4b9ee','center')}
+  row(106,'LIFE BAR','life');row(134,'SUPER BAR','sup');row(162,'BAR STYLE','style');
+  button(g,4,4,56,16,'<',()=>go('title'),{});button(g,W/2-90,194,180,20,premId()?'PREMIUM: '+premP(premId()).name:'PREMIUM BARS',()=>{G.premView=null;go('prembars')},{col:premId()?premP(premId()).col:'#ffd23f'})}
 
 function renderHUD(g){if(G.brawl)return brawlHUD(g);
   const p1=G.p1,p2=G.p2;
@@ -5298,7 +5411,7 @@ function brawlHUD(g){const R=G.brawl,F=R.F,bw=81,L=[2,85],Rt=[W-2-bw,W-2-bw-83],
     /* tags are 2 letters so a 7-letter name still fits beside them; yours is green and the YOU marker floats over your fighter */
     txt(g,f.ch.name,x+3,6,8,dead?'#6a5a8a':'#ffffff','left');txt(g,G.b4?(f.cpu||f.dropped?'C'+(f.slot+1):'P'+(f.slot+1)):f===G.me?'1P':'C'+f.slot,x+bw-2,6,8,dead?'#6a5a8a':(f===G.me?'#9dffcf':c),'right');
     const by=16,w2=bw-8,k=clamp(f.hp/f.ch.hp,0,1),rk=clamp(f.redHp/f.ch.hp,0,1);
-    g.save();sqPath(g,x+4,by,w2,5);g.clip();hudSpan(g,x+4,by,w2,5,Math.max(k,rk),1,false,'#2a0a14');hudSpan(g,x+4,by,w2,5,k,Math.max(k,rk),false,'#c02a3a');if(HUDS.life==='classic'&&HUDS.style!=='cel'){g.fillStyle=k>0.3?'#ffd23f':'#ff8a3a';g.fillRect(x+4,by,Math.round(w2*k),5)}else hudLife(g,x+4,by,w2,5,k,false,false,rk);g.restore();
+    g.save();sqPath(g,x+4,by,w2,5);g.clip();hudSpan(g,x+4,by,w2,5,Math.max(k,rk),1,false,'#2a0a14');hudSpan(g,x+4,by,w2,5,k,Math.max(k,rk),false,'#c02a3a');if(HUDS.life==='classic'&&HUDS.style!=='cel'&&!premId()){g.fillStyle=k>0.3?'#ffd23f':'#ff8a3a';g.fillRect(x+4,by,Math.round(w2*k),5)}else hudLife(g,x+4,by,w2,5,k,false,false,rk);g.restore();
     const m=clamp(f.meter/100,0,1),kos=R.rule==='time'&&(!R.teams||F.filter(q=>q.team===f.team)[0]===f)?'KO '+R.score[f.team]:'',mw=R.rule==='time'?w2:w2-np*7-2;g.save();sqPath(g,x+4,by+8,mw,3);g.clip();hudSpan(g,x+4,by+8,mw,3,m,1,false,'#14143a');hudSuper(g,x+4,by+8,mw,3,m,false,m>=1);g.restore();
     if(R.rule==='stock'){const lv=f.lives;for(let j=0;j<np;j++){sqBox(g,x+bw-8-j*7,by+7,5,5,j<lv?'#ff5a8a':'#3a2a40')}}
     else if(R.rule==='time'){if(kos){txt(g,"KO'S",x+3,by+13,8,'#ffd23f','left');txt(g,String(R.score[f.team]),x+bw-3,by+13,8,'#ffd23f','right')}}
@@ -5688,7 +5801,7 @@ const WARM={c:null,g:null,q:[],total:0,
    Changing between menu screens: the old screen pixelates as two shutters close (easy ease, motion blur, yellow edges),
    SWIPE STRIKE flashes, then the shutters open as the new screen sharpens from pixels. 1.2 s; taps are ignored while
    it plays. Fights, pause, VS / online matchmaking screens never use it. */
-const TR_MENU=new Set(['learn','tutsel','trialsel','trialpick','title','select','rules','brawlopt','stagesel','settings','howto','shop','costumes','debug','net','custom']);
+const TR_MENU=new Set(['learn','tutsel','trialsel','trialpick','title','select','rules','brawlopt','stagesel','settings','howto','shop','costumes','debug','net','custom','prembars']);
 const TR={last:null,on:false,t0:0,old:null,sm:null,pu:0,dur:1200};
 function trCan(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 function trEase(t){return t<0.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2}
@@ -5740,7 +5853,7 @@ function vsHold(){const now=performance.now(),mine=WARM.q.length===0,cap=VS_LEN*
   if(N&&N.connected&&!N.live&&N.vsAt){if(mine&&!N.vsent){N.vsent=true;NX.ctrlSend({t:'vrdy',m:N.mid})}return !(N.vsent&&N.vr)&&now-N.vsAt<cap}
   return false}
 function render(){const real=G.camX;G.camX=dispCam(real);try{render0()}finally{G.camX=real}}
-function render0(){if(G.mode==='vs'&&VSIN.last!=='vs'){if(G.vsT<=2)vsInSnap();else VSIN.ok=false}VSIN.last=G.mode;
+function render0(){PREMQ.length=0;if(G.mode==='vs'&&VSIN.last!=='vs'){if(G.vsT<=2)vsInSnap();else VSIN.ok=false}VSIN.last=G.mode;
   trCheck();
   if(TR.on){/* the transition runs on its own clock that never moves more than 50ms a frame: a long frame (building the next screen for the first time) pauses the animation instead of skipping the rest of it */
     const n=performance.now();TR.el+=Math.min(50,Math.max(0,n-TR.pt));TR.pt=n;const p=TR.p=TR.el/TR.dur;if(p>=1)TR.on=false;
@@ -5759,7 +5872,7 @@ function render0(){if(G.mode==='vs'&&VSIN.last!=='vs'){if(G.vsT<=2)vsInSnap();el
     case'tutsel':renderTutSel(cx);break;
     case'trialsel':renderTrialSel(cx);break;
     case'trialpick':renderTrialPick(cx);break;
-    case'settings':renderSettings(cx);break;case'custom':renderCustom(cx);break;
+    case'settings':renderSettings(cx);break;case'custom':renderCustom(cx);break;case'prembars':if(G.premView){renderWorld(cx);BTN=[]}renderPremBars(cx);break;
     case'debug':renderDebug(cx);break;case'dbglog':renderDbgLog(cx);break;
     case'net':renderNet(cx);break;
     case'netsel':renderNetSel(cx);break;
