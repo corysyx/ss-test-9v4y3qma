@@ -804,8 +804,8 @@ const ADS={ok:false,noAds:LS.get('noads',false),goldUntil:LS.get('gold',0),match
   async checkPurchases(){const P=CP('NativePurchases');if(!P)return false;let reached=false;/* true once the store has answered with the purchase list */
     try{const r=await P.getProduct({productIdentifier:ADCFG.removeAdsId,productType:'inapp'});this.price=r&&r.product&&r.product.priceString||''}catch(e){}
     try{const r=await P.getPurchases({productType:'inapp'});reached=true;const ok=t=>!t.purchaseState||t.purchaseState==='PURCHASED'||t.purchaseState==='1';
-      for(const t of (r.purchases||[]))if(ok(t)){if(t.productIdentifier===ADCFG.removeAdsId)this.grantNoAds();else if(t.productIdentifier===COS_ALL)COS.grant('all');else if(t.productIdentifier===BARS_ALL)BARS.grant('all');else if((t.productIdentifier||'').startsWith(BARS_PREFIX))BARS.grant(t.productIdentifier.slice(BARS_PREFIX.length));else if((t.productIdentifier||'').startsWith(COS_PREFIX))COS.grant(t.productIdentifier.slice(COS_PREFIX.length))}}catch(e){}
-    try{const ids=[COS_ALL,...Object.keys(COSTUMES).map(k=>COS_PREFIX+k)];const r=await P.getProducts({productIdentifiers:ids,productType:'inapp'});for(const q of (r.products||[]))if(q.identifier)COS.prices[q.identifier]=q.priceString||''}catch(e){}
+      for(const t of (r.purchases||[]))if(ok(t)){if(t.productIdentifier===ADCFG.removeAdsId)this.grantNoAds();else if(t.productIdentifier===BARS_ALL)BARS.grant('all');else if((t.productIdentifier||'').startsWith(BARS_PREFIX))BARS.grant(t.productIdentifier.slice(BARS_PREFIX.length));else COS_SETS.forEach((P,k)=>{if((t.productIdentifier||'').startsWith(P.pre))COS.grant(t.productIdentifier.slice(P.pre.length),k)})}}catch(e){}
+    for(const S of COS_SETS)try{const ids=[S.all,...Object.keys(S.set).map(k=>S.pre+k)];const r=await P.getProducts({productIdentifiers:ids,productType:'inapp'});for(const q of (r.products||[]))if(q.identifier)COS.prices[q.identifier]=q.priceString||''}catch(e){}
     try{const ids=[BARS_ALL,...PREM.map(p=>BARS_PREFIX+p.id)];const r=await P.getProducts({productIdentifiers:ids,productType:'inapp'});for(const q of (r.products||[]))if(q.identifier)BARS.prices[q.identifier]=q.priceString||''}catch(e){}return reached},
   /* a purchase that did not complete: CANCELLED only when the player backed out; otherwise say it failed and ask the store what is owned (covers 'already owned') */
   buyFail(e){let m='';try{m=String(e&&(e.message||e.errorMessage||e.code)||e||'')}catch(_){}if(/cancel/i.test(m)){this.say('PURCHASE CANCELLED');return}this.say('PURCHASE FAILED - TRY AGAIN');try{errLog(e,'purchase')}catch(_){}this.checkPurchases()},
@@ -813,8 +813,8 @@ const ADS={ok:false,noAds:LS.get('noads',false),goldUntil:LS.get('gold',0),match
     try{await P.purchaseProduct({productIdentifier:ADCFG.removeAdsId,productType:'inapp',quantity:1});this.grantNoAds();this.say('THANK YOU! ADS REMOVED')}catch(e){this.buyFail(e)}this.busy=false},
   async restore(){const P=CP('NativePurchases');if(!P){this.say('STORE NOT AVAILABLE');return}
     try{await P.restorePurchases()}catch(e){}const had=this.noAds,hadC=COS.owned.length+BARS.owned.length,reached=await this.checkPurchases();this.say(this.noAds!==had||COS.owned.length+BARS.owned.length>hadC?'PURCHASES RESTORED':!reached?'COULD NOT REACH THE STORE - TRY AGAIN':(this.noAds||COS.owned.length||BARS.owned.length?'ALL PURCHASES UP TO DATE':'NO PURCHASES FOUND'))},
-  async buyCostume(id){const P=CP('NativePurchases');if(!P||this.busy){this.say('STORE NOT AVAILABLE IN THIS VERSION');return}this.busy=true;
-    try{await P.purchaseProduct({productIdentifier:id==='all'?COS_ALL:COS_PREFIX+id,productType:'inapp',quantity:1});COS.grant(id);this.say(id==='all'?'COSTUME PACK 1 UNLOCKED!':'COSTUME UNLOCKED!')}catch(e){this.buyFail(e)}this.busy=false},
+  async buyCostume(id,pk=0){const P=CP('NativePurchases');if(!P||this.busy){this.say('STORE NOT AVAILABLE IN THIS VERSION');return}this.busy=true;
+    try{await P.purchaseProduct({productIdentifier:COS_SETS[pk].pre+id,productType:'inapp',quantity:1});COS.grant(id,pk);this.say(id==='all'?'COSTUME '+(pk?'PACK 2':'PACK 1')+' UNLOCKED!':'COSTUME UNLOCKED!')}catch(e){this.buyFail(e)}this.busy=false},
   async buyBars(id){const P=CP('NativePurchases');if(!P||this.busy){this.say('STORE NOT AVAILABLE IN THIS VERSION');return}this.busy=true;
     try{await P.purchaseProduct({productIdentifier:id==='all'?BARS_ALL:BARS_PREFIX+id,productType:'inapp',quantity:1});BARS.grant(id);if(id!=='all')premUse(id);this.say(id==='all'?'ALL PREMIUM BARS UNLOCKED!':'BAR STYLE UNLOCKED!')}catch(e){this.buyFail(e)}this.busy=false},
   privacyForm(){const A=CP('AdMob');A&&A.showPrivacyOptionsForm().catch(()=>{})}};
@@ -1243,7 +1243,7 @@ for(const c of CHARS){c.cols=COLOR_VARIANTS.map(([d,sa,li],i)=>{if(!i)return Obj
 for(const c of CHARS)CH[c.id]=c;
 /* ===== Paid costumes: one per character. A costume is the character with its own style + colours (same moves/stats).
    It occupies colour slot COS_CI, so it travels online and in rematches exactly like a colour choice. ===== */
-const COS_CI=10,COS_CI2=11,COS_PREFIX='swipestrike.costume.',COS_ALL='swipestrike.costume.all';
+const COS_CI=10,COS_CI2=11,COS_CI3=12,COS_CI4=13,COS_PREFIX='swipestrike.costume.',COS_ALL='swipestrike.costume.all';
 const COSTUMES={
   kaito:{name:'STREET',style:{hair:'spiky',band:true,sleeve:'upper',tail:'band',boots:true,beltTail:false},col:{top:'#1a1a1e',pants:'#3a4a6a',belt:'#8a6a3a',band:'#e8202a',glove:'#e8202a',shoe:'#f0f0f0',accent:'#ff4a4a'},alt:{top:'#e8e8ee',pants:'#1a1a1e',band:'#2a6aff',glove:'#2a6aff',accent:'#4a9aff'}},
   riot:{name:'PUNK',style:{hair:'pony',tail:'hair',boots:true,sleeve:'none',gloves:true,riotArt:true,lashes:true},col:{top:'#141418',pants:'#c8203a',belt:'#c0c0c8',hair:'#40e0ff',band:'#40e0ff',glove:'#141418',shoe:'#141418',accent:'#40e0ff'},alt:{top:'#f0f0f0',pants:'#1a1a1e',hair:'#ff3a3a',band:'#ff3a3a',accent:'#ff3a3a'}},
@@ -1260,16 +1260,37 @@ const COSTUMES={
   raiko:{name:'STORM ONI',style:{hair:'pony',tail:'hair',band:true,sleeve:'none',boots:true,eyeGlow:true,eyeGlowCol:'#ffe060'},col:{top:'#1a1a2a',pants:'#1a1a2a',belt:'#ffd23f',band:'#ffd23f',glove:'#ffd23f',shoe:'#1a1a2a',accent:'#ffe060'},alt:{top:'#f0f0f4',pants:'#f0f0f4',belt:'#2a6aff',band:'#2a6aff',glove:'#2a6aff',shoe:'#f0f0f4',accent:'#4a9aff'}},
   /* Archon (unlocked fighter): his dark half; the alternate is the Frost colourway */
   archon:{name:'DARK ARCHON',style:{hair:'long',tail:'hair',shirtless:true,boots:true,bootStyle:'wing',sash:true,eyeGlow:true,eyeGlowCol:'#ff3030'},altStyle:{eyeGlowCol:'#40e0ff'},col:{skin:'#6e6480',top:'#6e6480',pants:'#1a1420',belt:'#8a1424',hair:'#16121c',band:'#8a1424',glove:'#8a1424',shoe:'#8a1424',accent:'#ff3030'},alt:{skin:'#4a5a8a',top:'#4a5a8a',pants:'#0e1424',belt:'#2ad0e8',hair:'#e8f4ff',band:'#2ad0e8',glove:'#2ad0e8',shoe:'#2ad0e8',accent:'#40e0ff'}}};
+/* Costume Pack 2, NEON FUTURE: dark suits with light strips along the limbs that slowly pulse (style.neon = the strip colour, drawn in drawRig).
+   Worn in colour slots COS_CI3 (main) and COS_CI4 (alternate) */
+const NEON_PREFIX='swipestrike.neon.',NEON_ALL='swipestrike.neon.all';
+const NEONS={
+  kaito:{name:'CIRCUIT',style:{hair:'spiky',band:true,sleeve:'full',tail:'band',boots:true,gloves:true,eyeGlow:true,eyeGlowCol:'#40e0ff',neon:'#40e0ff'},altStyle:{eyeGlowCol:'#ff4a3a',neon:'#ff4a3a'},col:{top:'#14141e',pants:'#14141e',glove:'#22222e',shoe:'#22222e',belt:'#40e0ff',band:'#40e0ff',accent:'#40e0ff'},alt:{belt:'#ff4a3a',band:'#ff4a3a',accent:'#ff4a3a'}},
+  riot:{name:'VOLTAGE',style:{hair:'pony',tail:'hair',boots:true,sleeve:'full',gloves:true,riotArt:true,lashes:true,eyeGlow:true,eyeGlowCol:'#ffd23f',neon:'#ffd23f'},altStyle:{eyeGlowCol:'#40ffb0',neon:'#40ffb0'},col:{top:'#1a1620',pants:'#1a1620',glove:'#2a2630',shoe:'#2a2630',belt:'#ffd23f',band:'#ffd23f',accent:'#ffd23f',hair:'#ffd23f'},alt:{belt:'#40ffb0',band:'#40ffb0',accent:'#40ffb0',hair:'#40ffb0'}},
+  sol:{name:'HALO',style:{hair:'bald',hood:true,robe:true,sleeve:'full',sash:true,beltTail:true,eyeGlow:true,eyeGlowCol:'#b478ff',neon:'#b478ff'},altStyle:{eyeGlowCol:'#ffb84a',neon:'#ffb84a'},col:{top:'#16121e',pants:'#16121e',glove:'#241e30',shoe:'#241e30',belt:'#b478ff',band:'#b478ff',accent:'#b478ff'},alt:{belt:'#ffb84a',band:'#ffb84a',accent:'#ffb84a'}},
+  tank:{name:'OVERDRIVE',style:{hair:'mohawk',sleeve:'none',boots:true,bootStyle:'wrestle',stache:true,gloves:true,eyeGlow:true,eyeGlowCol:'#a8ff4a',neon:'#a8ff4a'},altStyle:{eyeGlowCol:'#ff6a2a',neon:'#ff6a2a'},col:{top:'#16181a',pants:'#16181a',glove:'#262a2c',shoe:'#262a2c',belt:'#a8ff4a',band:'#a8ff4a',accent:'#a8ff4a',hair:'#a8ff4a'},alt:{belt:'#ff6a2a',band:'#ff6a2a',accent:'#ff6a2a',hair:'#ff6a2a'}},
+  nyx:{name:'PHANTOM',style:{hair:'mask',sleeve:'full',tail:'scarf',boots:true,lashes:true,ninja:true,eyeGlow:true,eyeGlowCol:'#ff3aa0',neon:'#ff3aa0'},altStyle:{eyeGlowCol:'#4a9aff',neon:'#4a9aff'},col:{top:'#18121e',pants:'#18121e',glove:'#2a1e30',shoe:'#2a1e30',belt:'#ff3aa0',band:'#ff3aa0',accent:'#ff3aa0'},alt:{belt:'#4a9aff',band:'#4a9aff',accent:'#4a9aff'}},
+  genryu:{name:'AFTERGLOW',style:{hair:'master',robe:true,sleeve:'full',beard:true,beltTail:true,boots:true,eyeGlow:true,eyeGlowCol:'#4affc0',neon:'#4affc0'},altStyle:{eyeGlowCol:'#ff5a8a',neon:'#ff5a8a'},col:{top:'#101a1a',pants:'#101a1a',glove:'#1e2c2c',shoe:'#1e2c2c',belt:'#4affc0',band:'#4affc0',accent:'#4affc0'},alt:{belt:'#ff5a8a',band:'#ff5a8a',accent:'#ff5a8a'}},
+  magatsu:{name:'VIRUS',style:{hair:'wild',sleeve:'full',tail:'hair',boots:true,gloves:true,eyeGlow:true,eyeGlowCol:'#ff3040',neon:'#ff3040'},altStyle:{eyeGlowCol:'#a040ff',neon:'#a040ff'},col:{top:'#1a1014',pants:'#1a1014',glove:'#2c1a20',shoe:'#2c1a20',belt:'#ff3040',band:'#ff3040',accent:'#ff3040',hair:'#ff3040'},alt:{belt:'#a040ff',band:'#a040ff',accent:'#a040ff',hair:'#a040ff'}},
+  shenwu:{name:'JADE WIRE',style:{hair:'braid',sleeve:'upper',tail:'hair',beltTail:true,boots:true,sash:true,eyeGlow:true,eyeGlowCol:'#3aff7a',neon:'#3aff7a'},altStyle:{eyeGlowCol:'#ffe04a',neon:'#ffe04a'},col:{top:'#101a14',pants:'#101a14',glove:'#1e2c24',shoe:'#1e2c24',belt:'#3aff7a',band:'#3aff7a',accent:'#3aff7a'},alt:{belt:'#ffe04a',band:'#ffe04a',accent:'#ffe04a'}},
+  taolin:{name:'TURBO',style:{hair:'mop',sleeve:'none',boots:true,beltTail:true,gloves:true,eyeGlow:true,eyeGlowCol:'#ff8a2a',neon:'#ff8a2a'},altStyle:{eyeGlowCol:'#40d0ff',neon:'#40d0ff'},col:{top:'#1c1610',pants:'#1c1610',glove:'#2e241a',shoe:'#2e241a',belt:'#ff8a2a',band:'#ff8a2a',accent:'#ff8a2a'},alt:{belt:'#40d0ff',band:'#40d0ff',accent:'#40d0ff'}},
+  lihua:{name:'AURORA',style:{hair:'lihua',tail:'hair',sleeve:'full',boots:true,sash:true,eyeGlow:true,eyeGlowCol:'#7fb8ff',neon:'#7fb8ff'},altStyle:{eyeGlowCol:'#ff7ae0',neon:'#ff7ae0'},col:{top:'#12162a',pants:'#12162a',glove:'#20263e',shoe:'#20263e',belt:'#7fb8ff',band:'#7fb8ff',accent:'#7fb8ff'},alt:{belt:'#ff7ae0',band:'#ff7ae0',accent:'#ff7ae0'}},
+  drake:{name:'NIGHT OPS',style:{hair:'buzz',sleeve:'upper',boots:true,bootStyle:'mil',band:true,tail:'band',gloves:true,eyeGlow:true,eyeGlowCol:'#ffb030',neon:'#ffb030'},altStyle:{eyeGlowCol:'#60ff60',neon:'#60ff60'},col:{top:'#181814',pants:'#181814',glove:'#2a2a22',shoe:'#2a2a22',belt:'#ffb030',band:'#ffb030',accent:'#ffb030'},alt:{belt:'#60ff60',band:'#60ff60',accent:'#60ff60'}},
+  rocco:{name:'KNOCKOUT',style:{hair:'fade',goatee:true,sleeve:'none',boots:true,bootStyle:'box',gloves:true,eyeGlow:true,eyeGlowCol:'#ff5a2a',neon:'#ff5a2a'},altStyle:{eyeGlowCol:'#40a0ff',neon:'#40a0ff'},col:{top:'#1c1412',pants:'#1c1412',glove:'#2e2220',shoe:'#2e2220',belt:'#ff5a2a',band:'#ff5a2a',accent:'#ff5a2a'},alt:{belt:'#40a0ff',band:'#40a0ff',accent:'#40a0ff'}},
+  raiko:{name:'OVERCHARGE',style:{hair:'pony',tail:'hair',band:true,sleeve:'full',boots:true,gloves:true,eyeGlow:true,eyeGlowCol:'#f4ff60',neon:'#f4ff60'},altStyle:{eyeGlowCol:'#c060ff',neon:'#c060ff'},col:{top:'#14141c',pants:'#14141c',glove:'#24242e',shoe:'#24242e',belt:'#f4ff60',band:'#f4ff60',accent:'#f4ff60'},alt:{belt:'#c060ff',band:'#c060ff',accent:'#c060ff'}},
+  archon:{name:'GHOST KING',style:{hair:'long',tail:'hair',sleeve:'full',boots:true,bootStyle:'wing',sash:true,eyeGlow:true,eyeGlowCol:'#e8f4ff',neon:'#e8f4ff'},altStyle:{eyeGlowCol:'#ff3030',neon:'#ff3030'},col:{top:'#14161c',pants:'#14161c',glove:'#262a34',shoe:'#262a34',belt:'#e8f4ff',band:'#e8f4ff',accent:'#e8f4ff'},alt:{belt:'#ff3030',band:'#ff3030',accent:'#ff3030'}}};
+/* every costume pack: its costumes, first colour slot, Google Play ids and the prefix its purchases are stored under on the device */
+const COS_SETS=[{name:'PACK 1',set:COSTUMES,ci:COS_CI,pre:COS_PREFIX,all:COS_ALL,key:''},{name:'NEON FUTURE',set:NEONS,ci:COS_CI3,pre:NEON_PREFIX,all:NEON_ALL,key:'n:',soon:true}];/* soon: not on sale yet (its Google Play products do not exist); delete the flag when they do */
 const COS_VAR={};
 /* alt=true: the costume's second palette, used so a costume mirror match shows two different colourways */
-function costumeChar(c,alt){const cs=COSTUMES[c.id];if(!cs)return c;const key=c.id+(alt?'_alt':'');if(COS_VAR[key])return COS_VAR[key];
+function costumeChar(c,alt,pk=0){const cs=COS_SETS[pk].set[c.id];if(!cs)return c;const key=pk+c.id+(alt?'_alt':'');if(COS_VAR[key])return COS_VAR[key];
   const col=Object.assign({},c.col,cs.col,alt?cs.alt:{}),pal=makePal(col);
   return COS_VAR[key]=Object.assign(Object.create(c),{style:Object.assign({},cs.style,alt?cs.altStyle:null),col,cols:[col],pals:[pal],pal,costume:cs.name})}
 /* what a colour slot looks like: the character (or its costume), its colours and palette */
-const isCos=ci=>ci===COS_CI||ci===COS_CI2;
+const isCos=ci=>ci>=COS_CI&&ci<=COS_CI4;
+const cosPk=ci=>ci>=COS_CI3?1:0,cosAlt=ci=>ci===COS_CI2||ci===COS_CI4;
 /* the colour a second player gets when both pick the same fighter and colour */
-const altCi=ci=>ci===COS_CI?COS_CI2:ci===COS_CI2?COS_CI:((ci||0)+1)%4;
-function skinOf(c,ci){if(isCos(ci)&&COSTUMES[c.id]){const v=costumeChar(c,ci===COS_CI2);return{ch:v,col:v.col,pal:v.pal}}return{ch:c,col:c.cols[ci]||c.col,pal:c.pals[ci]||c.pal}}
+const altCi=ci=>isCos(ci)?ci^1:((ci||0)+1)%4;
+function skinOf(c,ci){if(isCos(ci)&&COS_SETS[cosPk(ci)].set[c.id]){const v=costumeChar(c,cosAlt(ci),cosPk(ci));return{ch:v,col:v.col,pal:v.pal}}return{ch:c,col:c.cols[ci]||c.col,pal:c.pals[ci]||c.pal}}
 const BOSS_ID='archon';CHARS.splice(CHARS.findIndex(c=>c.id===BOSS_ID),1);// the final boss is not in the normal roster list; he is unlocked by clearing Arcade (or the secret code)
 /* Archon comes in three forms, all with id 'archon' (sounds, moves, trials and endings are shared):
    CH.archon       the playable fighter: toned down, no resurrection. Used everywhere a player (or an ordinary CPU slot) has him
@@ -1458,10 +1479,16 @@ function drawRig(g,ch,Q,pal,opt={}){
   const seat=()=>{const tx=Q.sh.x-Q.hip.x,ty=Q.sh.y-Q.hip.y,tl=Math.hypot(tx,ty)||1,dx=tx/tl,dy=ty/tl;const lf=ch.id==='lihua';/* Lidia: flatter under the hip (it shows when she is upside down in the Whirlwind Kick) */return{x:Q.hip.x-dx*(lf?1.1:2.4)*S,y:Q.hip.y-dy*(lf?1.1:2.4)*S,r:ch.hw*S*0.5*(th>1?1.1:1)*(lf?0.6:st.riotArt||ch.id==='nyx'?0.94:0.78),a:Math.atan2(dx,-dy)}};
   if(SHP){/* rounded seat drawn behind both legs, so its outline only shows along the outer curve of the hip */
     const sc=seat();/* taller than wide, so the bottom of the hip is round */g.beginPath();g.ellipse(sc.x,sc.y,sc.r+1,sc.r*1.12+1,sc.a,0,7);g.fillStyle=OL;g.fill();g.beginPath();g.ellipse(sc.x,sc.y,sc.r,sc.r*1.12,sc.a,0,7);g.fillStyle=pal.pants;g.fill()}
+  /* NEON FUTURE costumes: glowing strips down the limbs, drawn with each body part so whatever is in front covers them. One slow breath about every 2.4 seconds */
+  const NP=st.neon&&!opt.flat&&!opt.ghost?0.5+0.5*Math.sin((G.tick||0)*0.044):0,strip=st.neon&&!opt.flat&&!opt.ghost?(L,dim=1)=>{
+    const path=()=>{g.beginPath();for(const[a,b,t0,t1]of L){g.moveTo(lerp(a.x,b.x,t0),lerp(a.y,b.y,t0));g.lineTo(lerp(a.x,b.x,t1),lerp(a.y,b.y,t1))}},a0=g.globalAlpha;
+    g.lineCap='round';g.strokeStyle=st.neon;path();if(!SLOW()){g.globalAlpha=a0*(0.12+0.42*NP)*dim;g.lineWidth=2.8*S;g.stroke()}
+    g.globalAlpha=a0*(0.6+0.4*NP)*dim;g.lineWidth=1.05*S;g.stroke();g.strokeStyle='#ffffff';g.globalAlpha=a0*(0.1+0.8*NP)*dim;g.lineWidth=0.6*S;g.stroke();g.globalAlpha=a0}:null;
   // --- back arm
   armR(Q.shB,Q.elB,Q.haB,5*S*th,4.5*S*th,armCol(1,1),armCol(1,0),null,null,false);fist(Q.elB,Q.haB,(st.gloves?3.3:2.3)*S*th,pal.gloveD,null,st.gloves);
   // --- back leg
   legR(Q.hipB,Q.knB,Q.ftB,6.5*S*th,5.5*S*th,pal.pantsD,legLow(1),null,null);shoe(Q.knB,Q.ftB,bare?pal.skinD:pal.shoeD,bare?null:pal.shoe,bare,pal.skinD);
+  if(strip)strip([[Q.shB,Q.elB,0.2,0.85],[Q.elB,Q.haB,0.1,0.65],[Q.hipB,Q.knB,0.3,0.85],[Q.knB,Q.ftB,0.12,0.78]],0.6);
   // --- torso
   const tx=Q.sh.x-Q.hip.x,ty=Q.sh.y-Q.hip.y,tl=Math.hypot(tx,ty)||1,dx=tx/tl,dy=ty/tl,nx=-dy,ny=dx;
   const hw=ch.hw*S*0.5*(th>1?1.1:1),sw=ch.sw*S*0.5;
@@ -1507,17 +1534,20 @@ function drawRig(g,ch,Q,pal,opt={}){
   }
   if(st.sash){g.beginPath();g.moveTo(S0.x,S0.y);g.lineTo(H1.x,H1.y);g.strokeStyle=pal.belt;g.lineWidth=2.4*S;g.stroke()}
   if(st.beads){for(let i=0;i<6;i++){const a=lerp(-0.9,0.9,i/5);const p={x:Q.sh.x+nx*sw*a*0.8+dx*(-3*S+Math.abs(a)*2*S),y:Q.sh.y+ny*sw*a*0.8+dy*(-3*S+Math.abs(a)*2*S)};g.fillStyle=OL;g.fillRect(p.x-1.5,p.y-1.5,3,3);g.fillStyle='#5a1a10';g.fillRect(p.x-1,p.y-1,2,2)}}
+  if(strip)strip([[{x:S0.x-nx*sw*0.55,y:S0.y-ny*sw*0.55},{x:H0.x-nx*hw*0.55,y:H0.y-ny*hw*0.55},0.12,0.85]]);
   if(SHP){/* belt sits behind the front leg */
   seg({x:Q.hip.x-nx*hw*1.05+dx*1.5*S,y:Q.hip.y-ny*hw*1.05+dy*1.5*S},{x:Q.hip.x+nx*hw*1.05+dx*1.5*S,y:Q.hip.y+ny*hw*1.05+dy*1.5*S},2.4*S*th,pal.belt,pal.beltL);
   if(st.riotArt){g.fillStyle=OL;for(let i=0;i<4;i++){const a=lerp(-0.7,0.75,i/3);g.fillRect(Math.round(Q.hip.x+nx*hw*a+dx*1.5*S),Math.round(Q.hip.y+ny*hw*a+dy*1.5*S),1,1)}}
   }
   // --- front leg
   legR(Q.hipF,Q.knF,Q.ftF,6.5*S*th,5.5*S*th,pal.pants,legLow(0),pal.pantsL,st.boots?pal.shoeL:pal.pantsL);shoe(Q.knF,Q.ftF,bare?pal.skin:pal.shoe,bare?null:'#d8d8d0',bare,pal.skinD);
+  if(strip)strip([[Q.hipF,Q.knF,0.22,0.86],[Q.knF,Q.ftF,0.12,0.78]]);
   if(st.robe){const kc={x:(Q.knF.x+Q.knB.x)/2,y:(Q.knF.y+Q.knB.y)/2};
     const hm=HEM;
     poly([{x:Q.hip.x+nx*hw*1.1,y:Q.hip.y+ny*hw*1.1},{x:Q.hip.x-nx*hw*1.2,y:Q.hip.y-ny*hw*1.2},
       {x:Q.knB.x-2*S+hm.x*1.2,y:Q.knB.y+3*S+hm.y},{x:kc.x+hm.x,y:kc.y+5*S+hm.y*0.8},{x:Q.knF.x+3*S+hm.x*0.8,y:Q.knF.y+3*S+hm.y*0.6}],pal.top);
-    g.beginPath();g.moveTo(Q.hip.x,Q.hip.y);g.lineTo(kc.x,kc.y+4*S);g.strokeStyle=pal.topD;g.lineWidth=1.2;g.stroke()}
+    g.beginPath();g.moveTo(Q.hip.x,Q.hip.y);g.lineTo(kc.x,kc.y+4*S);g.strokeStyle=pal.topD;g.lineWidth=1.2;g.stroke();
+    if(strip){const a={x:Q.knB.x-1*S+hm.x*1.2,y:Q.knB.y+1.6*S+hm.y},b={x:kc.x+hm.x,y:kc.y+3.6*S+hm.y*0.8},c={x:Q.knF.x+2*S+hm.x*0.8,y:Q.knF.y+1.6*S+hm.y*0.6};strip([[a,b,0,1],[b,c,0,1]])}}
   // belt
   if(!SHP){
   seg({x:Q.hip.x-nx*hw*1.05+dx*1.5*S,y:Q.hip.y-ny*hw*1.05+dy*1.5*S},{x:Q.hip.x+nx*hw*1.05+dx*1.5*S,y:Q.hip.y+ny*hw*1.05+dy*1.5*S},2.4*S*th,pal.belt,pal.beltL);
@@ -1659,9 +1689,10 @@ function drawRig(g,ch,Q,pal,opt={}){
     else if(MT.t==='fang'){R2(-1,0,3,1,ol);R2(0,1,1,1,'#f4f0e6')}
     else if(MT.t==='shout'){R2(-1,-1,2,2,ol);R2(-1,0,1,1,'#c8304a')}
     else if(MT.t==='guard'){R2(-2,-1,4,3,ol);R2(-1,0,2,1,MT.c)}}}
-  if(!opt.flat){if(st.eyeGlow){g.fillStyle=st.eyeGlowCol?'rgba(255,220,100,0.5)':'rgba(255,30,60,0.45)';g.beginPath();g.arc(e.x,e.y,2.6*S,0,7);g.fill();g.fillStyle=st.eyeGlowCol||'#ff2a4a';g.fillRect(Math.round(e.x-1),Math.round(e.y-1),2*S,1.6*S)}else{g.fillStyle='#fff';g.fillRect(Math.round(e.x-1.4),Math.round(e.y-1),1,1)}}
+  if(!opt.flat){if(st.eyeGlow){g.fillStyle=st.neon?st.neon+'59':st.eyeGlowCol?'rgba(255,220,100,0.5)':'rgba(255,30,60,0.45)';g.beginPath();g.arc(e.x,e.y,(st.neon?2.1:2.6)*S,0,7);g.fill();g.fillStyle=st.eyeGlowCol||'#ff2a4a';g.fillRect(Math.round(e.x-1),Math.round(e.y-1),2*S,1.6*S)}else{g.fillStyle='#fff';g.fillRect(Math.round(e.x-1.4),Math.round(e.y-1),1,1)}}
   // --- front arm
   armR(Q.shF,Q.elF,Q.haF,5*S*th,4.5*S*th,armCol(0,1),armCol(0,0),armHl(0,1),armHl(0,0),true);fist(Q.elF,Q.haF,(st.gloves?3.5:2.4)*S*th,pal.glove,pal.gloveL,st.gloves);
+  if(strip)strip([[Q.shF,Q.elF,0.15,0.85],[Q.elF,Q.haF,0.12,0.65]]);
 }
 
 const HEM={x:0,y:0};
@@ -1766,7 +1797,7 @@ function drawChar(g,ch,pose,sx,sy,facing,obj,opt={}){
 /* ============================ FIGHTER ============================ */
 let PID=0;
 class Fighter{
-  constructor(ch,side,ci=0){if((ci===10||ci===11)&&typeof COSTUMES!=='undefined'&&COSTUMES[ch.id])ch=costumeChar(ch,ci===11);this.ch=ch;this.side=side;this.ci=ci;this.col=ch.cols[ci]||ch.col;this.pal=ch.pals[ci]||ch.pal;this.moves=buildMoves(ch);this.meter=0;this.jumpId=0;this.moveId=0;this.reset(STAGE_W/2)}
+  constructor(ch,side,ci=0){if(isCos(ci))ch=costumeChar(ch,cosAlt(ci),cosPk(ci));this.ch=ch;this.side=side;this.ci=ci;this.col=ch.cols[ci]||ch.col;this.pal=ch.pals[ci]||ch.pal;this.moves=buildMoves(ch);this.meter=0;this.jumpId=0;this.moveId=0;this.reset(STAGE_W/2)}
   reset(x){Object.assign(this,{gCombo:false,x,y:FLOOR,vx:0,vy:0,facing:this.side?-1:1,hp:this.ch.hp,redHp:this.ch.hp,redT:0,state:'idle',t:0,move:null,
     combo:0,inv:0,juggle:false,juggleN:0,juggleInv:false,supHold:0,supExt:0,supExtF:-1,ko:false,buf:null,bufT:0,airAtk:false,flip:false,flash:0,flashCol:null,
     hitCount:0,lastHit:-99,canCancel:false,armorUsed:false,stun:0,pStunUsed:false,pStunT:0,landT:0,walkPh:0,ghosts:[],inp:EMPTY(),crouchBlk:false,wasCrouch:false,head:null,belt:null,sq:0,smear:[],pn:'idle',ext:0,pbCD:0,launchN:0,lHits:0,comboDmg:0,bounceN:0,capN:0,akN:0,aparryT:0,aparryUsed:false,gL:0,enderH:false,rushT:0,rushN:0,stance:0});
@@ -3359,10 +3390,10 @@ function newDemo(){G.tag=null;G.brawl=null;const a=pick(CHARS),b=pick(CHARS.filt
 const NCOL=()=>ADS.gold()?5:4;
 /* costume ownership: bought costumes (or the all-costumes bundle) are remembered on the device and re-checked with Google Play */
 const COS={owned:LS.get('cos',[]),prices:{},
-  has(id){return!!COSTUMES[id]&&(DBG.cosAll||this.owned.includes('all')||this.owned.includes(id))},
-  grant(id){if(!this.owned.includes(id)){this.owned.push(id);LS.set('cos',this.owned)}}};
+  has(id,pk=0){const P=COS_SETS[pk];return!!P.set[id]&&(DBG.cosAll||this.owned.includes(P.key+'all')||this.owned.includes(P.key+id))},
+  grant(id,pk=0){id=COS_SETS[pk].key+id;if(!this.owned.includes(id)){this.owned.push(id);LS.set('cos',this.owned)}}};
 /* the colour slots a fighter can cycle through on the select screen: the normal colours, then the costume if owned */
-const colOpts=c=>{const o=[];for(let k=0;k<NCOL();k++)o.push(k);if(c&&COS.has(c.id))o.push(COS_CI,COS_CI2);return o};
+const colOpts=c=>{const o=[];for(let k=0;k<NCOL();k++)o.push(k);if(c)COS_SETS.forEach((P,k)=>{if(COS.has(c.id,k))o.push(P.ci,P.ci+1)});return o};
 const nextCi=(c,ci)=>{const o=colOpts(c),i=o.indexOf(ci);return o[(i+1)%o.length]};
 const stepCi=(c,ci,d,o)=>{o=o||colOpts(c);const i=Math.max(0,o.indexOf(ci));return o[(i+d+o.length)%o.length]};
 /* ============================ TAG BATTLE ============================
@@ -4754,16 +4785,16 @@ function renderShop(g){menuBg(g);head(g,'SHOP');
   else button(g,W/2-75,188,150,18,'PRIVACY POLICY',()=>openURL(PRIVACY_URL),{col:'#7fd8ff'});
   button(g,6,4,56,14,'<',()=>go('title'),{def:true});
 }
-/* DLC costume packs. One pack today; when there are more, < > arrows by the title step through them */
-const COS_PACKS=[{name:'PACK 1',ids:()=>Object.keys(COSTUMES).filter(id=>id!==BOSS_ID||archonOpen())}];
+/* DLC costume packs: < > arrows by the title step through them */
+const COS_PACKS=COS_SETS.map(P=>({name:P.name,ids:()=>Object.keys(P.set).filter(id=>id!==BOSS_ID||archonOpen())}));
 const cosCardObj={};
 function renderCostumes(g){menuBg(g);let gr=g.createLinearGradient(0,118,0,H);gr.addColorStop(0,'rgba(8,4,24,0)');gr.addColorStop(0.35,'rgba(8,4,24,0.82)');gr.addColorStop(1,'rgba(8,4,24,0.96)');g.fillStyle=gr;g.fillRect(0,118,W,H-118);
-  const pk=clamp(G.cosPack|0,0,COS_PACKS.length-1),PK=COS_PACKS[pk],ids=PK.ids(),sel=ids.includes(G.cosSel)?G.cosSel:ids[0],C=CH[sel],cs=COSTUMES[sel],own=COS.has(sel),v=costumeChar(C),va=costumeChar(C,true);
+  const pk=clamp(G.cosPack|0,0,COS_PACKS.length-1),PK=COS_PACKS[pk],ids=PK.ids(),sel=ids.includes(G.cosSel)?G.cosSel:ids[0],C=CH[sel],PS=COS_SETS[pk],cs=PS.set[sel],own=COS.has(sel,pk),v=costumeChar(C,false,pk),va=costumeChar(C,true,pk);
   txt(g,'DLC COSTUMES - '+PK.name,W/2+22,7,8,'#ffd23f','center');
-  if(COS_PACKS.length>1){const n=COS_PACKS.length,tw=('DLC COSTUMES - '+PK.name).length*4;button(g,W/2+22-tw-20,4,14,13,'<',()=>{G.cosPack=(pk+n-1)%n;G.cosSel=null;SFX.sel()},{});button(g,W/2+22+tw+6,4,14,13,'>',()=>{G.cosPack=(pk+1)%n;G.cosSel=null;SFX.sel()},{})}
+  if(COS_PACKS.length>1){const n=COS_PACKS.length,tw=('DLC COSTUMES - '+PK.name).length*4;button(g,W/2+22-tw-20,4,14,13,'<',()=>{G.cosPack=(pk+n-1)%n;SFX.sel()},{});button(g,W/2+22+tw+6,4,14,13,'>',()=>{G.cosPack=(pk+1)%n;SFX.sel()},{})}
   /* the costume, large: it cross-fades between its main colours and the alternate every few seconds */
   const CY=432,FD=36,ph=G.tick%CY,/* each colourway holds 3 seconds (180 frames), fades take 36 */half=CY/2,aAlt=ph<half-FD?0:ph<half?(ph-(half-FD))/FD:ph<CY-FD?1:1-(ph-(CY-FD))/FD,showAlt=aAlt>=0.5;
-  {const x=96,sc=1.55,pz=Object.assign({},POSES.idle),b=Math.sin(G.tick*0.07);pz.lean+=b*1.5;pz.fa1+=b*3;const o=cosCardObj['big_'+sel]||(cosCardObj['big_'+sel]={});
+  {const x=96,sc=1.55,pz=Object.assign({},POSES.idle),b=Math.sin(G.tick*0.07);pz.lean+=b*1.5;pz.fa1+=b*3;const o=cosCardObj['big_'+pk+sel]||(cosCardObj['big_'+pk+sel]={});
     const hex=c=>(c&&c.length===7)?c:'#ffd23f',glow=(c,a)=>{if(a<=0)return;const rg=g.createRadialGradient(x,100,6,x,100,108);rg.addColorStop(0,c+'55');rg.addColorStop(1,c+'00');g.globalAlpha=a;g.fillStyle=rg;g.fillRect(x-110,-10,220,220);/* the whole circle: a shorter box cut the glow off in a straight line near the top */g.globalAlpha=1};
     glow(hex(v.col.accent),1-aAlt);glow(hex(va.col.accent),aAlt);
     const draw=(ch,a)=>ghostLayer(g,a,lg=>{lg.save();lg.translate(x,150);lg.scale(sc,sc);drawChar(lg,ch,pz,0,0,1,o,{pal:ch.pal});lg.restore()});
@@ -4771,17 +4802,19 @@ function renderCostumes(g){menuBg(g);let gr=g.createLinearGradient(0,118,0,H);gr
   gr=g.createLinearGradient(0,132,0,160);gr.addColorStop(0,'rgba(8,4,24,0)');gr.addColorStop(1,'rgba(8,4,24,0.9)');g.fillStyle=gr;g.fillRect(0,132,W,28);
   {const sz=C.name.length>7?12:16;sqBox(g,10,119,28,11,'#ffd23f');txt(g,'DLC',12,121,8,'#1a1030','left',false);bigTxt(g,C.name,44+C.name.length*sz/2,125,sz,'#ffffff','#ffd23f');txt(g,cs.name,10,137,8,'#ffd23f');/* which colourway is showing */const lx=10+cs.name.length*8+10;sqBox(g,lx,135,showAlt?32:40,11,showAlt?'#3a3460':'#2a2244');txt(g,showAlt?'ALT':'MAIN',lx+(showAlt?16:20),137,8,showAlt?'#fff':'#c8c0e8','center')}
   /* buy panel */
-  const px=214,pw=162,cxp=px+pw/2,price=COS.prices[COS_PREFIX+sel],all=COS.owned.includes('all')||ids.every(id=>COS.has(id)),pa=COS.prices[COS_ALL];
+  const px=214,pw=162,cxp=px+pw/2,price=COS.prices[PS.pre+sel],all=COS.owned.includes(PS.key+'all')||ids.every(id=>COS.has(id,pk)),pa=COS.prices[PS.all];
   sqBox(g,px,22,pw,124,'#1a1236',own?'#2a8a4a':'#3a3460');
   {const t=C.name+': '+cs.name;txt(g,t.length*8>pw-8?cs.name:t,cxp,29,8,'#fff','center')}
   if(own){sqBox(g,cxp-34,42,68,14,'#143a22','#3fdc6a');txt(g,'OWNED',cxp,45,8,'#9dffcf','center');txt(g,'WEAR IT WITH THE',cxp,62,8,'#c4b9ee','center');txt(g,'COLOUR ARROWS',cxp,72,8,'#c4b9ee','center')}
-  else{button(g,px+12,42,pw-24,20,'BUY'+(price?'  '+price:''),()=>ADS.buyCostume(sel),{def:true});txt(g,'THIS COSTUME ONLY',cxp,67,8,'#c4b9ee','center')}
+  else if(PS.soon){txt(g,'COMING SOON',cxp,48,8,'#ffd23f','center');txt(g,'THIS COSTUME ONLY',cxp,67,8,'#c4b9ee','center')}
+  else{button(g,px+12,42,pw-24,20,'BUY'+(price?'  '+price:''),()=>ADS.buyCostume(sel,pk),{def:true});txt(g,'THIS COSTUME ONLY',cxp,67,8,'#c4b9ee','center')}
   g.fillStyle='rgba(157,255,207,0.2)';g.fillRect(px+10,83,pw-20,1);
-  if(all){sqBox(g,cxp-58,93,116,14,'#143a22','#3fdc6a');txt(g,PK.name+' OWNED',cxp,96,8,'#9dffcf','center');txt(g,'THANK YOU!',cxp,114,8,'#9dffcf','center')}
-  else{button(g,px+12,90,pw-24,20,PK.name+(pa?'  '+pa:''),()=>ADS.buyCostume('all'),{col:'#ff8a3a'});txt(g,'EVERY COSTUME',cxp,114,8,'#c4b9ee','center')}
+  if(all){const ow=(PK.name+' OWNED').length*8+16;sqBox(g,cxp-ow/2,93,ow,14,'#143a22','#3fdc6a');txt(g,PK.name+' OWNED',cxp,96,8,'#9dffcf','center');txt(g,'THANK YOU!',cxp,114,8,'#9dffcf','center')}
+  else if(PS.soon){txt(g,'FULL PACK',cxp,96,8,'#ff8a3a','center');txt(g,'COMING SOON',cxp,110,8,'#c4b9ee','center')}
+  else{button(g,px+12,90,pw-24,20,PK.name+(pa?'  '+pa:''),()=>ADS.buyCostume('all',pk),{col:'#ff8a3a'});txt(g,'EVERY COSTUME',cxp,114,8,'#c4b9ee','center')}
   if(NATIVE)button(g,px+34,126,pw-68,14,'RESTORE',()=>ADS.restore(),{col:'#7fd8ff'});else txt(g,'IN THE APP ONLY',cxp,130,8,'#c4b9ee','center');
   /* roster: every fighter's head, wearing the costume */
-  const cw=40,ch=31,gap=3,row=(arr,y)=>{const x0=Math.round((W-(arr.length*cw+(arr.length-1)*gap))/2);arr.forEach((id,i)=>{const x=x0+i*(cw+gap),k=costumeChar(CH[id]),hi=id===sel,ow=COS.has(id);
+  const cw=40,ch=31,gap=3,row=(arr,y)=>{const x0=Math.round((W-(arr.length*cw+(arr.length-1)*gap))/2);arr.forEach((id,i)=>{const x=x0+i*(cw+gap),k=costumeChar(CH[id],false,pk),hi=id===sel,ow=COS.has(id,pk);
     g.save();sqPath(g,x+0.5,y+0.5,cw-1,ch-1);g.clip();const lg=g.createLinearGradient(0,y,0,y+ch);lg.addColorStop(0,shade(outfit(k,k.col),hi?0.05:-0.35));lg.addColorStop(1,'#120a26');g.fillStyle=lg;g.fillRect(x,y,cw,ch);
     const Q=rigPts(k,POSES.idle,false),sc=0.95,tk=G.tick;g.save();g.translate(x+cw/2-Q.head.x*sc-2,y+ch/2+3-Q.head.y*sc);g.scale(sc,sc);G.tick=0;try{drawChar(g,k,POSES.idle,0,0,1,{},{pal:k.pal})}finally{G.tick=tk}g.restore();if(!hi){g.fillStyle='rgba(8,4,24,0.25)';g.fillRect(x,y,cw,ch)}
     g.restore();sqBox(g,x,y,cw,ch,null,hi?'#ffd23f':ow?'#3fdc6a':'#5a4a8a',hi?2:1);
@@ -7248,7 +7281,7 @@ function netSelBeat(now){const N=G.net;if(!N||!NX.ctrl)return;const t=performanc
   NX.ctrlSend({t:'pick',id:N.pick||null,c:N.pc,id2:N.tagMode?N.pick2:null,c2:N.pc2|0,h1:!!N.h1,h2:!!N.h2});NX.ctrlSend({t:'ready',v:!!N.ready,ver:NET_VER()})}
 function renderNetSel(g){const N=G.net;netSelBeat();menuBg(g);sel2Floor(g,true);
   const T=!!N.tagMode,A=N.pick?CH[N.pick]:null,A2=T&&N.pick2?CH[N.pick2]:null,Rv=N.rpick?CH[N.rpick]:null,Rv2=T&&N.rpick2?CH[N.rpick2]:null,RC='#ff6a6a',BK='rgba(8,4,24,0.7)',bad=netVerBad();N.pc2=N.pc2|0;
-  const send=()=>NX.ctrlSend({t:'pick',id:N.pick,c:N.pc,id2:T?N.pick2:null,c2:N.pc2|0,h1:!!N.h1,h2:!!N.h2}),opts=c=>{const o=[0,1,2,3];if(COS.has(c.id))o.push(COS_CI,COS_CI2);return o};/* online: the 4 colours plus an owned costume */
+  const send=()=>NX.ctrlSend({t:'pick',id:N.pick,c:N.pc,id2:T?N.pick2:null,c2:N.pc2|0,h1:!!N.h1,h2:!!N.h2}),opts=c=>{const o=[0,1,2,3];COS_SETS.forEach((P,k)=>{if(COS.has(c.id,k))o.push(P.ci,P.ci+1)});return o};/* online: the 4 colours plus owned costumes */
   /* a fighter, or a mystery outline while it is unpicked or a hidden RANDOM */
   const fig=(c,ci,hid,x,f,col,sc,fy,off)=>{if(c&&!hid)sel2Big(g,c,ci|0,x,f,col,false,false,sc,fy);else sel2Mystery(g,x,f,c?col:'#b48cff',sc,fy,off)};
   if(T){if(A2)fig(A2,N.pc2,N.h2,124,1,'#7fd8ff',1.4,162,3);else if(A)sel2Empty(g,128,88);
