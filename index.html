@@ -5818,7 +5818,7 @@ function renderResult(g){
   const q=wrapBal(g,'"'+w.ch.quote+'"',300);q.forEach((l,i)=>txt(g,l,W/2,78+i*10,8,'#d8d0ff','center'));txt(g,'- '+w.ch.name,W/2,80+q.length*10,8,w.ch.archCol,'center');}
   let y=118;const b=(l,cb,o)=>{button(g,W/2-70,y,140,18,l,cb,o);y+=22};
   if(G.net){const N=G.net;if(N){
-      b('REMATCH',()=>{N.ready=false;G.result=null;N.live=false;G.mode='netsel';netSelBeat(true)},{def:true});b('LEAVE',()=>{NX.ctrlSend({t:'bye'});netLost('')},{col:'#7fd8ff'});b('MAIN MENU',()=>askMenu(()=>{NX.ctrlSend({t:'bye'});netLost('');newDemo();go('title')}),{col:'#ff4a4a'})}return}
+      b('REMATCH',()=>{N.ready=false;G.result=null;N.live=false;G.mode='netsel';netSelBeat(true)},{def:true});b('LEAVE',()=>askMenu(()=>{NX.ctrlSend({t:'bye'});netLost('')},'LEAVE THIS MATCH?'),{col:'#7fd8ff'});b('MAIN MENU',()=>askMenu(()=>{NX.ctrlSend({t:'bye'});netLost('');newDemo();go('title')}),{col:'#ff4a4a'})}return}
   if(G.training){b('AGAIN',()=>startMatch(),{def:true})}
   else if(G.b4){rmResultUI(g);return}
   else if(r.brawl){y=134;b('REMATCH',()=>ADS.gate(()=>startBrawl()),{def:true});b('NEW FIGHTERS',()=>askSel(()=>ADS.gate(()=>{brSelReset();go('select')})),{col:'#7fd8ff'});b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff4a4a'});return}
@@ -6600,6 +6600,7 @@ try{const A=CP('App');if(A&&A.addListener)A.addListener('appStateChange',st=>app
 /* Android back key: closes the move list, pauses or unpauses a fight, presses the screen's own back button, and on the title screen sends the app to the background (never quits mid-game) */
 function onHwBack(){try{
   if(G.ask){G.ask=null;SFX.sel();return}
+  if(panel.style.display==='flex'){const x=document.getElementById('nx');if(x)x.click();else hidePanel();SFX.sel();return}/* the JOIN WITH CODE box closes first */
   if(G.mode==='b4lobby'&&G.b4&&G.b4.setOpen){G.b4.setOpen=false;SFX.sel();return}
   if(G.ml){G.ml=null;SFX.sel();return}
   const fightish=(G.mode==='fight'||G.mode==='bonus')&&!G.demo&&!G.result;
@@ -6813,7 +6814,7 @@ const rmDuo=k=>k==='1v1'||k==='tag';/* two fight, the rest queue */
 const RM_NAME={['1v1']:'VERSUS',tag:'TAG',brawl:'BRAWL'};
 /* the fighter a player is using right now (Tag: whoever is tagged in) */
 const rmF=k=>G.tag?G.tag.teams[k][G.tag.act[k]]:G.b4&&G.b4.F?G.b4.F[k]:null;
-function rmNew(kind){return{kind,members:[{id:'H',name:myNick(),ready:false,ping:0}],order:['H'],picks:{H:{c:LS.get('b4pick',null),ci:0,c2:null,ci2:0,lock:false}},tm:{H:0},
+function rmNew(kind){return{kind,members:[{id:'H',name:myNick(),ready:false,ping:0}],order:['H'],picks:{H:{c:kind==='tag'?null:LS.get('b4pick',null)/* Tag starts empty: a remembered 1st fighter would turn your first tap into the 2nd */,ci:0,c2:null,ci2:0,lock:false}},tm:{H:0},
   teams:false,ff:false,rule:'lms',stocks:3,mins:2,rounds:3,stage:-1,diff:1,size:4,cpuFill:true,pub:false,phase:'lobby',champ:null,streak:0,selLeft:0,
   /* max: seats in the room. priv: seats kept for friends who join with the code. ft: FIRST TO n match wins takes the set (Versus / Tag). wl: a champion steps down after this many sets in a row. set: the running set score. res: what the fighters chose on the result screen */
   max:RM_MAX,priv:0,ft:2,wl:3,set:null,res:null}}
@@ -6872,7 +6873,7 @@ function b4HostMsg(o,g){const B=G.b4;if(!B||!o||g.dead)return;g.last=performance
       b4Send(g,{t:'room',kind:L.kind,id:g.id,code:B.code});if(L.phase==='match'&&B.cfg){g.sf=null;const tx=fitS(nm||'PLAYER',20)+'\nJOINED THE ROOM';rmAskCpu(nm||'PLAYER');b4Bcast({t:'bnote',tx});if(G.mode==='fight'&&!B.ask)banner(tx,90,10)}/* whoever gets the pop-up doesn't also get the banner *//* watches from the next snapshot */b4Push();if(!G.resim)SFX.sel();break}
     case'lrole':if(g.id)rmRole(g.id,!!o.v);break;
     case'lready':{const m=g.id&&rmMem(L,g.id);if(m&&L.phase==='lobby'){m.ready=!!o.v;b4Push()}break}
-    case'spick':{const p=g.id&&L.picks[g.id];if(!p)return;if((o.c===null||CH[o.c])&&(o.c2==null||CH[o.c2])){p.c=o.c;p.ci=Math.max(0,Math.min(11,o.ci|0));p.c2=o.c2||null;p.ci2=Math.max(0,Math.min(11,o.ci2|0));p.lock=!!o.lock&&L.phase==='select'}b4Push();break}
+    case'spick':{const p=g.id&&L.picks[g.id];if(!p)return;if((o.c===null||CH[o.c])&&(o.c2==null||CH[o.c2])){p.c=o.c;p.ci=clamp(o.ci|0,0,COS_CI4);p.c2=o.c2||null;p.ci2=clamp(o.ci2|0,0,COS_CI4);p.lock=!!o.lock&&L.phase==='select'}b4Push();break}
     case'stg':if(L.phase==='stage'&&L.sp&&g.id&&L.sp.by===g.id){const v=o.v|0;L.sp.sel=v>=0&&v<STAGES.length?v:-1;if(o.ok)rmStageDone();else b4Push()}break;/* the picker's highlight / confirm */
     case'vrdy':if(g.id&&B.cfg&&o.m===B.cfg.mid&&B.vr)B.vr[g.id]=true;break;/* this fighter's phone has finished the VS splash and its loading */
     case'bpong':g.ping=Math.round(performance.now()-o.ts);break;
@@ -6967,7 +6968,7 @@ function rmForfeit(w){const B=G.b4;if(!B||!B.F||G.result)return;B.forfeitW=w;con
 function b4GuestEnter(o){if(NX._pingT)clearInterval(NX._pingT);G.net=null;G.b4={host:false,id:String(o.id||''),code:o.code||'',L:null,last:performance.now()};G.mode='b4lobby';SFX.ok()}
 function b4GuestMsg(o){const B=G.b4;if(!B||!o)return;B.last=performance.now();
   switch(o.t){
-    case'blob':B.L=o.L;if(o.L.phase==='select'&&G.mode==='b4lobby')rmEnterSel();if(o.L.phase==='stage'&&o.L.sp&&(G.mode==='b4lobby'||G.mode==='b4sel'))rmEnterStage();if(o.L.phase==='lobby'&&G.mode!=='b4lobby'&&!B.N&&!B.S)G.mode='b4lobby';break;
+    case'blob':{/* your own fresh pick wins over a room update that was sent before the host heard about it */const mine=B.L&&B.L.picks&&B.L.picks[B.id];if(mine&&o.L.phase==='select'&&B.pickT&&performance.now()-B.pickT<1500)o.L.picks[B.id]=mine;B.L=o.L}if(o.L.phase==='select'&&G.mode==='b4lobby')rmEnterSel();if(o.L.phase==='stage'&&o.L.sp&&(G.mode==='b4lobby'||G.mode==='b4sel'))rmEnterStage();if(o.L.phase==='lobby'&&G.mode!=='b4lobby'&&!B.N&&!B.S)G.mode='b4lobby';break;
     case'bping':NX.ctrlSend({t:'bpong',ts:o.ts});break;
     case'bsel':B.N=null;B.S=null;B.cfg=null;B.forfeitW=null;rmEnterSel();break;
     case'blobby':b4ToLobby();break;
@@ -7125,7 +7126,7 @@ function sigBars(g,x,y,ms){const n=ms<45?5:ms<80?4:ms<130?3:ms<200?2:1,c=n>=4?'#
   for(let i=0;i<5;i++){const h=2+i*2;g.fillStyle='#120a20';g.fillRect(x+i*4,y+10-h,4,h+1);g.fillStyle=i<n?c:'#3a2a5a';g.fillRect(x+i*4,y+10-h,3,h)}}
 /* ---------- CHARACTER SELECT (everyone together; only your own pick is yours) ---------- */
 const RM_COL=['#4aa0ff','#ff4a4a','#5aff8a','#ffd23f','#c08aff','#ff8a3a'];
-function rmSendPick(){const B=G.b4,p=B.L&&B.L.picks[B.id];if(!p)return;if(B.host){b4Push();return}NX.ctrlSend({t:'spick',c:p.c,ci:p.ci,c2:p.c2||null,ci2:p.ci2|0,lock:p.lock})}
+function rmSendPick(){const B=G.b4,p=B.L&&B.L.picks[B.id];if(!p)return;if(B.host){b4Push();return}B.pickT=performance.now();NX.ctrlSend({t:'spick',c:p.c,ci:p.ci,c2:p.c2||null,ci2:p.ci2|0,lock:p.lock})}
 function renderB4Sel(g){const B=G.b4;if(!B||!B.L){G.mode='b4lobby';return}const L=B.L,who=rmWho(L),meP=L.picks[B.id]||(L.picks[B.id]={c:null,ci:0,c2:null,ci2:0,lock:false}),playing=who.includes(B.id),TAG=L.kind==='tag';
   menuBg(g);sel2Floor(g,true);
   const n=who.length,duo=n===2,BK='rgba(8,4,24,0.7)',tagOf=id=>id===B.id?'YOU':isCpuId(id)?'CPU':'P'+(who.indexOf(id)+1),colOf=id=>RM_COL[Math.max(0,who.indexOf(id))%6],pk=id=>isCpuId(id)?{}:(L.picks[id]||{}),
@@ -7151,10 +7152,11 @@ function renderB4Sel(g){const B=G.b4;if(!B||!B.L){G.mode='b4lobby';return}const 
     else{const x=xs[i],l=tagOf(id),nm=nmOf(p.c),tw=l.length*6+5,w=tw+4+nm.length*8,x0=Math.round(x-w/2);sqBox(g,x0,121,tw,10,col);txt(g,l,x0+3,123,6,chipInk(col),'left',false);txt(g,nm,x0+tw+4,122,8,p.c?'#fff':'#c4b9ee');
       if(!isCpuId(id))sub(id,x,135,'center',p.c,p.ci,d=>{meP.ci=stepCi(CH[meP.c],meP.ci|0,d);LS.set('b4pick',meP.c);rmSendPick()})}});
   if(duo)bigTxt(g,'VS',W/2,96,20,'#fff6a0','#ff7a1a');
-  /* top bar: BACK (leave), title, timer, LOCK IN */
-  button(g,6,3,56,15,'<',()=>b4Lost(''));
+  /* top bar: BACK, title, timer, LOCK IN. BACK undoes one step at a time: unlock -> fighter 2 -> fighter 1 -> "leave?" pop-up */
+  button(g,6,3,56,15,'<',()=>{SFX.sel();if(meP.lock)meP.lock=false;else if(TAG&&meP.c2){meP.c2=null;meP.ci2=0}else if(meP.c){meP.c=null;meP.ci=0}
+    else{askMenu(()=>b4Lost(''),B.host?'CLOSE THE ROOM FOR EVERYONE?':'LEAVE THIS ROOM?');return}rmSendPick()});
   const q=L.order.indexOf(B.id)-who.filter(x=>!isCpuId(x)).length,amSpec=!!(rmMem(L,B.id)||{}).spec;
-  txt(g,playing?RM_NAME[L.kind]+' ROOM':amSpec?'YOU ARE SPECTATING':q<=0?'YOU ARE NEXT IN LINE':'YOU ARE '+(q+1)+(q===1?'ND':q===2?'RD':'TH')+' IN LINE',(68+W-140)/2,7,8,playing?'#ffd23f':'#c4b9ee','center');
+  txt(g,playing?(TAG&&!meP.lock&&!meP.c?'PICK YOUR 1ST':TAG&&!meP.lock&&!meP.c2?'PICK YOUR 2ND':RM_NAME[L.kind]+' ROOM'):amSpec?'YOU ARE SPECTATING':q<=0?'YOU ARE NEXT IN LINE':'YOU ARE '+(q+1)+(q===1?'ND':q===2?'RD':'TH')+' IN LINE',(68+W-140)/2,7,8,playing?'#ffd23f':'#c4b9ee','center');
   if(!B.host&&G.tick%60===0&&L.selLeft>0)L.selLeft--;txt(g,'0:'+String(Math.max(0,L.selLeft|0)).padStart(2,'0'),W-108,7,8,'#fff','right');
   {const nl=who.filter(locked).length,t=playing||amSpec?nl+' OF '+who.length+' LOCKED IN':'WATCHING - NEXT PICK: '+nmOf(meP.c)+(TAG?' + '+nmOf(meP.c2):''),w=t.length*8+8;sqBox(g,Math.round(W/2-w/2),20,w,12,BK);txt(g,t,W/2,22,8,playing?'#9a8fc8':'#9dffcf','center')}
   if(playing)button(g,W-102,2,96,17,meP.lock?'UNLOCK':'LOCK IN',()=>{meP.lock=!meP.lock;rmSendPick();SFX.ok()},{col:meP.lock?'#ff8a3a':'#5aff8a',def:!meP.lock});
@@ -7167,7 +7169,7 @@ function renderB4Sel(g){const B=G.b4;if(!B||!B.L){G.mode='b4lobby';return}const 
     tap:(c,i,h)=>{SFX.sel();if(meP.lock){meP.lock=false;rmSendPick();return}
       if(!h&&c.id===BOSS_ID&&!archonOpen()&&meP.c!==BOSS_ID&&meP.c2!==BOSS_ID)return;/* Archon online: only once you have unlocked him */
       if(h){meP.c=null;meP.ci=0;meP.c2=null;meP.ci2=0}else if(meP.c===c.id)meP.ci=nextCi(c,meP.ci|0);else if(TAG&&meP.c2===c.id)meP.ci2=nextCi(c,meP.ci2|0);
-      else if(!TAG||!meP.c){meP.c=c.id;meP.ci=0}else{meP.c2=c.id;meP.ci2=0}/* Tag: first tap = 1st fighter, next = 2nd (a new one replaces the 2nd) */
+      else if(!TAG||!meP.c||meP.c2){meP.c=c.id;meP.ci=0;meP.c2=null;meP.ci2=0}else{meP.c2=c.id;meP.ci2=0}/* Tag: first tap = 1st fighter, next = 2nd, and with both picked a new one starts the team again (same as Quick Match) */
       LS.set('b4pick',meP.c);rmSendPick()}})}
 /* watching overlay on the fight screen */
 function renderB4Ask(g){const B=G.b4;if(!B||!B.cfg)return;
@@ -7238,7 +7240,7 @@ function qmTick(){if(!QM.on||G.net)return;const now=performance.now(),el=(now-QM
     else if(j.s==='join'&&j.code){QM.phase='joining';QM.opp=j.name||'PLAYER';QM.foundT=performance.now();NX.close();clearTimeout(NU.recT);NU.status='';joinOnline(j.code)}})
    .catch(()=>{QM.busy=false;if(++QM.fail>=4)NU.tip='MATCHMAKER NOT RESPONDING - STILL TRYING'})}
 function renderQuick(g){const el=Math.max(0,(performance.now()-QM.t0)/1000),mm=Math.floor(el/60),ss=Math.floor(el%60);
-  head(g,'QUICK MATCH');button(g,4,2,24,13,'<',()=>{qmStop();NU.view='main'});
+  head(g,'QUICK MATCH');button(g,4,2,24,13,'<',()=>askMenu(()=>{if(G.net)return;qmStop();NU.view='main'},QM.phase==='search'?'STOP SEARCHING?':'LEAVE THIS MATCH?'));
   modeLabel(g,W/2-60,38,120,16,'VERSUS','#ffd23f');
   const cx=W/2,cy=90;if(QM.phase==='search'){for(let i=0;i<12;i++){const a=i/12*6.283+G.tick*0.08,al=((i+(G.tick>>2))%12)/12;g.fillStyle='rgba(127,216,255,'+al.toFixed(2)+')';g.fillRect(Math.round(cx+Math.cos(a)*25-2),Math.round(cy+Math.sin(a)*25-2),4,4)}
     txt(g,mm+':'+String(ss).padStart(2,'0'),cx,cy-4,8,'#fff','center');
@@ -7294,10 +7296,12 @@ function renderMFound(g){const N=G.net;menuBg(g);const t=G.tick-(N&&N.mfT||0);
   if(N&&N.ping){const ms=Math.round(N.ping),c=ms<60?'#5aff8a':ms<120?'#ffd23f':'#ff5a4a';txt(g,ms+'MS',W/2+14,150,8,c,'center');sigBars(g,W/2-30,149,ms)}
   txt(g,'PICK YOUR FIGHTER IN '+Math.max(1,3-Math.floor(t/60)),W/2,184,8,'#fff','center');
   if(t>=170)G.mode='netsel'}
+/* waiting in your own room, or connecting to someone else's: ask before throwing it away, then stay on the online menu */
+function netAskStop(){askMenu(()=>{if(G.net||G.b4)return;roomUnlist();NU.pub=false;NX.close();clearTimeout(NU.recT);NU.recon=false;NU.status='';NU.err=''},NU.status==='joining'?'STOP CONNECTING?':'CLOSE THIS ROOM?')}
 function renderNet(g){
   menuBg(g);
   head(g,'VERSUS PLAY');
-  if(!(NU.view==='quick'&&QM.on))button(g,4,2,24,13,'<',()=>{roomUnlist();NU.pub=false;NX.close();NU.status='';NU.err='';hidePanel();if(NU.view==='friends'&&NU.status===''){NU.view='main';return}go('title')});
+  if(!(NU.view==='quick'&&QM.on))button(g,4,2,24,13,'<',()=>{if(NU.status){netAskStop();return}roomUnlist();NU.pub=false;NX.close();NU.status='';NU.err='';hidePanel();if(NU.view==='friends'&&NU.status===''){NU.view='main';return}go('title')});
   if(NU.view==='quick'&&QM.on){menuBg(g);BTN.length=0;renderQuick(g)}
   else if(NU.status==='hosting'){if(NU.pub&&NU.code&&!G.net)roomBeat({code:NU.code,game:'1v1',n:1,max:2});txt(g,NU.pub?'PUBLIC ROOM - LISTED IN FIND A ROOM':'PRIVATE ROOM - CODE ONLY',W/2,40,8,NU.pub?'#9dffcf':'#c08aff','center');txt(g,'YOUR ROOM CODE',W/2,52,8,'#c4b9ee','center');bigTxt(g,NU.code,W/2,82,32,'#fff6a0','#ffd23f');
     txt(g,'TELL YOUR FRIEND TO PRESS',W/2,110,8,'#fff','center');txt(g,'JOIN WITH CODE AND ENTER THIS',W/2,120,8,'#fff','center');
@@ -7305,7 +7309,7 @@ function renderNet(g){
     const cp=NU.copied!=null&&Math.abs(G.tick-Math.abs(NU.copied))<150;
     txt(g,cp?(NU.copied>0?'CODE COPIED - PASTE IT TO YOUR FRIEND':'COPY FAILED - TYPE THE CODE IN YOUR MESSAGE'):'SEND IT, THEN COME BACK HERE',W/2,160,8,cp?(NU.copied>0?'#9dffcf':'#ff8a3a'):'#c4b9ee','center');if(TURN_API&&NU.relay)txt(g,'RELAY '+NU.relay,W-6,H-10,8,NU.relay==='READY'?'#9dffcf':'#ff8a3a','right');
     button(g,W/2-124,178,120,18,NATIVE||navigator.share?'SHARE CODE':'COPY CODE',()=>shareCode(),{col:'#ffd23f',def:true});
-    button(g,W/2+4,178,120,18,'CANCEL',()=>{roomUnlist();NU.pub=false;NX.close();clearTimeout(NU.recT);NU.recon=false;NU.status=''},{col:'#ff4a4a'})}
+    button(g,W/2+4,178,120,18,'CANCEL',()=>netAskStop(),{col:'#ff4a4a'})}
   else if(NU.status==='joining'){txt(g,'CONNECTING'+'.'.repeat((G.tick>>4)%4),W/2,100,8,'#7fd8ff','center');if(NU.tip)txt(g,NU.tip,W/2,116,8,'#c4b9ee','center');button(g,W/2-60,178,120,18,'CANCEL',()=>{NX.close();NU.status=''},{col:'#ff4a4a'})}
   else if(NU.view==='find'){menuBg(g);BTN.length=0;button(g,4,2,24,13,'<',()=>{NU.view='main';NU.tip=''});renderFind(g)}
   else if(NU.view==='create'){menuBg(g);BTN.length=0;button(g,4,2,24,13,'<',()=>{NU.view='main'});renderCreate(g)}
@@ -7366,7 +7370,7 @@ function renderNetSel(g){const N=G.net;netSelBeat();menuBg(g);sel2Floor(g,true);
   button(g,6,3,56,15,'<',()=>{if(N.ready){N.ready=false;NX.ctrlSend({t:'ready',v:false,ver:NET_VER()})}
     else if(T&&N.pick2){N.pick2=null;N.pc2=0;N.h2=false;send()}
     else if(N.pick){N.pick=null;N.pc=0;N.h1=false;N.pick2=null;N.pc2=0;N.h2=false;send()}
-    else N.askLeave=true;SFX.sel()});
+    else askMenu(()=>{NX.ctrlSend({t:'bye'});netLost('')},'LEAVE THIS MATCH?');SFX.sel()});
   drawRoster2(g,{boss:[N.pick,N.pick2,N.rpick,N.rpick2].includes(BOSS_ID),rtag:()=>{const me=N.h1||(T&&N.h2),th=N.rh1||(T&&N.rh2);return me||th?{sel:me?'#4aa0ff':'#ff4a4a',l:me?'YOU':null,lc:'#4aa0ff',r:th?'RIVAL':null,rc:'#ff4a4a'}:null},
     tag:c=>{const me=N.pick===c.id&&!N.h1,me2=T&&N.pick2===c.id&&!N.h2,them=(N.rpick===c.id&&!N.rh1)||(T&&N.rpick2===c.id&&!N.rh2);if(!me&&!me2&&!them)return null;
       return{sel:me||me2?'#4aa0ff':'#ff4a4a',ci:me?N.pc:me2?N.pc2:(N.rpick===c.id?N.rpc:N.rpc2),l:me?(T?'1':'YOU'):me2?'2':null,lc:me2?'#3a8ac8':'#4aa0ff',r:them?'RIVAL':null,rc:'#ff4a4a'}},
@@ -7377,10 +7381,6 @@ function renderNetSel(g){const N=G.net;netSelBeat();menuBg(g);sel2Floor(g,true);
       if(!h&&N.pick===c.id&&!N.h1)N.pc=nextIn(opts(c),N.pc);else if(!h&&T&&N.pick2===c.id&&!N.h2)N.pc2=nextIn(opts(c),N.pc2);
       else if(!T||!N.pick||N.pick2){if(T&&N.pick2){N.pick2=null;N.pc2=0;N.h2=false}N.pick=h?rndPick(T?N.pick2:null):c.id;N.pc=h?rndCol(4):0;N.h1=!!h}else{N.pick2=h?rndPick(N.pick):c.id;N.pc2=h?rndCol(4):0;N.h2=!!h}
       send();SFX.sel()}});
-  if(N.askLeave){BTN.length=0;g.fillStyle='rgba(4,2,12,0.78)';g.fillRect(0,0,W,H);const px=W/2-110,py=70;sqBox(g,px,py,220,74,'#1a1036','#ff4a4a',2);
-    txt(g,'ARE YOU SURE YOU',W/2,py+12,8,'#ffffff','center');txt(g,'WANT TO LEAVE?',W/2,py+24,8,'#ffffff','center');
-    button(g,px+14,py+44,88,20,'YES',()=>{N.askLeave=false;NX.ctrlSend({t:'bye'});netLost('')},{col:'#ff4a4a'});
-    button(g,px+118,py+44,88,20,'NO',()=>{N.askLeave=false;SFX.sel()},{col:'#9dffcf',def:true})}
 }
 const nextIn=(o,ci)=>o[(o.indexOf(ci)+1)%o.length];
 
