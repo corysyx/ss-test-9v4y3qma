@@ -775,7 +775,7 @@ const ADCFG={testing:false,
   ios:{inter:'ca-app-pub-3940256099942544/4411468910',reward:'ca-app-pub-3940256099942544/1712485313'},
   android:{inter:'ca-app-pub-9255692835537961/1696152553',reward:'ca-app-pub-9255692835537961/5771128935'},
   removeAdsId:'swipestrike.removeads',every:3,minGapMs:180000,goldMs:24*3600e3};
-const LS={get(k,d){try{const v=localStorage.getItem('ss_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('ss_'+k,JSON.stringify(v))}catch(e){}}};
+const LS={get(k,d){try{const v=localStorage.getItem('ss_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('ss_'+k,JSON.stringify(v))}catch(e){}if(k==='gems'||k==='trials'||k==='archonUnlocked')try{CS.dirty=true}catch(e){/* start-up: CS is not ready yet */}}};
 const ADS={ok:false,noAds:LS.get('noads',false),goldUntil:LS.get('gold',0),matches:0,lastAd:Date.now(),interReady:false,rewardReady:false,busy:false,msg:'',msgT:0,price:'',privacy:false,
   plat(){try{return Capacitor.getPlatform()}catch(e){return'web'}},ids(){return ADCFG[this.plat()==='ios'?'ios':'android']},
   gold(){return this.noAds||Date.now()<this.goldUntil},
@@ -5659,8 +5659,8 @@ function renderSettings(g){
   {const O=['off','tl','tr','bl','bm','br'],N={off:'OFF',tl:'TOP LEFT',tr:'TOP RIGHT',bl:'BTM LEFT',bm:'BTM MID',br:'BTM RIGHT'},cur=O.includes(SET.fps)?SET.fps:'off';opt(0,2,'FPS',N[cur],cur==='off'?'#4a3a6a':'#5aff8a',()=>{SET.fps=O[(O.indexOf(cur)+1)%O.length];saveSettings();SFX.sel()})}
   opt(1,2,'SOUND','TEST SOUND','#7fd8ff',()=>{initAudio();SFX.hit(1)});tag('snd');
   txt(g,CRT.failed?'SLOW PHONE? SET EFFECTS TO LITE':'SLOW PHONE? TRY CRT OFF AND EFFECTS LITE',W/2,174,8,'#ffb070','center');
-  {const pp=G.setFrom==='title'&&typeof PRIVACY_URL!=='undefined';if(DBG_UI)button(g,pp?W/2-146:W/2-70,190,140,18,dbgAny()?'DEBUG MENU (ON)':'DEBUG MENU',()=>{G.mode='debug';SFX.sel()},{col:dbgAny()?'#ff8aff':'#b48cff'});
-   if(pp)button(g,DBG_UI?W/2+6:W/2-70,190,140,18,'PRIVACY POLICY',()=>openURL(PRIVACY_URL),{col:'#7fd8ff'})}
+  {const pp=G.setFrom==='title'&&typeof PRIVACY_URL!=='undefined';if(DBG_UI)button(g,pp?W/2-170:W/2-70,190,pp?118:140,18,dbgAny()?'DEBUG MENU (ON)':'DEBUG MENU',()=>{G.mode='debug';SFX.sel()},{col:dbgAny()?'#ff8aff':'#b48cff'});
+   if(pp){button(g,DBG_UI?W/2-46:W/2-146,190,DBG_UI?86:140,18,'BACKUP',()=>{G.mode='backup';SFX.sel()},{col:'#5aff8a'});button(g,DBG_UI?W/2+46:W/2+6,190,DBG_UI?124:140,18,'PRIVACY POLICY',()=>openURL(PRIVACY_URL),{col:'#7fd8ff'})}}
   if(G.setFrom==='online'&&(G.tick>>5)%2)txt(g,'THE MATCH KEEPS RUNNING!',W/2,H-14,8,'#ffd23f','center');
   if(G.setRestart){button(g,4,2,66,13,'RESTART',()=>{G.setRestart=false;restartRun()},{col:'#ff8a3a',def:true})}else
   button(g,4,2,24,13,'<',()=>{const f=G.setFrom;if(f==='pause'||f==='online'){G.mode='fight'}else if(f==='bonus'){G.mode='bonus'}else go('title')},{def:true});
@@ -5836,8 +5836,12 @@ function rmResultUI(g){const B=G.b4,L=B.L||{},res=L.res,cfg=B.cfg||{who:[],kind:
 const GM_CHEST=100,GM_DAY=100;
 const GM_EASY=[['sa','USE 5 SUPER ARTS',5],['rw','WIN 4 ROUNDS',4],['pl','FINISH 3 FIGHTS',3],['pf','WIN A PERFECT ROUND',1],['sp','USE 20 SPECIAL MOVES',20]],
   GM_HARD=[['on','WIN 2 ONLINE MATCHES',2],['ar','BEAT 3 ARCADE FIGHTS',3],['tr','CLEAR A COMBO TRIAL',1],['tg','WIN A TAG BATTLE',1],['nl','WIN, LOSE NO ROUNDS',1]];
-const GEM=Object.assign({n:0,day:0,today:0,ch:[],free:0,total:0},LS.get('gems',{}));
-const gmSave=()=>LS.set('gems',GEM),gmDayNo=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/864e5);
+/* fo: free chests opened. it: chest items owned, by id. Kept twice on the phone: if one copy is damaged the other is used */
+const GEM=(()=>{const good=o=>o&&typeof o==='object'&&Number.isFinite(o.total)&&Number.isFinite(o.n)&&Array.isArray(o.ch),a=LS.get('gems',null),b=LS.get('gemsB',null),o=Object.assign({n:0,day:0,today:0,ch:[],free:0,total:0,fo:0,it:[]},good(a)?a:good(b)?b:{});
+  o.it=gmItems([].concat(good(a)&&a.it||[],good(b)&&b.it||[]));return o})();
+/* tidy list of item ids. Ids this version does not know are KEPT, so an older app never throws away an item won in a newer one */
+function gmItems(l){return[...new Set((Array.isArray(l)?l:[]).filter(x=>typeof x==='string'&&/^[a-z0-9_-]{1,24}$/.test(x)))].slice(0,300).sort()}
+const gmSave=()=>{LS.set('gems',GEM);LS.set('gemsB',GEM)},gmDayNo=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/864e5);
 let GM_KEY=0,GM_DONE=-1;/* one reward per match: a rolled-back online result can be created twice */
 /* today's three: check in, an easy one, a harder one. Anything finished but not claimed yesterday is paid out, so nothing is lost.
    A phone clock that was moved forward and back again only re-anchors the day: no new challenges */
@@ -5881,6 +5885,64 @@ const gmChest=(g,x,y,s,open,c='#ffd23f')=>{g.save();g.translate(x,y);g.scale(s,s
  const cy=open?-15:-26;g.beginPath();g.ellipse(0,cy,13,open?9:11,0,0,7);g.fillStyle=gd(cy-11,cy+11);g.fill();g.strokeStyle=K;g.lineWidth=2;g.stroke();g.beginPath();g.ellipse(0,cy,9,open?6:7.5,0,0,7);g.fillStyle='#7a1030';g.fill();const st=[];for(let i=0;i<10;i++){const r=i%2?2.4:5.6,a=-Math.PI/2+i*Math.PI/5;st.push([Math.cos(a)*r,cy+Math.sin(a)*r])}gmPoly(g,st,'#fff2a0');g.restore()};
 const gmPurse=g=>{const w=String(GEM.n).length*8+26;sqBox(g,380-w,3,w,16,'#1a1236','#2ee6c8');gmCount(g,374,7,'right')};
 const gmBar=(g,x,y,w,v,c)=>{sqBox(g,x,y,w,7,'#0c0720','#3a3460');if(v>0){g.fillStyle=c;g.fillRect(x+1,y+1,(w-2)*Math.min(1,v),5);g.fillStyle='rgba(255,255,255,.45)';g.fillRect(x+1,y+1,(w-2)*Math.min(1,v),1.5)}};
+/* ============================ CLOUD SAVE (Google Play Games, Android app only) ============================
+   Keeps gems, chests, trial ticks and Archon in the player's own Play Games profile. Bought items are NOT in here: Restore Purchases does those.
+   Everything saved only ever goes up (gems earned, gems spent, chests won, chests opened), so two copies are combined by
+   taking the bigger number of each. A save can never wipe out another one, whichever phone is newer. */
+const CS={st:'off',busy:false,dirty:false,last:-1e9,msg:0,api:()=>CP('CloudSave')};/* st: off = not in this build, out = not signed in, in = signed in */
+const csNum=v=>Number.isFinite(v)&&v>0&&v<1e6?Math.floor(v):0;/* an impossible number is a damaged save: ignored */
+function csPack(){gmDay();trialsDone('kaito');const tr={},d=LS.get('trials',{});for(const c of CHARS)if(Array.isArray(d[c.id])&&d[c.id].some(Boolean))tr[c.id]=d[c.id].map(v=>v?1:0);
+  return JSON.stringify({v:1,total:GEM.total,sp:GEM.total-GEM.n,free:GEM.free+GEM.fo,fo:GEM.fo,it:GEM.it,day:GEM.day,today:GEM.today,ch:GEM.ch.map(c=>[c.id,c.p,c.c]),ark:archonOpen()?1:0,tv:LS.get('trialsV',1),tr})}
+function csMerge(txt){let o;try{o=JSON.parse(txt)}catch(e){return false}if(!o||typeof o!=='object'||o.v!==1)return false;gmDay();trialsDone('kaito');
+  const sp=Math.max(GEM.total-GEM.n,csNum(o.sp)),fo=Math.max(GEM.fo,csNum(o.fo)),fr=Math.max(GEM.free+GEM.fo,csNum(o.free));
+  GEM.total=Math.max(GEM.total,csNum(o.total),sp);GEM.n=GEM.total-sp;GEM.fo=fo;GEM.free=Math.max(0,fr-fo);GEM.it=gmItems(GEM.it.concat(Array.isArray(o.it)?o.it:[]));/* items: everything from every copy */
+  if(o.day===GEM.day&&Array.isArray(o.ch)){/* today's challenges: what was claimed stays claimed after a reinstall */GEM.today=Math.min(GM_DAY,Math.max(GEM.today,csNum(o.today)));
+    for(const x of o.ch){const c=Array.isArray(x)&&GEM.ch.find(c=>c.id===x[0]);if(c){c.p=Math.min(c.n,Math.max(c.p,csNum(x[1])));if(x[2])c.c=1}}}
+  gmSave();if(o.ark&&!archonOpen())LS.set('archonUnlocked',true);
+  if(o.tr&&typeof o.tr==='object'&&o.tv===LS.get('trialsV',1)){const all=LS.get('trials',{});let ch=false;for(const c of CHARS){const a=o.tr[c.id];if(!Array.isArray(a))continue;const d=Array.isArray(all[c.id])?all[c.id]:[];a.slice(0,60).forEach((v,i)=>{if(v&&!d[i]){d[i]=true;ch=true}});all[c.id]=d}if(ch)LS.set('trials',all)}
+  return true}
+/* get Google's copies, combine them with the phone's, and send the result back if anything is different */
+async function csSync(){const A=CS.api();if(!A||CS.busy||CS.st!=='in')return;CS.busy=true;
+  try{const r=await A.load(),got=(r&&r.saves||[]).filter(x=>typeof x==='string');for(const x of got)csMerge(x);CS.dirty=false;const t=csPack();CS.dirty=false;
+    if(got.length!==1||got[0]!==t)await A.save({data:t,about:GEM.n+' gems, '+(GEM.free+Math.floor(GEM.n/GM_CHEST))+' chests'});CS.ok=true}
+  catch(e){CS.ok=false;CS.dirty=true;errLog(e,'cloud save')}
+  CS.last=Date.now()+(CS.ok?0:100000);/* no signal: try again in two minutes */CS.busy=false}
+/* a chest is paid for and its item given in ONE save, so closing the app half way can never take the gems without the item. Then straight to Google.
+   free = use a free chest first. Returns false if there is no chest or the item is already owned */
+function gmOpen(id){if(GEM.it.includes(id)||!gmItems([id]).length)return false;if(GEM.free>0){GEM.free--;GEM.fo++}else if(GEM.n>=GM_CHEST)GEM.n-=GM_CHEST;else return false;GEM.it=gmItems(GEM.it.concat(id));gmSave();csSync();return true}
+async function csCheck(){const A=CS.api();if(!A)return;try{const s=await A.status();CS.st=!s.on?'off':s.in?'in':'out';if(CS.st==='in'&&(CS.dirty||!CS.ok))await csSync()}catch(e){errLog(e,'cloud save')}}
+async function csSignIn(){const A=CS.api();if(!A||CS.busy)return;CS.busy=true;let ok=false;try{ok=!!(await A.signIn()).in}catch(e){errLog(e,'cloud save')}CS.busy=false;if(ok){CS.st='in';await csSync()}else CS.msg=G.tick+240}
+/* ============================ BACKUP FILE / CODE (no account needed) ============================
+   The same data as the cloud save, as text the player keeps wherever they like. Restoring goes through csMerge, so it only ever adds.
+   SSB1.<data>.<check>: the check catches a code that lost a piece on the way. Bought items are never in it. */
+const BK={msg:'',col:'#fff',till:0,say(m,c){this.msg=m;this.col=c||'#9dffcf';this.till=G.tick+420}};
+const bkSum=t=>{let h=0x811c9dc5;for(let i=0;i<t.length;i++)h=Math.imul(h^t.charCodeAt(i),0x01000193)>>>0;return h.toString(36).padStart(7,'0')};
+function bkCode(){const o=JSON.parse(csPack());for(const k in o.tr)o.tr[k]=o.tr[k].join('');const d=btoa(JSON.stringify(o)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');return'SSB1.'+d+'.'+bkSum(d)}
+/* text with a code somewhere in it (a whole WhatsApp message is fine) -> the save as text, or null */
+function bkRead(txt){const m=/SSB1\.([A-Za-z0-9_-]+)\.([a-z0-9]{7})/.exec(String(txt||'').slice(0,200000).replace(/\s+/g,''));if(!m||bkSum(m[1])!==m[2])return null;
+  try{const o=JSON.parse(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')));if(o.tr&&typeof o.tr==='object')for(const k of Object.keys(o.tr))o.tr[k]=String(o.tr[k]).split('').map(c=>c==='1'?1:0);return JSON.stringify(o)}catch(e){return null}}
+function bkRestore(txt){const j=bkRead(txt);if(!j){BK.say(/SSB1/i.test(String(txt))?'PART OF THAT CODE IS MISSING. TRY AGAIN':'NO SWIPE STRIKE BACKUP FOUND IN THAT','#ff8a3a');SFX.sel();return false}
+  const g=GEM.n,i=GEM.it.length,f=GEM.free,t=JSON.stringify(LS.get('trials',{})),a=archonOpen();if(!csMerge(j)){BK.say('THAT BACKUP CAN\'T BE READ','#ff8a3a');return false}
+  const out=[],di=GEM.it.length-i,dg=GEM.n-g,df=GEM.free-f;if(di>0)out.push(di+(di===1?' ITEM':' ITEMS'));if(dg>0)out.push(dg+' GEMS');if(df>0)out.push(df+(df===1?' CHEST':' CHESTS'));if(JSON.stringify(LS.get('trials',{}))!==t)out.push('TRIALS');if(!a&&archonOpen())out.push('ARCHON');
+  BK.say(out.length?'GOT BACK: '+out.join(', '):'YOU ALREADY HAVE EVERYTHING IN IT');SFX.ok();return true}
+const bkDone=()=>LS.set('bk',{t:Date.now(),it:GEM.it.slice(),tot:GEM.total});
+const bkText=c=>'SWIPE STRIKE BACKUP\nKeep this safe. To get your things back: SETTINGS > BACKUP > FROM FILE (or ENTER CODE and paste this).\n\n'+c+'\n';
+async function bkFile(){const d=new Date(),name='Swipe Strike backup '+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'.txt',text=bkText(bkCode()),A=CP('CloudSave');
+  try{if(A&&A.shareFile)await A.shareFile({name,text});else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}bkDone();BK.say('CHECK IT SAVED BEFORE YOU DELETE THE GAME')}catch(e){errLog(e,'backup');BK.say('COULD NOT MAKE THE FILE. TRY THE CODE','#ff8a3a')}}
+function bkShowCode(){const c=bkCode();showPanel('<div class=np><h3>YOUR BACKUP CODE</h3><p>Copy all of it and send it to yourself.</p><textarea readonly id=oc></textarea><div class=row><button id=cp>COPY</button><button id=nx class=alt>CLOSE</button></div></div>');
+  const t=document.getElementById('oc');t.value=c;document.getElementById('nx').onclick=()=>hidePanel();
+  document.getElementById('cp').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(c);ok=true}catch(e){t.select();try{ok=document.execCommand('copy')}catch(e){}}const b=document.getElementById('cp');if(b)b.textContent=ok?'COPIED':'HOLD THE CODE TO COPY';if(ok){bkDone();BK.say('CODE COPIED. NOW SEND IT TO YOURSELF')}}}
+function bkEnter(){showPanel('<div class=np><h3>ENTER A BACKUP CODE</h3><p>Paste your code here. It only adds things back, it never removes any.</p><textarea id=bc spellcheck=false autocapitalize=off autocomplete=off placeholder="SSB1..."></textarea><div class=row><button id=ok>GET MY THINGS</button><button id=nx class=alt>CANCEL</button></div></div>');
+  document.getElementById('nx').onclick=()=>hidePanel();document.getElementById('ok').onclick=()=>{const v=document.getElementById('bc').value;hidePanel();bkRestore(v)}}
+function bkPick(){const o=document.getElementById('bkf');if(o)o.remove();const i=document.createElement('input');i.id='bkf';i.type='file';i.accept='text/plain,.txt';i.style.display='none';document.body.appendChild(i);/* on the page, so the phone keeps it while the picker is open */i.onchange=async()=>{const f=i.files&&i.files[0];if(!f)return;if(f.size>200000){BK.say('THAT IS NOT A SWIPE STRIKE BACKUP','#ff8a3a');return}try{bkRestore(await f.text())}catch(e){BK.say('THAT FILE COULD NOT BE OPENED','#ff8a3a')}};i.click()}
+function renderBackup(g){menuBg(g);bigTxt(g,'BACKUP',W/2,13,14);button(g,6,4,56,14,'<',()=>{G.mode='settings';SFX.sel()},{def:true});
+  const box=(y,h,t,s)=>{sqBox(g,8,y,368,h,'#1a1236','#3a3460');txt(g,t,18,y+7,8,'#fff');txt(g,s,18,y+20,7,'#c4b9ee')};
+  box(28,34,'GOOGLE PLAY GAMES','SAVES BY ITSELF. BEST CHOICE');
+  if(CS.st==='out')button(g,262,35,106,20,CS.busy?'ONE MOMENT':G.tick<CS.msg?'NOT SIGNED IN':'SIGN IN',csSignIn,{col:'#5aff8a'});else txt(g,CS.st==='off'?'APP ONLY':CS.busy?'SAVING...':CS.ok?'ON - SAVED':'NO SIGNAL',366,41,8,CS.st==='off'?'#8a80b0':CS.ok?'#5aff8a':'#ff8a3a','right');
+  box(66,56,'BACKUP WITHOUT AN ACCOUNT','KEEP IT IN DRIVE, WHATSAPP, EMAIL OR NOTES');button(g,18,97,170,20,'SAVE A FILE',bkFile,{col:'#ffd23f'});button(g,196,97,170,20,'COPY A CODE',bkShowCode,{col:'#ffd23f'});
+  box(126,56,'GET YOUR THINGS BACK','ONLY ADDS. NEVER REMOVES ANYTHING');button(g,18,157,170,20,'FROM FILE',bkPick,{col:'#7fd8ff'});button(g,196,157,170,20,'ENTER CODE',bkEnter,{col:'#7fd8ff'});
+  const b=LS.get('bk',null);if(G.tick<BK.till)txt(g,BK.msg,W/2,190,8,BK.col,'center');else if(b&&b.t){const d=new Date(b.t),n=GEM.it.filter(x=>!(b.it||[]).includes(x)).length,q=GEM.total-(b.tot||0);txt(g,'LAST BACKUP: '+d.getDate()+' '+['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'][d.getMonth()]+(n?', '+n+(n===1?' NEW ITEM':' NEW ITEMS')+' SINCE':q>0?', '+q+' GEMS SINCE':', UP TO DATE'),W/2,190,8,n?'#ffb070':'#9dffcf','center')}else txt(g,'NO BACKUP FILE OR CODE MADE YET',W/2,190,8,'#ffb070','center');
+  txt(g,'BOUGHT ITEMS: SHOP > RESTORE PURCHASES',W/2,206,7,'#c4b9ee','center')}
 /* CHAMPION CHESTS: the front page */
 function renderChests(g){gmDay();menuBg(g);bigTxt(g,'CHAMPION CHESTS',188,13,14);gmPurse(g);button(g,6,4,56,14,'<',()=>go('title'),{def:true});
   const has=GEM.free+Math.floor(GEM.n/GM_CHEST),b=Math.sin(G.tick*.05);gmHalo(g,100,96,92+b*4,'#ffc02e','66');gmRays(g,100,92,110,'#ffd23f',12,G.tick*.002);
@@ -5890,7 +5952,9 @@ function renderChests(g){gmDay();menuBg(g);bigTxt(g,'CHAMPION CHESTS',188,13,14)
   sqBox(g,196,88,180,32,'#1a1236',has?'#ffc02e':'#3a3460');txt(g,'CHESTS SAVED',206,100,8,has?'#ffc02e':'#c4b9ee');bigTxt(g,String(has),360,105,14);
   sqBox(g,196,124,180,36,'#1a1236','#3a3460');txt(g,'MATCH GEMS TODAY',206,131,7,'#c4b9ee');txt(g,GEM.today+'/'+GM_DAY,366,130,8,GEM.today>=GM_DAY?'#ff8a3a':'#fff','right');txt(g,'EARNED BY PLAYING ONLY',287,146,7,'#9dffcf','center');
   button(g,8,168,368,22,gmReady()?'DAILY CHALLENGES - CLAIM YOUR GEMS!':'DAILY CHALLENGES',()=>go('daily'),{col:gmReady()?'#5aff8a':'#7fd8ff'});
-  sqBox(g,8,196,368,18,'#120c26','#3a3460');txt(g,'SAVE THEM UP! OPEN CHESTS NEXT UPDATE',W/2,201,8,'#ffe08a','center')}
+  const cs=CS.st!=='off',w=cs?218:368;sqBox(g,8,196,w,18,'#120c26','#3a3460');txt(g,cs?'OPEN CHESTS NEXT UPDATE':'SAVE THEM UP! OPEN CHESTS NEXT UPDATE',8+w/2,201,8,'#ffe08a','center');
+  if(CS.st==='out')button(g,230,196,146,18,CS.busy?'ONE MOMENT...':G.tick<CS.msg?'NOT SIGNED IN':'SAVE TO GOOGLE',csSignIn,{col:'#5aff8a'});
+  else if(cs){const c=CS.busy?'#7fd8ff':CS.ok?'#5aff8a':'#ff8a3a';sqBox(g,230,196,146,18,'#120c26',c);txt(g,CS.busy?'SAVING...':CS.ok?'SAVED TO GOOGLE':'SAVED ON PHONE',303,201,8,c,'center')}}
 function renderDaily(g){gmDay();menuBg(g);bigTxt(g,'DAILY CHALLENGES',188,13,13);gmPurse(g);button(g,6,4,56,14,'<',()=>go('chests'),{def:!gmReady()});
   GEM.ch.forEach((c,i)=>{const y=28+i*34,ok=c.p>=c.n;sqBox(g,8,y,368,30,c.c?'#120c26':'#1a1236',c.c?'#3a3460':ok?'#5aff8a':'#3a3460');txt(g,c.t,18,y+5,8,c.c?'#8a80b0':ok?'#9dffcf':'#fff');gmBar(g,18,y+18,190,c.p/c.n,ok?'#5aff8a':'#7fd8ff');txt(g,c.p+'/'+c.n,216,y+17,8,'#c4b9ee');
     if(c.c)txt(g,'CLAIMED',366,y+11,8,'#5aff8a','right');else if(ok)button(g,280,y+6,88,18,'CLAIM '+c.g,()=>{if(c.c)return;gmPay(c);gmSave();SFX.ok();vib(12,1);G.gmT=G.tick},{def:true,col:'#5aff8a'});else{gmGem(g,336,y+15.5,1);txt(g,String(c.g),366,y+11,8,'#fff','right')}});
@@ -5978,7 +6042,7 @@ const WARM={c:null,g:null,q:[],total:0,
    Changing between menu screens: the old screen pixelates as two shutters close (easy ease, motion blur, yellow edges),
    SWIPE STRIKE flashes, then the shutters open as the new screen sharpens from pixels. 1.2 s; taps are ignored while
    it plays. Fights, pause, VS / online matchmaking screens never use it. */
-const TR_MENU=new Set(['learn','tutsel','trialsel','trialpick','title','select','rules','brawlopt','stagesel','settings','howto','shop','costumes','debug','net','custom','prembars','chests','daily']);
+const TR_MENU=new Set(['learn','tutsel','trialsel','trialpick','title','select','rules','brawlopt','stagesel','settings','howto','shop','costumes','debug','net','custom','prembars','chests','daily','backup']);
 const TR={last:null,on:false,t0:0,old:null,sm:null,pu:0,dur:1200};
 function trCan(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 function trEase(t){return t<0.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2}
@@ -6044,7 +6108,7 @@ function render0(){PREMQ.length=0;if(G.mode==='vs'&&VSIN.last!=='vs'){if(G.vsT<=
   switch(G.mode){
     case'warn':BTN=[];renderWarn(cx);break;case'splash':renderWorld(cx);BTN=[];renderSplash(cx);break;
     case'title':renderWorld(cx);BTN=[];renderTitle(cx);break;
-    case'shop':renderWorld(cx);BTN=[];renderShop(cx);break;case'chests':renderChests(cx);break;case'daily':renderDaily(cx);break;
+    case'shop':renderWorld(cx);BTN=[];renderShop(cx);break;case'chests':renderChests(cx);break;case'daily':renderDaily(cx);break;case'backup':renderBackup(cx);break;
     case'costumes':renderWorld(cx);BTN=[];renderCostumes(cx);break;
     case'howto':renderHowto(cx);break;
     case'learn':renderLearn(cx);break;
@@ -6688,7 +6752,7 @@ function netRecoverTick(N){const now=performance.now(),quiet=now-N.lastRecv;
    Online the match can't stop (the rival is still playing) - only the sound goes quiet. Two sources because Android WebViews
    don't always fire visibilitychange: the Capacitor App plugin reports the real app state. */
 let BG_HIDDEN=false;
-function appHidden(h){if(h===BG_HIDDEN)return;BG_HIDDEN=h;try{b4Away(h)}catch(e){}if(!h)UPD.check(false);
+function appHidden(h){if(h===BG_HIDDEN)return;BG_HIDDEN=h;try{b4Away(h)}catch(e){}if(!h){UPD.check(false);csCheck()}else if(CS.dirty)csSync();
   if(h){if(!G.net&&!G.demo&&!G.paused&&(G.mode==='fight'||(G.mode==='bonus'&&G.bonus&&!G.bonus.res)))G.paused=true;
     try{if(AC&&AC.state==='running')AC.suspend()}catch(e){}}
   else{if(!(typeof ADS!=='undefined'&&ADS.busy)){try{if(AC&&AC.state!=='running')AC.resume()}catch(e){}}
@@ -6696,6 +6760,7 @@ function appHidden(h){if(h===BG_HIDDEN)return;BG_HIDDEN=h;try{b4Away(h)}catch(e)
 document.addEventListener('visibilitychange',()=>appHidden(document.hidden));
 window.addEventListener('pagehide',()=>appHidden(true));window.addEventListener('pageshow',()=>appHidden(document.hidden));
 try{const A=CP('App');if(A&&A.addListener)A.addListener('appStateChange',st=>appHidden(!st.isActive))}catch(e){}
+if(CP('CloudSave')){setTimeout(csCheck,2500);setInterval(()=>{if(!BG_HIDDEN&&CS.st==='in'&&CS.dirty&&G.mode!=='fight'&&Date.now()-CS.last>20000)csSync()},5000)}
 /* Android back key: closes the move list, pauses or unpauses a fight, presses the screen's own back button, and on the title screen sends the app to the background (never quits mid-game) */
 function onHwBack(){try{
   if(TR.on)return;/* a second press while the screens are changing would act on a screen you can't see yet (from the title it closes the game) */
