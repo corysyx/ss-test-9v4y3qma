@@ -1847,7 +1847,7 @@ class Fighter{
     return M[a]||null}
   tryAct(a){if(a==='P'){if(this.air)return false;this.state='parry';this.t=0;this.vx=0;SFX.whoosh(0);return true}
     const m=this.pick(a);if(!m)return false;this.startMove(m);return true}
-  startMove(m){
+  startMove(m){if(m.super)this.nSA=(this.nSA|0)+1;else if(m.special&&!m.stanceSwap)this.nSP=(this.nSP|0)+1;/* for the daily challenges */
     this.gCombo=false;this.rushT=0;this.qAct=null;this.qSwap=false;this.aimDive=false;this.springing=false;
     const chainL=this.state==='attack'&&this.move&&this.move.key==='L';
     if(m.key==='L'){this.gL=chainL?(this.gL||0)+1:1;this.enderH=false}else{this.enderH=m.key==='H'&&chainL&&(this.gL||0)>=2;this.gL=0}
@@ -2322,7 +2322,7 @@ function KO(B,A,dir){if(G.brawl)return brawlKO(B,A,dir);
   B.hp=0;B.ko=true;Object.assign(B,{state:'hit',juggle:true,vy:-5.4,vx:dir*2.4,y:Math.min(B.y,FLOOR-1),move:null});
   /* a flawless win (the winner took no damage at all) shows PERFECT instead of K.O. */
   /* in Tag the whole winning team must be untouched: a fresh partner who tagged in after a team-mate fell is not a PERFECT */
-  if(A.hp>=A.ch.hp&&(!G.tag||(()=>{const P=tagPartner(A.side);return !P||(!P.ko&&P.hp>=P.ch.hp)})()))G.perfect=true;
+  if(A.hp>=A.ch.hp&&(!G.tag||(()=>{const P=tagPartner(A.side);return !P||(!P.ko&&P.hp>=P.ch.hp)})()))G.perfect=true;if(G.perfect)A.nPf=(A.nPf|0)+1;
   G.phase='ko';G.phaseT=0;G.slow=70;G.koFlash=14;G.koWinner=A;banner(G.perfect?'PERFECT':'K.O.',120,32);SFX.ko();SFX.ann(G.perfect?'ann_perfect':'ann_ko',false);/* finished with a super art: extra explosion */if((A.move&&A.move.super)||G.tick-(A.supHitT??-99)<=1)play('ko_super2',1,{verb:0.3,vary:0});if(!G.demo)vib(120);G.excite=1;
 }
 
@@ -3474,7 +3474,7 @@ function recInput(me,op,pi){const inp=pi||playerInput(),dir=Math.sign(op.x-me.x)
 function playbackInput(me,op){const inp=EMPTY();if(!REC_BUF||!REC_BUF.length)return inp;G.pbT=G.pbT|0;const f=REC_BUF[(G.pbT++)%REC_BUF.length],dir=Math.sign(op.x-me.x)||me.facing;
   Object.assign(inp,f);inp.h=f.h*dir;inp.dash=f.dash*dir;return inp}
 function saveTS(){try{localStorage.setItem('ss_train',JSON.stringify({life:TS.life,meter:TS.meter,tbreak:TS.tbreak,block:TS.block,combo:TS.combo,dummy:G.dummy==='playback'?'stand':G.dummy}))}catch(e){}}
-function startRound(){if(G.brawl)return brawlStartRound();if(G.tag)tagRoundReset();G.p1.reset(STAGE_W/2-70);G.p2.reset(STAGE_W/2+70);G.p1.resUsed=false;G.p2.resUsed=false;if(G.bonusReward&&G.round===1&&!G.net){G.p1.meter=100;G.bonusReward=false}G.projs=[];G.fx=[];G.timer=matchRules().time||99;G.timerF=0;if(dbgLive()&&G.mode!=='bonus')[G.p1,G.p2].forEach((f,i)=>{const L=DBG.life[i];if(L==='low')f.hp=Math.round(f.ch.hp*0.1);else if(L==='one')f.hp=1;f.redHp=f.hp});G.phase='intro';G.phaseT=0;
+function startRound(){if(G.brawl?G.brawl.wins.every(x=>!x):!G.wins[0]&&!G.wins[1])gmMatchStart();if(G.brawl)return brawlStartRound();if(G.tag)tagRoundReset();G.p1.reset(STAGE_W/2-70);G.p2.reset(STAGE_W/2+70);G.p1.resUsed=false;G.p2.resUsed=false;if(G.bonusReward&&G.round===1&&!G.net){G.p1.meter=100;G.bonusReward=false}G.projs=[];G.fx=[];G.timer=matchRules().time||99;G.timerF=0;if(dbgLive()&&G.mode!=='bonus')[G.p1,G.p2].forEach((f,i)=>{const L=DBG.life[i];if(L==='low')f.hp=Math.round(f.ch.hp*0.1);else if(L==='one')f.hp=1;f.redHp=f.hp});G.phase='intro';G.phaseT=0;
   G.camX=(STAGE_W-W)/2;G.superFlash=null;G.cine=null;G.thr=null;G.hitstop=0;G.slow=0;G.comboDisp=null;G.perfect=false;G.koWinner=null;if(G.training){[G.p1,G.p2].forEach((f,i)=>{f.meter=TS.meter[i]==='refill'||TS.meter[i]==='full'?100:0});G.phase='fight';banner(G.tut?'TUTORIAL':G.trial?'COMBO TRIAL':'TRAINING',60,16)}}
 /* the zoom anchor that puts the winner's chest in the middle of the screen, eased in from the normal camera and never past the stage edges */
 function winAnchor(z,ax,ay,fx,fy){const k=G.wcw,tx=clamp((fx*z-W/2)/(z-1),0,W),ty=clamp((fy*z-H*0.53)/(z-1),0,H);return[lerp(ax,tx,k),lerp(ay,ty,k)]}
@@ -4814,6 +4814,7 @@ function renderTitle(g){
   mb(2,'TRAINING',()=>{G.training=true;G.selMode='training';G.stage=TRAIN_STAGE;G.stageSel=TRAIN_STAGE;G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')},{col:'#9dffcf'});
   mb(3,'BONUS STAGES',()=>{G.training=false;G.selMode='bonus';G.bonusType=G.bonusType||'car';G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')},{col:'#ffd23f'});
   if(sh)mb(4,'SHOP',()=>{ADS.checkPurchases();LS.set('shopSeen',true);go('shop')},{col:'#ffb84a',nw:!LS.get('shopSeen',false)});
+  gmDay();mb(0,'CHAMPION CHESTS',()=>go('chests'),{col:'#2ee6c8',nw:gmReady()});gmCount(g,8,6);
   mb(sh?5:4,'VS ONLINE',()=>{NU.err='';NU.status='';go('net')},{col:'#ff4fa3'});
   mb(sh?6:5,'HOW TO PLAY',()=>go('learn'),{col:'#7fd8ff'});
   mb(0,'CUSTOMIZE',()=>go('custom'),{col:'#ff7a1a'});
@@ -5058,7 +5059,7 @@ function trialTick(p1,p2){const T=G.trial;if(!T)return;if(!T.placed){T.placed=1;
   if(!atk)T.mv=null;T.mt=atk?p1.t:0;
   {/* a cancellable slide (Magatsu's Phantom Slide) or a teleport (Nyx's Shadow Step) is a step without a hit: it counts when it starts mid-combo */const k=steps[T.si],mv=k&&p1.moves[k];if(!T.done&&mv&&(mv.sCan||(mv.tele&&!mv.dmg))&&p1.state==='attack'&&p1.move===mv&&p2.combo>0&&T.sid!==T.adv){T.adv=T.sid;T.si++;T.flash=12}}
   if((p2.combo>T.lc||hpHit)&&!T.done&&T.sid!==T.adv&&keyEq(T.lastKey,steps[T.si])){T.adv=T.sid;T.si++;T.flash=12;T.dmg=p2.comboDmg||0;
-    if(T.si>=steps.length){T.done=1;if(!T.demo){const all=LS.get('trials',{}),d=trialsDone(T.id);d[T.n]=true;all[T.id]=d;LS.set('trials',all)}SFX.super();if(!T.demo)banner('TRIAL CLEAR!',100,22)}}/* centre banner, like the round start/end */
+    if(T.si>=steps.length){T.done=1;if(!T.demo){const all=LS.get('trials',{}),d=trialsDone(T.id);d[T.n]=true;all[T.id]=d;LS.set('trials',all);gmDay();gmEv('tr');gmSave()}SFX.super();if(!T.demo)banner('TRIAL CLEAR!',100,22)}}/* centre banner, like the round start/end */
   if(p2.combo>0)T.dmg=Math.max(T.dmg,p2.comboDmg||0);
   T.lc=p2.combo;T.hpPrev=p2.hp;
   const grabNext=!T.done&&steps[T.si]&&p1.moves[steps[T.si]]&&p1.moves[steps[T.si]].grab&&!grabCombo(steps,T.si,p1.moves[steps[T.si]])&&!(p2.pStunT>0);/* grab supers can't catch a reeling opponent: that step follows the combo as they recover */
@@ -5829,8 +5830,74 @@ function rmResultUI(g){const B=G.b4,L=B.L||{},res=L.res,cfg=B.cfg||{who:[],kind:
   const nmOf=id=>id===me?'YOU':fitS((rmMem(L,id)||{}).name||'PLAYER',16),oth=cfg.who.find(id=>id!==me&&!isCpuId(id)),V={re:'REMATCH',cs:'CHARACTER SELECT',lob:'BACK TO LOBBY'};
   const msg=!res?'WAITING FOR THE HOST'+'.'.repeat((G.tick>>4)%4):duo&&res.done?(res.setW?(res.setW===me?'YOU WON THE SET!':nmOf(res.setW)+' WON THE SET'):'SET OVER'):!fighting?(duo?'THE FIGHTERS ARE CHOOSING':'BACK TO THE LOBBY SOON'):!duo?'LAST PLACE SWAPS OUT IF SOMEONE IS WAITING':oth&&res.ch[oth]?'YOUR RIVAL PICKED '+V[res.ch[oth]]:res.ch[me]?'WAITING FOR YOUR RIVAL':'BACK TO LOBBY GIVES UP THE SET';
   txt(g,msg,W/2,Math.min(y+2,H-12),8,duo&&res&&res.done?'#ffd23f':'#5aff8a','center')}
+/* ============================ GEMS + DAILY CHALLENGES (CHAMPION CHESTS, part one) ============================
+   Gems are earned by playing only: never sold, never given for watching ads. Everything is kept on the phone.
+   Match gems: 5 for finishing, 5 for winning, 5 for a perfect round, up to GM_DAY a day. Challenges are on top of that. */
+const GM_CHEST=100,GM_DAY=100;
+const GM_EASY=[['sa','USE 5 SUPER ARTS',5],['rw','WIN 4 ROUNDS',4],['pl','FINISH 3 FIGHTS',3],['pf','WIN A PERFECT ROUND',1],['sp','USE 20 SPECIAL MOVES',20]],
+  GM_HARD=[['on','WIN 2 ONLINE MATCHES',2],['ar','BEAT 3 ARCADE FIGHTS',3],['tr','CLEAR A COMBO TRIAL',1],['tg','WIN A TAG BATTLE',1],['nl','WIN, LOSE NO ROUNDS',1]];
+const GEM=Object.assign({n:0,day:0,today:0,ch:[],free:0,total:0},LS.get('gems',{}));
+const gmSave=()=>LS.set('gems',GEM),gmDayNo=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/864e5);
+let GM_KEY=0,GM_DONE=-1;/* one reward per match: a rolled-back online result can be created twice */
+/* today's three: check in, an easy one, a harder one. Anything finished but not claimed yesterday is paid out, so nothing is lost.
+   A phone clock that was moved forward and back again only re-anchors the day: no new challenges */
+function gmDay(){const d=gmDayNo();if(d===GEM.day&&GEM.ch.length===3)return;
+  if(d<GEM.day&&GEM.ch.length===3){if(d<GEM.day-1){GEM.day=d;gmSave()}return}
+  if(GEM.ch.length)for(const c of GEM.ch)if(!c.c&&c.p>=c.n)gmPay(c);
+  const mk=(a,g)=>({id:a[0],t:a[1],n:a[2],g,p:0,c:0});
+  GEM.day=d;GEM.today=0;GEM.ch=[Object.assign(mk(['in','CHECK IN TODAY',1],2),{p:1}),mk(GM_EASY[d%GM_EASY.length],20),mk(GM_HARD[d%GM_HARD.length],30)];gmSave()}
+function gmPay(c){c.c=1;GEM.n+=c.g;GEM.total+=c.g;if(GEM.ch.every(x=>x.c))GEM.free++}
+const gmReady=()=>GEM.ch.some(c=>!c.c&&c.p>=c.n);
+/* progress on a challenge; returns true when this finished it */
+function gmEv(id,k=1){if(!k)return false;const c=GEM.ch.find(c=>c.id===id);if(!c||c.p>=c.n)return false;c.p=Math.min(c.n,c.p+k);return c.p>=c.n}
+/* a new match begins (also RESTART): clear the per-fighter counts. They live on the fighters, so online rollback keeps them right */
+function gmMatchStart(){GM_KEY++;for(const f of G.brawl?G.brawl.F:G.tag?G.tag.teams.flat():[G.p1,G.p2])if(f)f.nSA=f.nSP=f.nPf=0}
+/* cheats from the debug menu never earn anything */
+const gmCheat=()=>dbgLive()&&(DBG.me==='archon'||(DBG.life||[]).some(v=>v&&v!=='normal'&&v!=='off')||DBG.cpu!=='normal'||DBG.oneHit||DBG.god);
+/* the result screen is up: pay the match once. left = the rival walked out of a Quick Match */
+function gmMatchEnd(r,left){if(GM_DONE===GM_KEY||!G.me||G.demo||G.training||G.tut||G.trial||(G.b4&&G.b4.spec)||gmCheat())return null;GM_DONE=GM_KEY;gmDay();
+  const on=!!(G.net||G.b4),me=G.me,sd=me.side,mine=G.brawl?[me]:G.tag?G.tag.teams[sd]:[me],sum=k=>mine.reduce((a,f)=>a+(f[k]|0),0),pf=sum('nPf'),
+    rw=G.brawl?(G.brawl.wins&&G.brawl.wins[me.team])|0:G.wins[sd]|0,lost=G.brawl?1:G.wins[1-sd]|0,won=!!r.won&&!r.draw;
+  let add=5+(won?5:0)+(pf?5:0);const room=Math.max(0,GM_DAY-GEM.today),full=add>room;add=Math.min(add,room);GEM.today+=add;GEM.n+=add;GEM.total+=add;
+  const d=[gmEv('pl'),gmEv('sa',sum('nSA')),gmEv('sp',sum('nSP')),gmEv('rw',rw),gmEv('pf',pf),won&&on&&gmEv('on'),won&&!on&&G.selMode==='arcade'&&gmEv('ar'),won&&!!G.tag&&gmEv('tg'),won&&!lost&&!left&&gmEv('nl')].some(Boolean);
+  gmSave();return{add,full,done:d}}
+/* the thin line under the result buttons */
+function gmStrip(g,r){const m=r.gem;if(!m)return;const y=207,done=m.done&&(G.tick>>6)%2;sqBox(g,W/2-130,y,260,15,done?'#143a22':'#0e1a24',done?'#5aff8a':'#2ee6c8');
+  if(done){txt(g,'CHALLENGE DONE! CLAIM IT IN CHESTS',W/2,y+4,7,'#9dffcf','center');return}
+  const to=GM_CHEST-GEM.n%GM_CHEST;txt(g,m.add?'+'+m.add+(GEM.n>=GM_CHEST?'  CHEST READY!':'  '+to+' TO NEXT CHEST'):'DAILY MATCH LIMIT REACHED',W/2-122,y+4,8,m.add?'#d8fff6':'#c4b9ee');gmCount(g,W/2+124,y+3.5,'right')}
+function gmCount(g,x,y,al){const t=String(GEM.n),w=t.length*8+14,x0=al==='right'?x-w:x;gmGem(g,x0+5,y+4,.85);txt(g,t,x0+14,y,8,'#8ffbe6')}
+const gmPoly=(g,p,f,s,w)=>{g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();if(f){g.fillStyle=f;g.fill()}if(s){g.strokeStyle=s;g.lineWidth=w||1;g.stroke()}};
+const gmGem=(g,x,y,s=1)=>{g.save();g.translate(x,y);g.scale(s,s);gmPoly(g,[[-6.5,-1.5],[-3.5,-5.5],[3.5,-5.5],[6.5,-1.5],[0,6.5]],'#1fc7b0','#04201c',1.6);gmPoly(g,[[-3.5,-5.5],[3.5,-5.5],[2.6,-1.5],[-2.6,-1.5]],'#d8fff6');gmPoly(g,[[-6.5,-1.5],[-3.5,-5.5],[-2.6,-1.5]],'#8ffbe6');gmPoly(g,[[-2.6,-1.5],[2.6,-1.5],[0,6.5]],'#5af0d8');gmPoly(g,[[2.6,-1.5],[6.5,-1.5],[0,6.5]],'#128a7c');g.restore()};
+const gmRays=(g,x,y,r,c,n,a0)=>{g.save();g.translate(x,y);g.rotate(a0||0);for(let i=0;i<n;i++){g.rotate(Math.PI*2/n);const q=g.createLinearGradient(0,0,r,0);q.addColorStop(0,c+'70');q.addColorStop(1,c+'00');g.fillStyle=q;g.beginPath();g.moveTo(0,0);g.lineTo(r,-r*0.09);g.lineTo(r,r*0.09);g.fill()}g.restore()};
+const gmHalo=(g,x,y,r,c,a='88')=>{const q=g.createRadialGradient(x,y,2,x,y,r);q.addColorStop(0,c+a);q.addColorStop(1,c+'00');g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2)};
+const gmSpark=(g,x,y,s,c='#fff')=>gmPoly(g,[[x,y-s],[x+s*.22,y-s*.22],[x+s,y],[x+s*.22,y+s*.22],[x,y+s],[x-s*.22,y+s*.22],[x-s,y],[x-s*.22,y-s*.22]],c);
+const gmChest=(g,x,y,s,open,c='#ffd23f')=>{g.save();g.translate(x,y);g.scale(s,s);g.lineJoin='round';const K='#160814',gd=(y0,y1)=>{const q=g.createLinearGradient(0,y0,0,y1);q.addColorStop(0,'#fff2a0');q.addColorStop(.45,'#ffc02e');q.addColorStop(1,'#b06a10');return q},wd=(y0,y1)=>{const q=g.createLinearGradient(0,y0,0,y1);q.addColorStop(0,'#8a2f4a');q.addColorStop(1,'#4a1430');return q};
+ g.fillStyle='rgba(0,0,0,.45)';g.beginPath();g.ellipse(0,1,42,6,0,0,7);g.fill();
+ if(open){/* lid thrown back */gmPoly(g,[[-36,-30],[-32,-56],[32,-56],[36,-30]],'#2a0c20',K,3);gmPoly(g,[[-30,-33],[-27,-52],[27,-52],[30,-33]],'#5a1a38');for(const q of[-24,16])gmPoly(g,[[q,-56],[q+8,-56],[q+9,-30],[q-1,-30]],gd(-56,-30));gmPoly(g,[[-34,-60],[34,-60],[36,-54],[-36,-54]],gd(-60,-54),K,2);
+  const q=g.createLinearGradient(0,-34,0,-22);q.addColorStop(0,'#fff');q.addColorStop(1,c);gmPoly(g,[[-36,-34],[36,-34],[36,-22],[-36,-22]],q,K,3)}
+ else{g.beginPath();g.moveTo(-38,-26);g.lineTo(-38,-36);g.quadraticCurveTo(-36,-52,-20,-53);g.lineTo(20,-53);g.quadraticCurveTo(36,-52,38,-36);g.lineTo(38,-26);g.closePath();g.fillStyle=wd(-53,-26);g.fill();g.strokeStyle=K;g.lineWidth=3;g.stroke();g.fillStyle='rgba(255,255,255,.16)';g.fillRect(-20,-50,40,3);for(const q of[-26,18]){gmPoly(g,[[q,-52],[q+8,-52],[q+8,-27],[q,-27]],gd(-52,-27),K,1.2)}}
+ gmPoly(g,[[-38,-26],[38,-26],[36,0],[-36,0]],wd(-26,0),K,3);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(-35,-13,70,1.5);
+ for(const q of[-26,18])gmPoly(g,[[q,-25],[q+8,-25],[q+8,-1],[q,-1]],gd(-25,-1),K,1.2);gmPoly(g,[[-39,-29],[39,-29],[39,-23],[-39,-23]],gd(-29,-23),K,1.6);
+ const cy=open?-15:-26;g.beginPath();g.ellipse(0,cy,13,open?9:11,0,0,7);g.fillStyle=gd(cy-11,cy+11);g.fill();g.strokeStyle=K;g.lineWidth=2;g.stroke();g.beginPath();g.ellipse(0,cy,9,open?6:7.5,0,0,7);g.fillStyle='#7a1030';g.fill();const st=[];for(let i=0;i<10;i++){const r=i%2?2.4:5.6,a=-Math.PI/2+i*Math.PI/5;st.push([Math.cos(a)*r,cy+Math.sin(a)*r])}gmPoly(g,st,'#fff2a0');g.restore()};
+const gmPurse=g=>{const w=String(GEM.n).length*8+26;sqBox(g,380-w,3,w,16,'#1a1236','#2ee6c8');gmCount(g,374,7,'right')};
+const gmBar=(g,x,y,w,v,c)=>{sqBox(g,x,y,w,7,'#0c0720','#3a3460');if(v>0){g.fillStyle=c;g.fillRect(x+1,y+1,(w-2)*Math.min(1,v),5);g.fillStyle='rgba(255,255,255,.45)';g.fillRect(x+1,y+1,(w-2)*Math.min(1,v),1.5)}};
+/* CHAMPION CHESTS: the front page */
+function renderChests(g){gmDay();menuBg(g);bigTxt(g,'CHAMPION CHESTS',188,13,14);gmPurse(g);button(g,6,4,56,14,'<',()=>go('title'),{def:true});
+  const has=GEM.free+Math.floor(GEM.n/GM_CHEST),b=Math.sin(G.tick*.05);gmHalo(g,100,96,92+b*4,'#ffc02e','66');gmRays(g,100,92,110,'#ffd23f',12,G.tick*.002);
+  gmPoly(g,[[34,138],[166,138],[178,152],[22,152]],'#2a1c58','#120a26',2);gmPoly(g,[[22,152],[178,152],[178,160],[22,160]],'#1a1236','#120a26',2);gmChest(g,100,140+(has?Math.max(0,b)*-2:0),1.45,false);
+  gmSpark(g,52,60,5+2*Math.sin(G.tick*.07),'#fff6a0');gmSpark(g,156,82,4+2*Math.sin(G.tick*.06+2),'#fff');
+  sqBox(g,196,26,180,58,'#1a1236','#3a3460');txt(g,'YOUR GEMS',206,34,8,'#fff');gmCount(g,366,34,'right');gmBar(g,206,48,160,(GEM.n%GM_CHEST)/GM_CHEST,'#2ee6c8');txt(g,(GM_CHEST-GEM.n%GM_CHEST)+' TO THE NEXT CHEST',286,64,8,'#c4b9ee','center');
+  sqBox(g,196,88,180,32,'#1a1236',has?'#ffc02e':'#3a3460');txt(g,'CHESTS SAVED',206,100,8,has?'#ffc02e':'#c4b9ee');bigTxt(g,String(has),360,105,14);
+  sqBox(g,196,124,180,36,'#1a1236','#3a3460');txt(g,'MATCH GEMS TODAY',206,131,7,'#c4b9ee');txt(g,GEM.today+'/'+GM_DAY,366,130,8,GEM.today>=GM_DAY?'#ff8a3a':'#fff','right');txt(g,'EARNED BY PLAYING ONLY',287,146,7,'#9dffcf','center');
+  button(g,8,168,368,22,gmReady()?'DAILY CHALLENGES - CLAIM YOUR GEMS!':'DAILY CHALLENGES',()=>go('daily'),{col:gmReady()?'#5aff8a':'#7fd8ff'});
+  sqBox(g,8,196,368,18,'#120c26','#3a3460');txt(g,'OPENING CHESTS IS COMING NEXT',W/2,201,8,'#8a80b0','center')}
+function renderDaily(g){gmDay();menuBg(g);bigTxt(g,'DAILY CHALLENGES',188,13,13);gmPurse(g);button(g,6,4,56,14,'<',()=>go('chests'),{def:!gmReady()});
+  GEM.ch.forEach((c,i)=>{const y=28+i*34,ok=c.p>=c.n;sqBox(g,8,y,368,30,c.c?'#120c26':'#1a1236',c.c?'#3a3460':ok?'#5aff8a':'#3a3460');txt(g,c.t,18,y+5,8,c.c?'#8a80b0':ok?'#9dffcf':'#fff');gmBar(g,18,y+18,190,c.p/c.n,ok?'#5aff8a':'#7fd8ff');txt(g,c.p+'/'+c.n,216,y+17,8,'#c4b9ee');
+    if(c.c)txt(g,'CLAIMED',366,y+11,8,'#5aff8a','right');else if(ok)button(g,280,y+6,88,18,'CLAIM '+c.g,()=>{if(c.c)return;gmPay(c);gmSave();SFX.ok();vib(12,1);G.gmT=G.tick},{def:true,col:'#5aff8a'});else{gmGem(g,336,y+15.5,1);txt(g,String(c.g),366,y+11,8,'#fff','right')}});
+  const all=GEM.ch.every(c=>c.c);sqBox(g,8,132,368,46,'#2a1a30','#ffc02e',2);gmHalo(g,42,156,34,'#ffc02e','70');gmChest(g,42,172,.6,false);txt(g,all?'ALL 3 DONE!':'FINISH ALL 3',82,140,8,'#ffc02e');txt(g,all?'FREE CHAMPION CHEST SAVED':'GET A FREE CHAMPION CHEST',82,153,8,'#fff');for(let i=0;i<3;i++)sqBox(g,82+i*16,165,12,8,GEM.ch[i].c?'#5aff8a':'#0c0720',GEM.ch[i].c?'#5aff8a':'#5a5080');
+  const m=1440-Math.floor(((Date.now()-new Date().getTimezoneOffset()*60000)%864e5)/6e4);txt(g,'NEW CHALLENGES IN '+Math.floor(m/60)+'H '+m%60+'M',W/2,187,8,'#7fd8ff','center');txt(g,'MISSED A DAY? NO PROBLEM, NOTHING IS LOST',W/2,203,8,'#c4b9ee','center')}
 function renderResult(g){
-  const r=G.result;r.t++;g.fillStyle=`rgba(6,3,16,${Math.min(0.75,r.t/40)})`;g.fillRect(0,0,W,H);if(r.t<30)return;
+  const r=G.result;r.t++;g.fillStyle=`rgba(6,3,16,${Math.min(0.75,r.t/40)})`;g.fillRect(0,0,W,H);if(r.t>=45&&!r.gmChk){r.gmChk=true;try{r.gem=gmMatchEnd(r)}catch(e){errLog(e,'gems')}}if(r.gem)gmStrip(g,r);if(r.t<30)return;
   const champ=!G.net&&G.selMode==='arcade'&&r.won&&G.ladderIdx>=G.ladder.length;const opp=G.me===G.p2?G.p1:G.p2,w0=r.brawl&&G.brawl?(r.won?G.me:G.brawl.F.find(f=>f.team===G.brawl.winTeam)||opp):r.won?(G.me||G.p1):opp;
   let wB=null;if(G.b4&&G.b4.F){const B=G.b4;if(r.brawl&&G.brawl)wB=G.brawl.F.find(f=>f.team===G.brawl.winTeam)||null;else{const need=matchRules().need,wi=B.forfeitW!=null?B.forfeitW:G.wins[0]>=need?0:G.wins[1]>=need?1:-1;if(wi>=0)wB=rmF(wi)}}
   const w=wB||w0||G.p1,spec=G.b4&&G.b4.spec;
@@ -5911,7 +5978,7 @@ const WARM={c:null,g:null,q:[],total:0,
    Changing between menu screens: the old screen pixelates as two shutters close (easy ease, motion blur, yellow edges),
    SWIPE STRIKE flashes, then the shutters open as the new screen sharpens from pixels. 1.2 s; taps are ignored while
    it plays. Fights, pause, VS / online matchmaking screens never use it. */
-const TR_MENU=new Set(['learn','tutsel','trialsel','trialpick','title','select','rules','brawlopt','stagesel','settings','howto','shop','costumes','debug','net','custom','prembars']);
+const TR_MENU=new Set(['learn','tutsel','trialsel','trialpick','title','select','rules','brawlopt','stagesel','settings','howto','shop','costumes','debug','net','custom','prembars','chests','daily']);
 const TR={last:null,on:false,t0:0,old:null,sm:null,pu:0,dur:1200};
 function trCan(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 function trEase(t){return t<0.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2}
@@ -5977,7 +6044,7 @@ function render0(){PREMQ.length=0;if(G.mode==='vs'&&VSIN.last!=='vs'){if(G.vsT<=
   switch(G.mode){
     case'warn':BTN=[];renderWarn(cx);break;case'splash':renderWorld(cx);BTN=[];renderSplash(cx);break;
     case'title':renderWorld(cx);BTN=[];renderTitle(cx);break;
-    case'shop':renderWorld(cx);BTN=[];renderShop(cx);break;
+    case'shop':renderWorld(cx);BTN=[];renderShop(cx);break;case'chests':renderChests(cx);break;case'daily':renderDaily(cx);break;
     case'costumes':renderWorld(cx);BTN=[];renderCostumes(cx);break;
     case'howto':renderHowto(cx);break;
     case'learn':renderLearn(cx);break;
@@ -6763,7 +6830,7 @@ function onNet(o){if(G.b4&&!G.b4.host)return b4GuestMsg(o);const N=G.net;if(!N||
       if(tg)tg.cols=tg.cols.map(x=>x.map(okCi));startNetMatch(o.p1,o.p2,o.stage,o.mid,okCi(o.c1),okCi(o.c2),tg)}break;
     case'room':if(['brawl','1v1','tag'].includes(o.kind)&&N.side===1)b4GuestEnter(o);break;
     case'bkick':NDIAG.bye=true;netLost(cleanMsg(o.why,'COULD NOT JOIN THE ROOM'));break;/* a room said no: full, friends only, or a different version */
-    case'bye':NDIAG.bye=true;netLost('OPPONENT LEFT');break;
+    case'bye':NDIAG.bye=true;if(N.live&&G.mode==='fight'&&!G.result&&G.timer<(matchRules().time||99)-10)try{gmMatchEnd({won:true},true)}catch(e){}/* the player who stayed still gets the win's gems */netLost('OPPONENT LEFT');break;
     case'away':NDIAG.oppAway=true;break;
     case'back':NDIAG.oppAway=false;break;
   }}
