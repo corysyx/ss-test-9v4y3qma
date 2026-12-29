@@ -5890,7 +5890,7 @@ function renderChests(g){gmDay();menuBg(g);bigTxt(g,'CHAMPION CHESTS',188,13,14)
   sqBox(g,196,88,180,32,'#1a1236',has?'#ffc02e':'#3a3460');txt(g,'CHESTS SAVED',206,100,8,has?'#ffc02e':'#c4b9ee');bigTxt(g,String(has),360,105,14);
   sqBox(g,196,124,180,36,'#1a1236','#3a3460');txt(g,'MATCH GEMS TODAY',206,131,7,'#c4b9ee');txt(g,GEM.today+'/'+GM_DAY,366,130,8,GEM.today>=GM_DAY?'#ff8a3a':'#fff','right');txt(g,'EARNED BY PLAYING ONLY',287,146,7,'#9dffcf','center');
   button(g,8,168,368,22,gmReady()?'DAILY CHALLENGES - CLAIM YOUR GEMS!':'DAILY CHALLENGES',()=>go('daily'),{col:gmReady()?'#5aff8a':'#7fd8ff'});
-  sqBox(g,8,196,368,18,'#120c26','#3a3460');txt(g,'OPENING CHESTS IS COMING NEXT',W/2,201,8,'#8a80b0','center')}
+  sqBox(g,8,196,368,18,'#120c26','#3a3460');txt(g,'SAVE THEM UP! OPEN CHESTS NEXT UPDATE',W/2,201,8,'#ffe08a','center')}
 function renderDaily(g){gmDay();menuBg(g);bigTxt(g,'DAILY CHALLENGES',188,13,13);gmPurse(g);button(g,6,4,56,14,'<',()=>go('chests'),{def:!gmReady()});
   GEM.ch.forEach((c,i)=>{const y=28+i*34,ok=c.p>=c.n;sqBox(g,8,y,368,30,c.c?'#120c26':'#1a1236',c.c?'#3a3460':ok?'#5aff8a':'#3a3460');txt(g,c.t,18,y+5,8,c.c?'#8a80b0':ok?'#9dffcf':'#fff');gmBar(g,18,y+18,190,c.p/c.n,ok?'#5aff8a':'#7fd8ff');txt(g,c.p+'/'+c.n,216,y+17,8,'#c4b9ee');
     if(c.c)txt(g,'CLAIMED',366,y+11,8,'#5aff8a','right');else if(ok)button(g,280,y+6,88,18,'CLAIM '+c.g,()=>{if(c.c)return;gmPay(c);gmSave();SFX.ok();vib(12,1);G.gmT=G.tick},{def:true,col:'#5aff8a'});else{gmGem(g,336,y+15.5,1);txt(g,String(c.g),366,y+11,8,'#fff','right')}});
