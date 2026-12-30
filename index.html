@@ -4911,7 +4911,7 @@ function renderTitle(g){
   mb(2,'TRAINING',()=>{G.training=true;G.selMode='training';G.stage=TRAIN_STAGE;G.stageSel=TRAIN_STAGE;G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')},{col:'#9dffcf',hint:'PRACTISE MOVES AND COMBOS, NO PRESSURE'});
   mb(3,'BONUS STAGES',()=>{G.training=false;G.selMode='bonus';G.bonusType=G.bonusType||'car';G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')},{col:'#ffd23f',hint:'QUICK CHALLENGES: SMASH THINGS UP'});
   if(sh)mb(4,'SHOP',()=>{ADS.checkPurchases();LS.set('shopSeen',true);go('shop')},{col:'#ffb84a',hint:'COSTUMES AND LIFE BARS',nw:!LS.get('shopSeen',false)});
-  gmDay();mb(0,'CHAMPION CHESTS',()=>go('chests'),{col:'#2ee6c8',nw:gmReady(),hint:gmReady()?'YOUR DAILY GEMS ARE READY!':GEM.n>=GM_CHEST||GEM.free?'YOU HAVE A CHEST TO OPEN!':'PLAY TO EARN GEMS. '+(GM_CHEST-GEM.n%GM_CHEST)+' TO THE NEXT CHEST'});gmCount(g,8,6);
+  gmDay();mb(0,'CHAMPION CHESTS',()=>go('chests'),{col:'#2ee6c8',nw:gmReady(),hint:gmReady()?'YOUR DAILY GEMS ARE READY!':GEM.n>=GM_CHEST||GEM.free?'YOU HAVE A CHEST TO OPEN!':'PLAY TO EARN GEMS. '+(GM_CHEST-GEM.n%GM_CHEST)+' TO THE NEXT CHEST'});gmCount(g,8,6);BTN.push({x:0,y:0,w:30+String(GEM.n).length*8,h:28,cb:()=>go('chests')});/* tap the gems: straight to the chests */
   mb(sh?5:4,'VS ONLINE',()=>{NU.err='';NU.status='';go('net')},{col:'#ff4fa3',hint:'FIGHT A FRIEND OR FIND A MATCH'});
   mb(sh?6:5,'HOW TO PLAY',()=>go('learn'),{col:'#7fd8ff',hint:'LESSONS, MOVE LISTS AND COMBO TRIALS'});
   mb(0,'CUSTOMIZE',()=>{G.cusFrom=null;go('custom')},{col:'#ff7a1a',hint:'YOUR LOOKS, LIFE BARS, TITLES, WIN EFFECTS'});
