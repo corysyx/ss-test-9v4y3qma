@@ -4520,7 +4520,7 @@ const HUDS=Object.assign({life:'classic',sup:'classic',style:'smooth',prem:null,
 /* the super bar is its own choice: sx = 'match' (same as the life bar), 'free' (a colour from HUDP.sup), a chest bar id or a premium id. Before 1.6 a premium style always covered both bars, so that is what an old save keeps */
 if(!HUDS.sx)HUDS.sx=HUDS.prem?'match':'free';
 /* what the super bar wears right now: {p: premium id} or {c: chest item} or {f: free colour}. Anything not owned falls back to the free colour */
-function supSel(){const v=HUDS.sx;if(v==='match'){const p=premId();if(p)return{p};const c=chBar();if(c)return{c};return{f:HUDP.sup.find(q=>q.id===HUDS.life)||HUDP.sup[0]}}if(BARS.has(v))return{p:v};if(GEM.it.includes(v)&&IT.by[v]&&IT.by[v].t==='bar')return{c:IT.by[v]};return{f:hudPick('sup')}}
+function supSel(){const v=HUDS.sx;if(v==='match'){const p=premId();if(p)return{p};const c=chBar();if(c)return{c};return{f:HUDP.sup.find(q=>q.id===HUDS.life)||HUDP.sup[0]}}if(PREM.some(q=>q.id===v)&&BARS.has(v))return{p:v};if(GEM.it.includes(v)&&IT.by[v]&&IT.by[v].t==='bar')return{c:IT.by[v]};return{f:hudPick('sup')}}
 /* what you wear: fav = favourite look for each fighter, tit = title, fx = win effect */
 const WR=(()=>{const o=LS.get('wear',null)||{};return{fav:o.fav&&typeof o.fav==='object'?o.fav:{},tit:o.tit||null,fx:o.fx||null}})(),wrSave=()=>{LS.set('wear',WR)};
 const wrTit=()=>WR.tit&&GEM.it.includes(WR.tit)?IT.by[WR.tit]:null,wrFx=()=>WR.fx&&GEM.it.includes(WR.fx)?IT.by[WR.fx]:null;
@@ -6843,7 +6843,8 @@ function renderBonusHUD(g){const B=G.bonus;if(!B)return;drawBanner(g);
     const fill=(r,col)=>{const ww=Math.round(bw*clamp(r,0,1));g.fillStyle=col;right?g.fillRect(x+bw-ww,by,ww,bh):g.fillRect(x,by,ww,bh)};
     if(red!=null)fill(red,'#ff3030');const gr=g.createLinearGradient(0,by,0,by+bh);gr.addColorStop(0,grad[0]);gr.addColorStop(0.4,grad[1]);gr.addColorStop(1,grad[2]);fill(ratio,gr);
     g.fillStyle='rgba(255,255,255,0.5)';g.fillRect(x+3,by+1,bw-6,1);g.restore()};
-  frame(12,P.hp/P.ch.hp,null,false,['#fff6a0','#ffd23f','#e08a10']);txt(g,P.ch.name,12,by+bh+4,8,'#fff');
+  /* yours: the life bar picked in Customize. The car and the barrels keep their own colours */
+  {const r=clamp(P.hp/P.ch.hp,0,1);sqBox(g,10,by-2,bw+4,bh+4,'#120a16');g.save();sqPath(g,12,by,bw,bh);g.clip();hudSpan(g,12,by,bw,bh,r,1,false,'#4a1020');hudLife(g,12,by,bw,bh,r,false,r<0.25&&G.tick%20<10);if(HUDS.style!=='cel'){g.fillStyle='rgba(255,255,255,0.5)';g.fillRect(15,by+1,bw-6,1)}g.restore()}txt(g,P.ch.name,12,by+bh+4,8,'#fff');
   const rx=W-12-bw;
   if(B.type==='car'){const t=B.targets[0],k=Math.max(0,t.hp/t.max);B.redK=Math.max(k,Math.min(B.redK??1,(B.redK??1)-0.004));
     frame(rx,k,B.redK,true,t.flash?['#ffffff','#ffd0d0','#ff8080']:['#ffd0a0','#ff7a4a','#c02020']);txt(g,'CAR',rx+bw,by+bh+4,8,'#fff','right')}
@@ -6852,8 +6853,8 @@ function renderBonusHUD(g){const B=G.bonus;if(!B)return;drawBanner(g);
   txt(g,String(Math.max(0,B.timer)).padStart(2,'0'),W/2,8,16,B.timer<=10&&G.tick%30<15?'#ff4040':hudTimer(),'center');
   if(!B.res){BTN.push({x:W/2-20,y:0,w:40,h:34,cb:()=>{G.paused=true;SFX.sel()}});g.fillStyle='rgba(255,255,255,0.45)';g.fillRect(W/2-4,29,3,6);g.fillRect(W/2+1,29,3,6)}
   if(!B.res&&!G.paused)txt(g,'BONUS STAGE',W/2,by+bh+28,8,'#ffd23f','center');
-  {const mw=96,my=H-12,mx=10,m=clamp(P.meter/100,0,1),full=m>=1;sqBox(g,mx-2,my-2,mw+4,8,'#120a16');g.save();sqPath(g,mx,my,mw,4);g.clip();g.fillStyle='#101a40';g.fillRect(mx,my,mw,4);
-    g.fillStyle=full?(G.tick%10<5?'#ffffff':'#7fd8ff'):'#3a7aff';g.fillRect(mx,my,Math.round(mw*m),4);g.restore();txt(g,full?'SUPER!':'',mx+mw+4,my-2,8,full?'#ffd23f':'#7fa0ff')}
+  {const mw=96,my=H-12,mx=10,m=clamp(P.meter/100,0,1),full=m>=1;hudGlow(g,mx,my,mw,4,full);sqBox(g,mx-2,my-2,mw+4,8,'#120a16');g.save();sqPath(g,mx,my,mw,4);g.clip();hudSpan(g,mx,my,mw,4,m,1,false,'#101a40');
+    hudSuper(g,mx,my,mw,4,m,false,full);g.restore();txt(g,full?'SUPER!':'',mx+mw+4,my-2,8,hudLabel(full));premFlush(g)}
   if(B.res){sqBox(g,W/2-150,48,300,116,'rgba(8,4,20,0.86)','#ffd23f');txt(g,'BONUS STAGE',W/2,57,8,'#ffd23f','center');bigTxt(g,B.res.good?(B.type==='barrels'&&B.res.broken>=B.res.total?'PERFECT!':'EXCELLENT!'):'NICE TRY',W/2,80,16,B.res.good?'#fff6a0':'#fff',B.res.good?'#ff7a1a':'#5a5a7a');
     txt(g,B.type==='car'?(B.res.good?'CAR DESTROYED WITH '+B.res.time+'s LEFT':'THE CAR SURVIVED'):('BARRELS BROKEN: '+B.res.broken+'/'+B.res.total),W/2,98,8,'#fff','center');
     if(B.free){button(g,W/2-116,114,112,18,'AGAIN',()=>{startFreeBonus()},{def:true});button(g,W/2+4,114,112,18,B.type==='car'?'BARRELS':'CAR',()=>{G.bonusType=B.type==='car'?'barrels':'car';startFreeBonus()},{col:'#ffd23f'});
