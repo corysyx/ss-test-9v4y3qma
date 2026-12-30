@@ -4532,7 +4532,7 @@ const hudPick=(k)=>HUDP[k].find(p=>p.id===HUDS[k])||HUDP[k][0];
 /* the round timer wears the life bar's colour (CLASSIC = gold). Looks only: each phone shows its own choice */
 const hudTimer=()=>{const p=premId();const b=chBar();return p?premP(p).col:b?b.tc:hudPick('life').t||'#ffd23f'};
 /* life fill: ratio r of a bar w x h at (x,y); right = player 2 (fills from the right) */
-function hudLife(g,x,y,w,h,r,right,low,rr){{const pid=premId();if(pid){premBar(g,pid,x,y,w,h,r,right,r<0.25,'life');hudSegs(g,x,y,w,h,10);return}const cb=chBar();if(cb){chBarDraw(g,cb,x,y,w,h,r,right,low);if(HUDS.style==='cel'){hudCel(g,x,y,w,h,Math.round(w*r),right);if(rr!=null&&rr>r+0.003)hudEdge(g,x,y,w,h,Math.round(w*rr),right)}hudSegs(g,x,y,w,h,10);return}}
+function hudLife(g,x,y,w,h,r,right,low,rr){{const pid=premId();if(pid){premBar(g,pid,x,y,w,h,r,right,r<0.25,'life');hudFin(g,x,y,w,h,r,right,10,rr);return}const cb=chBar();if(cb){chBarDraw(g,cb,x,y,w,h,r,right,low);hudFin(g,x,y,w,h,r,right,10,rr);return}}
   const P=hudPick('life'),ww=Math.round(w*r),fx=right?x+w-ww:x;
   if(HUDS.style==='cel'){/* OUTLINED: flat colour, hard light/shadow bands, a dark edge on the end of the fill (and of the red chip) */
     if(P.id==='classic')g.fillStyle=low?'#ff8080':'#ffd23f';else{const gr=right?g.createLinearGradient(x+w,0,x,0):g.createLinearGradient(x,0,x+w,0);gr.addColorStop(0,P.a);gr.addColorStop(1,P.b);g.fillStyle=gr}
@@ -4555,9 +4555,14 @@ function hudEdge(g,x,y,w,h,ww,right){if(ww<=0||ww>=w)return;const lw=h>=6?2:1,ex
 /* paints only the a..b part of a bar (as fractions, from the outer end). The empty part and the red damage chip are
    drawn only where they show, never under the colour, so they can't bleed through at the rounded ends */
 function hudSpan(g,x,y,w,h,a,b,right,col){const x0=Math.round(w*a),x1=Math.round(w*b);if(x1<=x0)return;g.fillStyle=col;right?g.fillRect(x+w-x1,y,x1-x0,h):g.fillRect(x+x0,y,x1-x0,h)}
+/* the STYLE on top of a premium or chest bar. smooth = a soft shine, seg = blocks, cel = hard light and shadow bands with a dark end line (rr = where the red chip ends) */
+function hudFin(g,x,y,w,h,r,right,n,rr){const ww=Math.round(w*r);
+  if(HUDS.style==='cel'){if(h>=8&&ww>4){/* a line all the way round the colour, with the light and shadow bands inside it */const fx=right?x+w-ww:x;hudCel(g,x,y+1,w,h-2,ww,right);g.fillStyle='rgba(18,10,22,.78)';g.fillRect(fx,y,ww,1);g.fillRect(fx,y+h-1,ww,1);g.fillRect(right?x+w-1:x,y,1,h);if(ww<w)hudEdge(g,x,y,w,h,ww,right);else g.fillRect(right?x:x+w-1,y,1,h)}else hudCel(g,x,y,w,h,ww,right);if(rr!=null&&rr>r+0.003)hudEdge(g,x,y,w,h,Math.round(w*rr),right)}
+  else if(HUDS.style==='smooth'&&ww>0){const q=g.createLinearGradient(0,y,0,y+h);q.addColorStop(0,'rgba(255,255,255,.5)');q.addColorStop(.45,'rgba(255,255,255,.06)');q.addColorStop(.55,'rgba(0,0,0,0)');q.addColorStop(1,'rgba(0,0,0,.42)');g.fillStyle=q;g.fillRect(right?x+w-ww:x,y,ww,h)}
+  hudSegs(g,x,y,w,h,n)}
 function hudSegs(g,x,y,w,h,n){if(HUDS.style!=='seg')return;g.fillStyle='rgba(18,10,22,0.75)';for(let i=1;i<n;i++)g.fillRect(Math.round(x+w*i/n),y,1,h)}
 /* super meter fill */
-function hudSuper(g,x,y,w,h,m,right,full){const S=supSel();if(S.p){premBar(g,S.p,x,y,w,h,m,right,full,'sup');hudSegs(g,x,y,w,h,4);return}if(S.c){chBarDraw(g,S.c,x,y,w,h,m,right,full&&G.tick%10<5);if(HUDS.style==='cel')hudCel(g,x,y,w,h,Math.round(w*m),right);hudSegs(g,x,y,w,h,4);return}
+function hudSuper(g,x,y,w,h,m,right,full){const S=supSel();if(S.p){premBar(g,S.p,x,y,w,h,m,right,full,'sup');hudFin(g,x,y,w,h,m,right,4);return}if(S.c){chBarDraw(g,S.c,x,y,w,h,m,right,full&&G.tick%10<5);hudFin(g,x,y,w,h,m,right,4);return}
   const P=S.f,ww=Math.round(w*m),fx=right?x+w-ww:x,cel=HUDS.style==='cel';
   if(cel&&P.id!=='classic'&&!full){const gr=right?g.createLinearGradient(x+w,0,x,0):g.createLinearGradient(x,0,x+w,0);gr.addColorStop(0,P.fa);gr.addColorStop(1,P.fb);g.fillStyle=gr;g.fillRect(fx,y,ww,h);hudCel(g,x,y,w,h,ww,right);return}
   if(P.id==='classic'){g.fillStyle=full?(G.tick%10<5?'#ffffff':'#7fd8ff'):'#3a7aff';g.fillRect(fx,y,ww,h)}
@@ -4729,7 +4734,7 @@ function renderCusBar(g){menuBg(g);cusBack(g);head(g,'LIFE BARS');
   sqBox(g,4,24,W-8,60,'rgba(6,3,16,0.65)','#3a3460');
   const t=G.tick,demo=ph=>{const p=((t+ph)%360),k=Math.min(6,Math.floor(p/50)),r=p>330?1:1-0.14*k,cp=p-k*50,prev=k?1-0.14*(k-1):1;return{r,rr:p>330?1:(cp<22?prev:cp<40?prev-(prev-r)*(cp-22)/18:r)}};
   const bar=(x,right,d,name)=>{const w=158,h=10,y=31;sqBox(g,x-2,y-2,w+4,h+4,'#120a16');g.save();sqPath(g,x,y,w,h);g.clip();hudSpan(g,x,y,w,h,Math.max(d.r,d.rr),1,right,'#4a1020');hudSpan(g,x,y,w,h,d.r,Math.max(d.r,d.rr),right,'#ff3030');
-    hudLife(g,x,y,w,h,d.r,right,d.r<0.25&&G.tick%20<10,d.rr);if(HUDS.style!=='cel'&&!premId()){g.fillStyle='rgba(255,255,255,0.5)';g.fillRect(x+3,y+1,w-6,1)}g.restore();txt(g,name,right?x+w:x,y+h+4,8,'#fff',right?'right':'left')};
+    hudLife(g,x,y,w,h,d.r,right,d.r<0.25&&G.tick%20<10,d.rr);if(HUDS.style!=='cel'){g.fillStyle='rgba(255,255,255,0.5)';g.fillRect(x+3,y+1,w-6,1)}g.restore();txt(g,name,right?x+w:x,y+h+4,8,'#fff',right?'right':'left')};
   bar(12,false,demo(0),'KAITO');bar(W-12-158,true,demo(170),'RIOT');sqBox(g,W/2-20,28,40,26,'#120a16');sqBox(g,W/2-19,29,38,24,'#2a1440',hudTimer());txt(g,'99',W/2,34,16,hudTimer(),'center');
   const sup=(x,right,ph)=>{const mw=96,my=74,p=(t+ph)%300,m=Math.min(1,p/190),full=m>=1;hudGlow(g,x,my,mw,4,full);sqBox(g,x-2,my-2,mw+4,8,'#120a16');g.save();sqPath(g,x,my,mw,4);g.clip();hudSpan(g,x,my,mw,4,m,1,right,'#101a40');hudSuper(g,x,my,mw,4,m,right,full);g.restore();txt(g,full?'SUPER!':'SA',right?x-4:x+mw+4,my-2,8,hudLabel(full),right?'right':'left')};
   sup(10,false,0);sup(W-10-96,true,120);premFlush(g);const tab=G.cbTab||0;txt(g,G.tick<(G.cbT||0)?G.cbM:tab===1?supName():barName(),W/2,60,G.tick<(G.cbT||0)?7:8,hudTimer(),'center');
