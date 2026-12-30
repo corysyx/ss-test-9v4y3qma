@@ -774,7 +774,7 @@ function openURL(u){let w=null;try{w=window.open(u,'_blank')}catch(e){}if(!w&&NA
 const ADCFG={testing:false,
   ios:{inter:'ca-app-pub-3940256099942544/4411468910',reward:'ca-app-pub-3940256099942544/1712485313'},
   android:{inter:'ca-app-pub-9255692835537961/1696152553',reward:'ca-app-pub-9255692835537961/5771128935'},
-  removeAdsId:'swipestrike.removeads',every:3,minGapMs:180000,goldMs:24*3600e3};
+  removeAdsId:'swipestrike.removeads',every:2,minGapMs:180000,goldMs:24*3600e3};
 /* mem: what could not be written (phone full, storage blocked). The game carries on with it until it is closed. set() returns false when a write failed */
 const LS={mem:{},get(k,d){try{if(k in LS.mem)return JSON.parse(LS.mem[k])}catch(e){}try{const v=localStorage.getItem('ss_'+k),o=v==null?null:JSON.parse(v);return o==null?d:o}catch(e){return d}},set(k,v){let ok=true;const j=JSON.stringify(v);try{localStorage.setItem('ss_'+k,j);delete LS.mem[k]}catch(e){ok=false;LS.mem[k]=j}if(k==='gems'||k==='trials'||k==='archonUnlocked'||k==='wear'||k==='hudStyle')try{CS.dirty=true}catch(e){/* start-up: CS is not ready yet */}return ok}};
 const ADS={ok:false,noAds:LS.get('noads',false),goldUntil:LS.get('gold',0),matches:0,lastAd:Date.now(),interReady:false,rewardReady:false,busy:false,msg:'',msgT:0,price:'',privacy:false,
@@ -783,23 +783,39 @@ const ADS={ok:false,noAds:LS.get('noads',false),goldUntil:LS.get('gold',0),match
   say(m){this.msg=m;this.msgT=180},
   async init(){if(!NATIVE)return;const A=CP('AdMob'),SB=CP('StatusBar');try{SB&&SB.hide()}catch(e){}
     this.checkPurchases();if(!A)return;
-    try{let info=await A.requestConsentInfo();if(info.isConsentFormAvailable&&info.status==='REQUIRED')info=await A.showConsentForm();this.privacy=info.privacyOptionsRequirementStatus==='REQUIRED';
-      if(this.plat()==='ios'){const t=await A.trackingAuthorizationStatus();if(t.status==='notDetermined')await A.requestTrackingAuthorization()}
-      await A.initialize({initializeForTesting:ADCFG.testing,maxAdContentRating:'Teen'});this.ok=info.canRequestAds!==false}catch(e){this.ok=false}
-    if(!this.ok)return;
-    A.addListener('interstitialAdDismissed',()=>this.done());A.addListener('interstitialAdFailedToShow',()=>this.done());
+    A.addListener('interstitialAdDismissed',()=>this.done());A.addListener('interstitialAdFailedToShow',()=>this.noShow());
     A.addListener('onRewardedVideoAdReward',()=>{this.goldUntil=Date.now()+ADCFG.goldMs;LS.set('gold',this.goldUntil);this.say('GOLD COLOURS UNLOCKED FOR 24H!')});
     A.addListener('onRewardedVideoAdDismissed',()=>this.done());A.addListener('onRewardedVideoAdFailedToShow',()=>{this.say('AD NOT AVAILABLE - TRY LATER');this.done()});
-    this.load()},
-  load(){const A=CP('AdMob');if(!A||!this.ok)return;const t=ADCFG.testing;
-    if(!this.noAds&&!this.interReady)A.prepareInterstitial({adId:this.ids().inter,isTesting:t,immersiveMode:true}).then(()=>this.interReady=true).catch(()=>{});
-    if(!this.rewardReady)A.prepareRewardVideoAd({adId:this.ids().reward,isTesting:t,immersiveMode:true}).then(()=>this.rewardReady=true).catch(()=>{})},
+    await this.start();
+    /* opened with no internet: try again, only on the main menu (Google's consent form may open), 20s apart at first and then more slowly */
+    setInterval(()=>{if(!this.asked&&!BG_HIDDEN&&G.mode==='title'&&!G.ask&&!TR.on&&Date.now()>=this.nextTry)this.start()},5000)},
+  /* the consent question and the ad software. asked: Google has answered, so it is not asked again until the app is next opened */
+  asked:false,starting:false,nextTry:0,tries:0,
+  async start(){const A=CP('AdMob');if(!A||this.asked||this.starting)return;this.starting=true;
+    try{let info=await A.requestConsentInfo();if(info.isConsentFormAvailable&&info.status==='REQUIRED')info=await A.showConsentForm();this.privacy=info.privacyOptionsRequirementStatus==='REQUIRED';
+      if(this.plat()==='ios'){const t=await A.trackingAuthorizationStatus();if(t.status==='notDetermined')await A.requestTrackingAuthorization()}
+      await A.initialize({initializeForTesting:ADCFG.testing,maxAdContentRating:'Teen'});this.ok=info.canRequestAds!==false;this.asked=true}catch(e){this.ok=false;this.nextTry=Date.now()+Math.min(300000,20000*2**this.tries++)}
+    this.starting=false;if(this.ok)this.load()},
+  /* gets the next ads ready. One that fails is asked for again after 30s, 1 minute, 2 minutes... up to every 8 minutes */
+  ld:{inter:0,reward:0},lf:0,lt:null,interAt:0,
+  load(){const A=CP('AdMob');if(!A||!this.ok)return;const t=ADCFG.testing,now=Date.now(),L=this.ld;
+    const get=(k,f,done)=>{if(now-L[k]<90000)return;/* already on its way */L[k]=now;f().then(()=>{L[k]=0;this.lf=0;done()}).catch(()=>{L[k]=0;this.again()})};
+    if(!this.noAds&&!this.interReady)get('inter',()=>A.prepareInterstitial({adId:this.ids().inter,isTesting:t,immersiveMode:true}),()=>{this.interReady=true;this.interAt=Date.now()});
+    if(!this.rewardReady)get('reward',()=>A.prepareRewardVideoAd({adId:this.ids().reward,isTesting:t,immersiveMode:true}),()=>{this.rewardReady=true})},
+  again(){if(this.lt)return;this.lt=setTimeout(()=>{this.lt=null;if(BG_HIDDEN)this.again();else this.load()},Math.min(480000,30000*2**this.lf++))},
   pauseAudio(){try{AC&&AC.suspend()}catch(e){}},
-  done(){this.busy=false;this.lastAd=Date.now();try{AC&&AC.resume()}catch(e){}const cb=this.after;this.after=null;cb&&cb();setTimeout(()=>this.load(),1000)},
-  // Only ever called from a menu button between matches: never during a fight, training or online play
-  gate(cb){if(!NATIVE||this.noAds||!this.ok||this.busy||G.net||G.training||this.matches<ADCFG.every||Date.now()-this.lastAd<ADCFG.minGapMs||!this.interReady){cb();return}
-    this.matches=0;this.interReady=false;this.busy=true;this.after=cb;this.pauseAudio();CP('AdMob').showInterstitial().catch(()=>this.done())},
-  watchForGold(){if(this.busy)return;if(!this.ok||!this.rewardReady){this.say('NO AD READY - TRY AGAIN SOON');this.load();return}
+  done(){this.busy=false;this.brk=0;this.lastAd=Date.now();try{AC&&AC.resume()}catch(e){}const cb=this.after;this.after=null;cb&&cb();setTimeout(()=>this.load(),1000)},
+  /* the ad could not open: carry on to the menu, and the next way back to a menu may try again */
+  noShow(){if(!this.busy)return;const l=this.lastAd;this.done();this.lastAd=l;this.matches=ADCFG.every},
+  /* Only called on the way back to a menu, after the player has said yes to leaving: never by NEXT FIGHT or REMATCH, and never during a fight,
+     training, the tutorial, trials or an online match. A short AD BREAK card comes first, so a quick tap never lands on the ad */
+  brk:0,brkN:0,
+  gate(cb){if(this.brk)return;if(this.interReady&&Date.now()-this.interAt>3300000){this.interReady=false;this.load()}/* Google drops an ad after an hour */
+    if(this.busy)this.after=null;
+    if(this.noAds||!this.ok||this.busy||G.net||G.b4||G.training||G.tut||G.trial||this.matches<ADCFG.every||Date.now()-this.lastAd<ADCFG.minGapMs||!this.interReady){cb();return}
+    this.matches=0;this.interReady=false;this.busy=true;this.after=cb;const n=this.brk=++this.brkN;setTimeout(()=>{if(this.brk!==n)return;this.pauseAudio();this.show();setTimeout(()=>{if(this.brk===n)this.brk=0},3000)/* the ad covers the screen by now: never leave the game locked */},900)},
+  show(){CP('AdMob').showInterstitial().catch(()=>this.noShow())},
+  watchForGold(){if(this.busy)return;if(!this.ok||!this.rewardReady){this.say('NO AD READY - TRY AGAIN SOON');this.start();this.load();return}
     this.rewardReady=false;this.busy=true;this.after=null;this.pauseAudio();CP('AdMob').showRewardVideoAd().catch(()=>{this.say('AD NOT AVAILABLE - TRY LATER');this.done()})},
   grantNoAds(){this.noAds=true;LS.set('noads',true);this.interReady=false},
   /* ONE STORE CALL AT A TIME: the billing plugin has a single connection and every call closes the previous one, so two at once
@@ -3561,7 +3577,7 @@ function endRound(winner){
     else if(a||b){const w=a?G.p1:G.p2,me=G.me&&!G.demo&&w.side===G.me.side;banner(me?'YOU WIN':w.ch.name+' WINS',130,16);if(!G.demo&&G.me)SFX.ann(me?'ann_youwin':'ann_youlose')}}}
 function matchOver(){
   if(G.demo){newDemo();return}
-  const won=G.wins[G.me?G.me.side:0]>=matchRules().need;G.result={won,t:0};if(G.net){G.result.net=true;return}
+  const won=G.wins[G.me?G.me.side:0]>=matchRules().need;G.result={won,t:0};if(G.net){G.result.net=true;ADS.matches++;return}
   if(!G.training)ADS.matches++;
   arcNote(won);if(won&&G.selMode==='arcade')G.ladderIdx++;
 }
@@ -4207,7 +4223,7 @@ function classify(pts,dur){
 }
 function inFightControls(){return(G.mode==='fight'&&!G.paused&&!G.result)||(G.mode==='bonus'&&G.bonus&&!G.bonus.res&&!G.paused)}
 function onDown(e){
-  e.preventDefault();initAudio();if(e.pointerType==='touch')IN.touch=true;
+  e.preventDefault();if(ADS.brk)return;initAudio();if(e.pointerType==='touch')IN.touch=true;
   if(!G.fsTried){G.fsTried=true;try{const d=document.documentElement;(d.requestFullscreen||d.webkitRequestFullscreen)?.call(d)?.catch?.(()=>{});screen.orientation?.lock?.('landscape').catch(()=>{})}catch(err){}}
   const gp=toGame(e.clientX,e.clientY);
   if(!MW.drag&&mwDown(e,gp))return;
@@ -4257,7 +4273,7 @@ function playerInput(){
   const inp={sj:IN.sj||KB.sj,h:IN.h||kh,down:IN.down||KB.d,jump:IN.jump||KB.u,dash:IN.dash||KB.dash,guard:IN.guard||KB.g,act:IN.q.length?IN.q.shift():null,tag:!!(IN.tag||KB.tag)};
   IN.dash=0;KB.dash=0;IN.tag=false;KB.tag=false;return inp}
 const KEYACT={KeyJ:'L',KeyK:'H',KeyL:'U',KeyI:'D',KeyU:'S1',KeyO:'S2',KeyY:'S3',KeyN:'S4',KeyP:'SU',KeyH:'P'};
-addEventListener('keydown',e=>{initAudio();const c=e.code,now=performance.now();if(e.repeat&&!['Space'].includes(c))return;
+addEventListener('keydown',e=>{if(ADS.brk)return;initAudio();const c=e.code,now=performance.now();if(e.repeat&&!['Space'].includes(c))return;
   if(c==='Escape'&&(G.mode==='fight'||G.mode==='bonus')&&!G.result&&!(G.bonus&&G.bonus.res)){G.paused=!G.paused;return}
   if(c==='KeyA'||c==='ArrowLeft'){if(now-KB.lastL<260)KB.dash=-1;KB.lastL=now;KB.l=true}
   if(c==='KeyD'||c==='ArrowRight'){if(now-KB.lastR<260)KB.dash=1;KB.lastR=now;KB.r=true}
@@ -5701,7 +5717,7 @@ function renderStageSel(g){
   if(NET){const el=performance.now()-(G.ssAt||performance.now()),left=Math.max(0,Math.ceil((NET_SS_LIMIT-el)/1000));if(host&&el>=NET_SS_LIMIT&&SS_THEN){stageConfirm();return}
     txt(g,watch?'HOST IS CHOOSING THE STAGE...':'YOU PICK THE STAGE (HOST)',W/2,5,8,watch?'#ff8aff':'#ffd23f','center');txt(g,left+'s',W-8,5,8,left<=5?'#ff4a4a':'#c4b9ee','right')}
   if(G.mode==='b4stage');else if(!NET)button(g,4,2,24,13,'<',()=>{SS_THEN=null;go(G.selMode==='brawl'?'brawlopt':(G.selMode==='vs'||G.selMode==='tag')&&!G.training?'rules':'select')});
-  else if(watch){button(g,4,2,24,13,'<',()=>askMenu(()=>{NX.ctrlSend({t:'bye'});netLost('')},'LEAVE THIS MATCH?'));
+  else if(watch){button(g,4,2,24,13,'<',()=>askMenu(()=>{NX.ctrlSend({t:'bye'});netLost('');ADS.gate(()=>{})},'LEAVE THIS MATCH?'));
     if(performance.now()-(G.ssAt||performance.now())>NET_SS_LIMIT+(NDIAG.oppAway?25000:10000)){NX.ctrlSend({t:'bye'});netLost('THE HOST STOPPED ANSWERING');return}}/* the host's own countdown stops when they leave the app: don't wait for ever */
   else if(host)button(g,4,2,24,13,'<',()=>{SS_THEN=null;NX.ctrlSend({t:'stageback'});NET.ready=false;NET.rready=false;G.mode='netsel'});
   // grid: 8 x 2 tiles, the 16th is RANDOM
@@ -5934,7 +5950,7 @@ function renderPause(g){
     pb('BACK TO FIGHT',()=>{G.paused=false},{def:true});
     pb('SETTINGS',()=>{G.setFrom='online';G.setWarn=null;G.setRestart=false;G.mode='settings';SFX.sel()},{col:'#7fd8ff'});/* music, sound, CRT and the rest live on the full settings page */
     pb('PING: '+(SET.netHud===false?'OFF':'ON'),()=>{SET.netHud=SET.netHud===false;saveSettings();SFX.sel()},{col:SET.netHud===false?'#4a3a6a':'#5aff8a'});
-    py+=4;pb(G.b4?(G.b4.host?'CLOSE ROOM':'LEAVE ROOM'):'DISCONNECT',()=>askMenu(()=>{if(G.b4){b4Lost('');return}NX.ctrlSend({t:'bye'});netLost('')},G.b4?(G.b4.host?'CLOSE THE ROOM FOR EVERYONE?':'LEAVE THIS ROOM?'):'DISCONNECT FROM THIS MATCH?'),{col:'#ff4a4a'});return}
+    py+=4;pb(G.b4?(G.b4.host?'CLOSE ROOM':'LEAVE ROOM'):'DISCONNECT',()=>askMenu(()=>{if(G.b4)b4Lost('');else{NX.ctrlSend({t:'bye'});netLost('')}ADS.gate(()=>{})},G.b4?(G.b4.host?'CLOSE THE ROOM FOR EVERYONE?':'LEAVE THIS ROOM?'):'DISCONNECT FROM THIS MATCH?'),{col:'#ff4a4a'});return}
   if(G.ml)return renderMoveList(g);
   if(G.training&&G.pauseSub==='train')return renderTrainSettings(g);
   if(G.trial&&G.pauseSub==='trial')return renderTrialSettings(g);G.pauseSub=null;
@@ -5949,9 +5965,9 @@ function renderPause(g){
   b('CONTROLS',()=>{G.howFrom='pause';G.mode='howto'},{col:'#7fd8ff'});
   b('MOVE LIST',()=>{G.ml={tag:0,stance:null};SFX.sel()},{col:'#7fd8ff'});
   if(dbgAny())b('DEBUG: RESET ALL',()=>{Object.assign(DBG,JSON.parse(JSON.stringify(DBG_DEF)));saveDbg()},{col:'#ff8aff'});
-  if(!G.tut&&!G.trial)b('CHARACTER SELECT',()=>askSel(()=>{G.paused=false;arcQuit();G.arcResume=arcKeep();G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')}),{col:'#7fd8ff'});
+  if(!G.tut&&!G.trial)b('CHARACTER SELECT',()=>askSel(()=>ADS.gate(()=>{G.paused=false;arcQuit();G.arcResume=arcKeep();G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')})),{col:'#7fd8ff'});
   b('SETTINGS',()=>{G.setFrom='pause';G.setWarn=null;G.setRestart=false;G.mode='settings'},{col:'#7fd8ff'});
-  b('MAIN MENU',()=>askMenu(()=>{G.paused=false;tutLeave();trialLeave();newDemo();go('title')}),{col:'#ff4a4a'});
+  b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{G.paused=false;tutLeave();trialLeave();newDemo();go('title')})),{col:'#ff4a4a'});
   const step=Math.min(24,Math.floor((H-38-4)/L.length));let y=38+Math.max(0,Math.floor((H-42-step*L.length)/2));for(const [l,cb,o] of L){button(g,bx,y,bw,17,l,cb,o);y+=step}
 }
 /* arcade ladder: 8 fights - 7 random opponents, then the final boss (bonus stages still after every 3 wins) */
@@ -6296,21 +6312,22 @@ function renderResult(g){
   const q=wrapBal(g,'"'+w.ch.quote+'"',300);q.forEach((l,i)=>txt(g,l,W/2,78+i*10,8,'#d8d0ff','center'));txt(g,'- '+w.ch.name,W/2,80+q.length*10,8,w.ch.archCol,'center');}
   let y=118;const b=(l,cb,o)=>{button(g,W/2-70,y,140,18,l,cb,o);y+=22};
   if(G.net){const N=G.net;if(N){
-      b('REMATCH',()=>{N.ready=false;G.result=null;N.live=false;G.mode='netsel';netSelBeat(true)},{def:true});b('LEAVE',()=>askMenu(()=>{NX.ctrlSend({t:'bye'});netLost('')},'LEAVE THIS MATCH?'),{col:'#7fd8ff',back:true});b('MAIN MENU',()=>askMenu(()=>{NX.ctrlSend({t:'bye'});netLost('');newDemo();go('title')}),{col:'#ff4a4a'})}return}
+      b('REMATCH',()=>{N.ready=false;G.result=null;N.live=false;G.mode='netsel';netSelBeat(true)},{def:true});b('LEAVE',()=>askMenu(()=>{NX.ctrlSend({t:'bye'});netLost('');ADS.gate(()=>{})},'LEAVE THIS MATCH?'),{col:'#7fd8ff',back:true});b('MAIN MENU',()=>askMenu(()=>{NX.ctrlSend({t:'bye'});netLost('');ADS.gate(()=>{newDemo();go('title')})}),{col:'#ff4a4a'})}return}
   if(G.training){b('AGAIN',()=>startMatch(),{def:true})}
   else if(G.b4){rmResultUI(g);return}
-  else if(r.brawl){y=134;b('REMATCH',()=>ADS.gate(()=>startBrawl()),{def:true});b('NEW FIGHTERS',()=>askSel(()=>ADS.gate(()=>{brSelReset();go('select')})),{col:'#7fd8ff'});b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff4a4a',back:true});return}
-  else if(G.selMode==='vs'){y=126;b('REMATCH',()=>ADS.gate(()=>startMatch()),{def:true});b('NEW FIGHTERS',()=>askSel(()=>ADS.gate(()=>{G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')})),{col:'#7fd8ff'});b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff4a4a',back:true});return}
-  else if(G.selMode==='tag'){y=126;b('REMATCH',()=>ADS.gate(()=>startTagMatch(true)),{def:true});b('NEW TEAMS',()=>askSel(()=>ADS.gate(()=>{G.sel={p1:null,p1b:null,p2:null,p2b:null,c1:0,c1b:0,c2:0,c2b:0,info:0};go('select')})),{col:'#7fd8ff'});b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff4a4a',back:true});return}
-  else if(champ){y=126;b('AGAIN?',()=>ADS.gate(()=>arcadeAgain()),{def:true});b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff4a4a',back:true});return}
-  else if(r.won){y=126;b('NEXT FIGHT',()=>ADS.gate(()=>{const go=()=>{G.sel.p2=G.ladder[G.ladderIdx];G.stage=G.sel.p2===BOSS_ID?BOSS_STAGE:nextFightStage(G.lastFightStage??G.stage);G.lastFightStage=G.stage;startMatch()};
-    if(G.ladderIdx%3===0&&G.ladderIdx<G.ladder.length){G.selMode='arcade';const k=(G.ladderIdx/3-1)%BONUS_TYPES.length;startBonus(BONUS_TYPES[k],go)}else go()}),{def:true})}
-  else{b('CONTINUE',()=>ADS.gate(()=>{startMatch()}),{def:true})}
+  else if(r.brawl){y=134;b('REMATCH',()=>startBrawl(),{def:true});b('NEW FIGHTERS',()=>askSel(()=>ADS.gate(()=>{brSelReset();go('select')})),{col:'#7fd8ff'});b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff4a4a',back:true});return}
+  else if(G.selMode==='vs'){y=126;b('REMATCH',()=>startMatch(),{def:true});b('NEW FIGHTERS',()=>askSel(()=>ADS.gate(()=>{G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')})),{col:'#7fd8ff'});b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff4a4a',back:true});return}
+  else if(G.selMode==='tag'){y=126;b('REMATCH',()=>startTagMatch(true),{def:true});b('NEW TEAMS',()=>askSel(()=>ADS.gate(()=>{G.sel={p1:null,p1b:null,p2:null,p2b:null,c1:0,c1b:0,c2:0,c2b:0,info:0};go('select')})),{col:'#7fd8ff'});b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff4a4a',back:true});return}
+  else if(champ){y=126;b('AGAIN?',()=>arcadeAgain(),{def:true});b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff4a4a',back:true});return}
+  else if(r.won){y=126;b('NEXT FIGHT',()=>{const go=()=>{G.sel.p2=G.ladder[G.ladderIdx];G.stage=G.sel.p2===BOSS_ID?BOSS_STAGE:nextFightStage(G.lastFightStage??G.stage);G.lastFightStage=G.stage;startMatch()};
+    if(G.ladderIdx%3===0&&G.ladderIdx<G.ladder.length){G.selMode='arcade';const k=(G.ladderIdx/3-1)%BONUS_TYPES.length;startBonus(BONUS_TYPES[k],go)}else go()},{def:true})}
+  else{b('CONTINUE',()=>startMatch(),{def:true})}
   if(G.training||!r.won)b('CHARACTER SELECT',()=>askSel(()=>ADS.gate(()=>{/* arcade loss: pick a new fighter and carry on from the fight you lost, not fight 1 */
     G.arcResume=r.won?null:arcKeep();
     G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')})),{col:'#7fd8ff'});
   b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff4a4a',back:true});
 }
+function renderAdBreak(g){if(!ADS.brk)return;BTN.length=0;g.fillStyle='rgba(4,2,12,0.86)';g.fillRect(0,0,W,H);sqBox(g,W/2-104,84,208,50,'#1a1036','#ffd23f',2);bigTxt(g,'AD BREAK',W/2,101,14,'#fff6a0','#ff7a1a');txt(g,'THEN BACK TO THE MENU',W/2,117,8,'#c4b9ee','center')}
 function renderOverlay(){
   const g=ox,now=performance.now();
   /* the touch layer covers the whole screen: when there is nothing on it, it is hidden and left alone, so the phone does not have to blend an empty full-screen layer every frame */
@@ -6416,7 +6433,7 @@ function vsHold(){const now=performance.now(),mine=WARM.q.length===0,cap=VS_LEN*
     if(mine&&!B.vsent){B.vsent=true;NX.ctrlSend({t:'vrdy',m:B.cfg.mid})}return !B.vgo&&el<cap+2000}
   if(N&&N.connected&&!N.live&&N.vsAt){if(mine&&!N.vsent){N.vsent=true;NX.ctrlSend({t:'vrdy',m:N.mid})}return !(N.vsent&&N.vr)&&now-N.vsAt<cap}
   return false}
-function render(){const real=G.camX;G.camX=dispCam(real);try{render0()}finally{G.camX=real}}
+function render(){const real=G.camX;G.camX=dispCam(real);try{render0();renderAdBreak(cx)}finally{G.camX=real}}
 function render0(){PREMQ.length=0;SC.pic++;if(G.mode==='vs'&&VSIN.last!=='vs'){if(G.vsT<=2)vsInSnap();else VSIN.ok=false}VSIN.last=G.mode;
   trCheck();
   if(TR.on){/* the transition runs on its own clock that never moves more than 50ms a frame: a long frame (building the next screen for the first time) pauses the animation instead of skipping the rest of it */
@@ -6878,7 +6895,7 @@ function stepBonus(){const B=G.bonus,P=G.p1,X=G.p2;
   const tgt=clamp(P.x-W/2+(near?(near.x-P.x)*0.3:0),0,STAGE_W-W);G.camX+=(tgt-G.camX)*0.08;
   if(live){if(++B.timerF>=60){B.timerF=0;B.timer--;if(B.timer<=0){B.timer=0;banner('TIME!',80,32);SFX.ann('ann_time');B.phase='end';B.t=0}}
     if(B.type==='barrels'&&B.spawned>=B.total&&!B.targets.some(t=>!t.dead)){banner('FINISHED!',80,24);SFX.ann(Math.random()<0.5?'ann_finished':'ann_finished2');B.phase='end';B.t=0}}
-  if(B.phase==='end'&&B.t===90){const good=B.type==='car'?B.broken>0:B.broken>=Math.ceil(B.total*0.75);B.res={good,broken:B.broken,total:B.total,time:B.timer};if(!B.free)G.bonusReward=good;if(good)SFX.ann(B.type==='barrels'&&B.broken>=B.total?'ann_perfect':'ann_excellent');/* every barrel: PERFECT */else SFX.sel()}
+  if(B.phase==='end'&&B.t===90){const good=B.type==='car'?B.broken>0:B.broken>=Math.ceil(B.total*0.75);B.res={good,broken:B.broken,total:B.total,time:B.timer};if(B.free)ADS.matches++;else G.bonusReward=good;if(good)SFX.ann(B.type==='barrels'&&B.broken>=B.total?'ann_perfect':'ann_excellent');/* every barrel: PERFECT */else SFX.sel()}
   if(G.comboDisp&&--G.comboDisp.t<=0)G.comboDisp=null;
   if(!G.resim)updFx()}
 const r2=(a,b)=>a+Math.floor(Math.random()*(b-a));
@@ -6945,15 +6962,15 @@ function renderBonusHUD(g){const B=G.bonus;if(!B)return;drawBanner(g);
   if(B.res){sqBox(g,W/2-150,48,300,116,'rgba(8,4,20,0.86)','#ffd23f');txt(g,'BONUS STAGE',W/2,57,8,'#ffd23f','center');bigTxt(g,B.res.good?(B.type==='barrels'&&B.res.broken>=B.res.total?'PERFECT!':'EXCELLENT!'):'NICE TRY',W/2,80,16,B.res.good?'#fff6a0':'#fff',B.res.good?'#ff7a1a':'#5a5a7a');
     txt(g,B.type==='car'?(B.res.good?'CAR DESTROYED WITH '+B.res.time+'s LEFT':'THE CAR SURVIVED'):('BARRELS BROKEN: '+B.res.broken+'/'+B.res.total),W/2,98,8,'#fff','center');
     if(B.free){button(g,W/2-116,114,112,18,'AGAIN',()=>{startFreeBonus()},{def:true});button(g,W/2+4,114,112,18,B.type==='car'?'BARRELS':'CAR',()=>{G.bonusType=B.type==='car'?'barrels':'car';startFreeBonus()},{col:'#ffd23f'});
-      button(g,W/2-116,138,112,18,'CHARACTERS',()=>askSel(()=>{G.bonus=null;G.selMode='bonus';G.training=false;G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')}),{col:'#ff8a3a'});button(g,W/2+4,138,112,18,'MAIN MENU',()=>askMenu(()=>{G.bonus=null;newDemo();go('title')}),{col:'#ff4a4a',back:true});return}
+      button(g,W/2-116,138,112,18,'CHARACTERS',()=>askSel(()=>ADS.gate(()=>{G.bonus=null;G.selMode='bonus';G.training=false;G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')})),{col:'#ff8a3a'});button(g,W/2+4,138,112,18,'MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{G.bonus=null;newDemo();go('title')})),{col:'#ff4a4a',back:true});return}
     txt(g,B.res.good?'REWARD: FULL SUPER METER NEXT FIGHT':'NO REWARD THIS TIME',W/2,112,8,B.res.good?'#9dffcf':'#aaa','center');
     button(g,W/2-60,132,120,20,'NEXT FIGHT',()=>{const a=B.after;G.bonus=null;a&&a()},{def:true});return}
   if(G.paused&&G.ml){renderMoveList(g);return}
   if(G.paused){g.fillStyle='rgba(6,3,16,0.8)';g.fillRect(0,0,W,H);bigTxt(g,'PAUSE',W/2,34,16);button(g,W/2-70,56,140,18,'RESUME',()=>{G.paused=false},{def:true});button(g,W/2-70,80,140,18,'RESTART',()=>{G.paused=false;startBonus(B.type,B.after)},{col:'#7fd8ff'});
     button(g,W/2-70,104,140,18,'MOVE LIST',()=>{G.ml={tag:0,stance:null};SFX.sel()},{col:'#7fd8ff'});
     button(g,W/2-70,128,140,18,'SETTINGS',()=>{G.setFrom='bonus';G.setWarn=null;G.setRestart=false;go('settings')},{col:'#7fd8ff'});
-    if(B.free)button(g,W/2-70,152,140,18,'CHARACTER SELECT',()=>askSel(()=>{G.paused=false;G.bonus=null;G.selMode='bonus';G.training=false;G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')}),{col:'#7fd8ff'});
-    button(g,W/2-70,176,140,18,'MAIN MENU',()=>askMenu(()=>{G.paused=false;G.bonus=null;newDemo();go('title')}),{col:'#ff4a4a'});
+    if(B.free)button(g,W/2-70,152,140,18,'CHARACTER SELECT',()=>askSel(()=>ADS.gate(()=>{G.paused=false;G.bonus=null;G.selMode='bonus';G.training=false;G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')})),{col:'#7fd8ff'});
+    button(g,W/2-70,176,140,18,'MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{G.paused=false;G.bonus=null;newDemo();go('title')})),{col:'#ff4a4a'});
     if(!B.free)button(g,W/2-70,152,140,18,'SKIP (NO REWARD)',()=>askMenu(()=>{G.paused=false;const a=B.after;G.bonus=null;a&&a()},'SKIP THIS BONUS STAGE?'),{col:'#ff8a3a'});return}
 }
 function startFreeBonus(){G.selMode='bonus';startBonus(G.bonusType||'car',null)}
@@ -7085,6 +7102,7 @@ try{const A=CP('App');if(A&&A.addListener)A.addListener('appStateChange',st=>app
 if(CP('CloudSave')){setTimeout(csCheck,2500);setInterval(()=>{if(!BG_HIDDEN&&CS.st==='in'&&CS.dirty&&G.mode!=='fight'&&Date.now()-CS.last>20000)csSync()},5000)}
 /* Android back key: closes the move list, pauses or unpauses a fight, presses the screen's own back button, and on the title screen sends the app to the background (never quits mid-game) */
 function onHwBack(){try{
+  if(ADS.brk)return;
   if(TR.on)return;/* a second press while the screens are changing would act on a screen you can't see yet (from the title it closes the game) */
   if(G.ask){G.ask=null;SFX.sel();return}
   if(panel.style.display==='flex'){const x=document.getElementById('nx');if(x)x.click();else hidePanel();SFX.sel();return}/* the JOIN WITH CODE box closes first */
@@ -7476,7 +7494,7 @@ function rmResolve(){const B=G.b4;if(!B||!B.host)return;const L=B.L,cfg=B.cfg,re
 /* a fighter's own choice on the result screen */
 function rmChoose(v){const B=G.b4,L=B&&B.L;if(!L||!L.res)return;L.res.ch[B.id]=v;SFX.sel();if(B.host)b4Push();else NX.ctrlSend({t:'rch',v})}
 /* LEAVE (to the online menu) or MAIN MENU from a room: the host closes the room, a guest just leaves it */
-function rmLeave(menu){const B=G.b4;if(!B)return;askMenu(()=>{b4Lost('');if(menu){newDemo();go('title')}},B.host?'CLOSE THE ROOM AND LEAVE?':'LEAVE THIS ROOM?')}
+function rmLeave(menu){const B=G.b4;if(!B)return;askMenu(()=>{b4Lost('');ADS.gate(()=>{if(menu){newDemo();go('title')}})},B.host?'CLOSE THE ROOM AND LEAVE?':'LEAVE THIS ROOM?')}
 /* Brawl: if the other players leave and one player (or none) is left fighting only CPUs, the match ends:
    the results screen shows OPPONENTS LEFT with a 5 second count, then everyone goes back to the lobby */
 const RM_LEFT_MS=5000;
@@ -7587,7 +7605,7 @@ function b4Pump(){const B=G.b4;if(!B)return;const now=performance.now();
   else{const f=!!B.N&&!G.result,quiet=now-B.last;if(quiet>(B.awayT&&!f?RM_QUIET_MS:8000))b4Lost('LOST CONNECTION TO THE HOST');else if(B.awayT&&now-B.awayT>(f?RM_AWAY_FIGHT_MS:RM_AWAY_MS))b4Lost('THE HOST LEFT THE APP')}}
 /* ---------- LOBBY screen: people, queue, rules ---------- */
 function renderB4Lobby(g){const B=G.b4;if(!B)return;menuBg(g);const L=B.L;
-  head(g,(L?RM_NAME[L.kind]:'')+' ROOM');button(g,4,2,24,13,'<',()=>askMenu(()=>b4Lost(''),B.host?'CLOSE THE ROOM FOR EVERYONE?':'LEAVE THIS ROOM?'));/* one slip of the thumb must not close a full room */
+  head(g,(L?RM_NAME[L.kind]:'')+' ROOM');button(g,4,2,24,13,'<',()=>askMenu(()=>{b4Lost('');ADS.gate(()=>{})},B.host?'CLOSE THE ROOM FOR EVERYONE?':'LEAVE THIS ROOM?'));/* one slip of the thumb must not close a full room */
   txt(g,B.host&&!B.open?'-----':B.code||'-----',W-6,4,8,'#fff6a0','right');txt(g,'CODE',W-54,4,8,'#c4b9ee','right');
   if(L)txt(g,L.pub?'PUBLIC':'PRIVATE',W-6,15,8,L.pub?'#9dffcf':'#c08aff','right');
   if(!L){txt(g,'JOINING ROOM'+'.'.repeat((G.tick>>4)%4),W/2,100,8,'#7fd8ff','center');return}
@@ -7679,7 +7697,7 @@ function renderB4Sel(g){const B=G.b4;if(!B||!B.L){G.mode='b4lobby';return}const 
   if(duo)bigTxt(g,'VS',W/2,96,20,'#fff6a0','#ff7a1a');
   /* top bar: BACK, title, timer, LOCK IN. BACK undoes one step at a time: unlock -> fighter 2 -> fighter 1 -> "leave?" pop-up */
   button(g,6,3,56,15,'<',()=>{SFX.sel();if(meP.lock)meP.lock=false;else if(TAG&&got2){meP.c2=null;meP.ci2=0;meP.h2=false}else if(got1){meP.c=null;meP.ci=0;meP.h=false}
-    else{askMenu(()=>b4Lost(''),B.host?'CLOSE THE ROOM FOR EVERYONE?':'LEAVE THIS ROOM?');return}rmSendPick()});
+    else{askMenu(()=>{b4Lost('');ADS.gate(()=>{})},B.host?'CLOSE THE ROOM FOR EVERYONE?':'LEAVE THIS ROOM?');return}rmSendPick()});
   const q=L.order.indexOf(B.id)-who.filter(x=>!isCpuId(x)).length,amSpec=!!(rmMem(L,B.id)||{}).spec;
   txt(g,playing?(meP.lock?RM_NAME[L.kind]+' ROOM':!got1?(TAG?'PICK YOUR 1ST':'PICK A FIGHTER'):TAG&&!got2?'PICK YOUR 2ND':RM_NAME[L.kind]+' ROOM'):amSpec?'YOU ARE SPECTATING':q<=0?'YOU ARE NEXT IN LINE':'YOU ARE '+(q+1)+(q===1?'ND':q===2?'RD':'TH')+' IN LINE',(68+W-140)/2,7,8,playing?'#ffd23f':'#c4b9ee','center');
   if(!B.host&&G.tick%60===0&&L.selLeft>0)L.selLeft--;txt(g,'0:'+String(Math.max(0,L.selLeft|0)).padStart(2,'0'),W-108,7,8,'#fff','right');
@@ -7898,7 +7916,7 @@ function renderNetSel(g){const N=G.net;netSelBeat();menuBg(g);sel2Floor(g,true);
   button(g,6,3,56,15,'<',()=>{if(N.ready){N.ready=false;NX.ctrlSend({t:'ready',v:false,ver:NET_VER()})}
     else if(T&&N.pick2){N.pick2=null;N.pc2=0;N.h2=false;send()}
     else if(N.pick){N.pick=null;N.pc=0;N.h1=false;N.pick2=null;N.pc2=0;N.h2=false;send()}
-    else askMenu(()=>{NX.ctrlSend({t:'bye'});netLost('')},'LEAVE THIS MATCH?');SFX.sel()});
+    else askMenu(()=>{NX.ctrlSend({t:'bye'});netLost('');ADS.gate(()=>{})},'LEAVE THIS MATCH?');SFX.sel()});
   drawRoster2(g,{boss:[N.pick,N.pick2,N.rpick,N.rpick2].includes(BOSS_ID),rtag:()=>{const me=N.h1||(T&&N.h2),th=N.rh1||(T&&N.rh2);return me||th?{sel:me?'#4aa0ff':'#ff4a4a',l:me?'YOU':null,lc:'#4aa0ff',r:th?'RIVAL':null,rc:'#ff4a4a'}:null},
     tag:c=>{const me=N.pick===c.id&&!N.h1,me2=T&&N.pick2===c.id&&!N.h2,them=(N.rpick===c.id&&!N.rh1)||(T&&N.rpick2===c.id&&!N.rh2);if(!me&&!me2&&!them)return null;
       return{sel:me||me2?'#4aa0ff':'#ff4a4a',ci:me?N.pc:me2?N.pc2:(N.rpick===c.id?N.rpc:N.rpc2),l:me?(T?'1':'YOU'):me2?'2':null,lc:me2?'#3a8ac8':'#4aa0ff',r:them?'RIVAL':null,rc:'#ff4a4a'}},
@@ -7974,6 +7992,10 @@ if(on===1&&G.mode==='fight'&&G.phase==='intro'&&G.phaseT>94){G.phase='fight';G.p
 if(on===1&&G.mode==='fight'&&G.phase==='fight'&&G.phaseT>20){const A=G.p1,B=G.p2;for(const f of[A,B]){f.hp=1;f.state='idle';f.move=null;f.vx=f.vy=0;f.y=FLOOR;f.inv=0}A.x=300;B.x=326;A.facing=1;B.facing=-1;A.startMove(A.moves.L);B.startMove(B.moves.L);on=G.wins[0]?3:2}
 if(on===2&&G.phase==='intro'&&G.round===2)on=1;/* every round ends in one, up to DRAW GAME and REMATCH */
 if(on&&G.mode!=='fight'&&G.mode!=='vs'||on===3&&G.phase==='intro'){on=0;b.style.display=''}},16)}
+
+/* TEST PAGE ONLY: ?ads shows a pretend ad where a real one would come. No waiting between them except the 2 matches */
+if(location.search.includes('ads')){ADS.ok=true;ADS.interReady=true;ADS.interAt=Date.now();ADCFG.minGapMs=0;ADS.load=()=>{ADS.interReady=true;ADS.interAt=Date.now()};
+ADS.show=()=>{const d=document.createElement('div');d.id='fakeAd';d.style.cssText='position:fixed;inset:0;z-index:99999;background:#fff;color:#222;display:flex;flex-direction:column;align-items:center;justify-content:center;font:bold 22px sans-serif;gap:18px';d.innerHTML='PRETEND AD<button style="font:bold 18px sans-serif;padding:12px 26px">X  CLOSE</button>';for(const e of['pointerdown','pointerup','pointermove'])d.addEventListener(e,ev=>ev.stopPropagation());d.querySelector('button').addEventListener('click',()=>{d.remove();ADS.done()});document.body.appendChild(d)}}
 </script>
 </body>
 </html>
