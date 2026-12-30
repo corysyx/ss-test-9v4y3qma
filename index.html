@@ -7949,6 +7949,14 @@ window.__G=G;
 
 /* TEST PAGE ONLY: ?gems gives enough gems for every chest */
 if(location.search.includes('gems')&&GEM.n<100&&!GEM.it.length){GEM.n+=3300;GEM.total+=3300;gmSave()}
+/* TEST PAGE ONLY: ?dko adds a button that sets up a Double K.O. */
+if(location.search.includes('dko')){const b=document.createElement('button');b.id='dkoBtn';b.textContent='TEST DOUBLE KO';b.style.cssText='position:fixed;z-index:99999;top:4px;left:50%;transform:translateX(-50%);padding:10px 16px;font:bold 15px sans-serif;background:#ffd23f;color:#1a1036;border:3px solid #1a1036;border-radius:8px';document.body.appendChild(b);
+let on=0;for(const e of['pointerdown','pointerup','touchstart','touchend'])b.addEventListener(e,ev=>ev.stopPropagation());
+b.addEventListener('click',ev=>{ev.stopPropagation();try{if(AC&&AC.state!=='running')AC.resume()}catch(e){}LS.set('tutOffered',true);G.paused=false;G.result=null;G.net=null;G.b4=null;G.training=false;G.trial=null;G.tut=null;G.selMode='vs';G.sel={p1:'kaito',p2:'kaito',c1:0,c2:1,info:0};G.stage=2;startMatch();on=1;b.style.display='none'});
+setInterval(()=>{if(on===1&&G.mode==='vs'&&G.vsT>30)G.vsT=Math.max(G.vsT,400);
+if(on===1&&G.mode==='fight'&&G.phase==='intro'&&G.phaseT>94){G.phase='fight';G.phaseT=0}
+if(on===1&&G.mode==='fight'&&G.phase==='fight'&&G.phaseT>20){const A=G.p1,B=G.p2;for(const f of[A,B]){f.hp=1;f.state='idle';f.move=null;f.vx=f.vy=0;f.y=FLOOR;f.inv=0}A.x=300;B.x=326;A.facing=1;B.facing=-1;A.startMove(A.moves.L);B.startMove(B.moves.L);on=2}
+if(on===2&&(G.mode!=='fight'||G.phase==='roundover'&&G.phaseT>60)){on=0;b.style.display=''}},16)}
 </script>
 </body>
 </html>
