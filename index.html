@@ -4516,7 +4516,11 @@ const HUDP={
     {id:'royal',name:'ROYAL',fa:'#ffb8f0',fb:'#c03aff',ua:'#ff4ad8',ub:'#7a1aff',sa:'#e0a0ff',su:'#ff7ad8'},
     {id:'pink',name:'PINK',fa:'#ffd8f0',fb:'#ff4fa3',ua:'#ff6ab8',ub:'#d0105a',sa:'#ff9ad0',su:'#ff4fa3'}],
   style:[{id:'smooth',name:'SMOOTH'},{id:'seg',name:'SEGMENTED'},{id:'cel',name:'OUTLINED'}]};
-const HUDS=Object.assign({life:'classic',sup:'classic',style:'smooth',prem:null,chest:null},LS.get('hudStyle',{}));
+const HUDS=Object.assign({life:'classic',sup:'classic',style:'smooth',prem:null,chest:null,sx:null},LS.get('hudStyle',{}));
+/* the super bar is its own choice: sx = 'match' (same as the life bar), 'free' (a colour from HUDP.sup), a chest bar id or a premium id. Before 1.6 a premium style always covered both bars, so that is what an old save keeps */
+if(!HUDS.sx)HUDS.sx=HUDS.prem?'match':'free';
+/* what the super bar wears right now: {p: premium id} or {c: chest item} or {f: free colour}. Anything not owned falls back to the free colour */
+function supSel(){const v=HUDS.sx;if(v==='match'){const p=premId();if(p)return{p};const c=chBar();if(c)return{c};return{f:HUDP.sup.find(q=>q.id===HUDS.life)||HUDP.sup[0]}}if(BARS.has(v))return{p:v};if(GEM.it.includes(v)&&IT.by[v]&&IT.by[v].t==='bar')return{c:IT.by[v]};return{f:hudPick('sup')}}
 /* what you wear: fav = favourite look for each fighter, tit = title, fx = win effect */
 const WR=(()=>{const o=LS.get('wear',null)||{};return{fav:o.fav&&typeof o.fav==='object'?o.fav:{},tit:o.tit||null,fx:o.fx||null}})(),wrSave=()=>{LS.set('wear',WR)};
 const wrTit=()=>WR.tit&&GEM.it.includes(WR.tit)?IT.by[WR.tit]:null,wrFx=()=>WR.fx&&GEM.it.includes(WR.fx)?IT.by[WR.fx]:null;
@@ -4553,8 +4557,8 @@ function hudEdge(g,x,y,w,h,ww,right){if(ww<=0||ww>=w)return;const lw=h>=6?2:1,ex
 function hudSpan(g,x,y,w,h,a,b,right,col){const x0=Math.round(w*a),x1=Math.round(w*b);if(x1<=x0)return;g.fillStyle=col;right?g.fillRect(x+w-x1,y,x1-x0,h):g.fillRect(x+x0,y,x1-x0,h)}
 function hudSegs(g,x,y,w,h,n){if(HUDS.style!=='seg')return;g.fillStyle='rgba(18,10,22,0.75)';for(let i=1;i<n;i++)g.fillRect(Math.round(x+w*i/n),y,1,h)}
 /* super meter fill */
-function hudSuper(g,x,y,w,h,m,right,full){{const pid=premId();if(pid){premBar(g,pid,x,y,w,h,m,right,full,'sup');hudSegs(g,x,y,w,h,4);return}}
-  const P=hudPick('sup'),ww=Math.round(w*m),fx=right?x+w-ww:x,cel=HUDS.style==='cel';
+function hudSuper(g,x,y,w,h,m,right,full){const S=supSel();if(S.p){premBar(g,S.p,x,y,w,h,m,right,full,'sup');hudSegs(g,x,y,w,h,4);return}if(S.c){chBarDraw(g,S.c,x,y,w,h,m,right,full&&G.tick%10<5);if(HUDS.style==='cel')hudCel(g,x,y,w,h,Math.round(w*m),right);hudSegs(g,x,y,w,h,4);return}
+  const P=S.f,ww=Math.round(w*m),fx=right?x+w-ww:x,cel=HUDS.style==='cel';
   if(cel&&P.id!=='classic'&&!full){const gr=right?g.createLinearGradient(x+w,0,x,0):g.createLinearGradient(x,0,x+w,0);gr.addColorStop(0,P.fa);gr.addColorStop(1,P.fb);g.fillStyle=gr;g.fillRect(fx,y,ww,h);hudCel(g,x,y,w,h,ww,right);return}
   if(P.id==='classic'){g.fillStyle=full?(G.tick%10<5?'#ffffff':'#7fd8ff'):'#3a7aff';g.fillRect(fx,y,ww,h)}
   else{const lin=()=>right?g.createLinearGradient(x+w,0,x,0):g.createLinearGradient(x,0,x+w,0);
@@ -4564,9 +4568,9 @@ function hudSuper(g,x,y,w,h,m,right,full){{const pid=premId();if(pid){premBar(g,
       const s=((G.tick*3)%(w+40))-20,sx=right?x+w-s:x+s;g.fillStyle='rgba(255,255,220,0.75)';g.fillRect(Math.round(sx)-3,y,6,h);
       g.fillStyle='rgba(255,255,255,'+(0.18+0.18*Math.sin(G.tick*0.3))+')';g.fillRect(fx,y,ww,h)}}
   if(cel)hudCel(g,x,y,w,h,ww,right);hudSegs(g,x,y,w,h,4)}
-function hudLabel(full){{const pid=premId();if(pid)return full?(G.tick%10<5?'#ffffff':premP(pid).col):'#c8c0e8'}const P=hudPick('sup');if(P.id==='classic')return full?'#ffd23f':'#a8c4ff';return full?(G.tick%10<5?'#ffffff':P.su):P.sa}
+function hudLabel(full){const S=supSel();if(!S.f)return full?(G.tick%10<5?'#ffffff':S.p?premP(S.p).col:S.c.tc):'#c8c0e8';const P=S.f;if(P.id==='classic')return full?'#ffd23f':'#a8c4ff';return full?(G.tick%10<5?'#ffffff':P.su):P.sa}
 /* the full-bar glow around a full super meter (not on classic) */
-function hudGlow(g,x,y,w,h,full){const P=hudPick('sup');if(!full||P.id==='classic'||premId())return;g.save();g.globalAlpha=0.35+0.25*Math.sin(G.tick*0.3);sqBox(g,x-3,y-3,w+6,h+6,null,P.ub,2);g.restore()}
+function hudGlow(g,x,y,w,h,full){const S=supSel();if(!full||S.p||S.f&&S.f.id==='classic')return;const P=S.c?{ub:S.c.tc}:S.f;g.save();g.globalAlpha=0.35+0.25*Math.sin(G.tick*0.3);sqBox(g,x-3,y-3,w+6,h+6,null,P.ub,2);g.restore()}
 
 /* ============================ PREMIUM BAR STYLES (DLC) ============================
    Six animated looks for the life bar, super bar and timer. One style covers all three. Looks only: nothing here is read
@@ -4650,7 +4654,7 @@ function premSup(g,id,x,y,w,h,m,right,ev){const full=m>=1;sqBox(g,x-2,y-2,w+4,h+
 const premDemo=(ph)=>{const t=G.tick,p=((t+ph)%640),k=Math.min(7,Math.floor(p/75)),r=p>600?1:1-0.12*k,cp=p-k*75,prev=k?1-0.12*(k-1):1;
   const q=(t+ph)%300;return{r,rr:p>600?1:(cp<20?prev:cp<36?prev-(prev-r)*(cp-20)/16:r),m:Math.min(1,q/190),hit:k>0&&p<=600?cp:1e9,full:q>=190?q-190:1e9}};
 const premPrice=id=>BARS.prices[id==='all'?BARS_ALL:BARS_PREFIX+id]||'';
-function premUse(id){HUDS.prem=id;if(id)HUDS.chest=null;LS.set('hudStyle',HUDS);SFX.sel()}
+function premUse(id){HUDS.prem=id;if(id){HUDS.chest=null;HUDS.sx='match'}/* a premium style is sold as a set: life, super and timer. Customize can mix them */LS.set('hudStyle',HUDS);SFX.sel()}
 /* the PREMIUM BARS page (from CUSTOMIZE): six cards with live bars; tap one to see it full size and use or buy it */
 function renderPremBars(g){
   if(G.premView){const P=premP(G.premView),own=BARS.has(P.id),inUse=premId()===P.id;g.fillStyle='rgba(8,4,20,0.5)';g.fillRect(0,0,W,H);
@@ -4691,6 +4695,7 @@ function looksOf(id){const c=CH[id],L=[0,1,2,3].filter(i=>c.cols[i]).map(i=>({ci
   COS_SETS.forEach((P,k)=>{const s=P.set[id];if(!s)return;[0,1].forEach(a=>L.push({ci:P.ci+a,n:s.name+(a?' 2':''),s:(k?'NEON':'COSTUME')+(a?' 2':''),own:COS.has(id,k),src:'shop',pk:k,col:'#ff8aff'}))});return L}
 function cusCounts(){let a=0,b=0;for(const id of cusIds())for(const l of looksOf(id)){b++;if(l.own)a++}const bars=IT.list.filter(i=>i.t==='bar'),tits=IT.list.filter(i=>i.t==='tit').concat(IT.skill),fxs=IT.list.filter(i=>i.t==='fx'),n=L=>L.filter(i=>GEM.it.includes(i.id)).length;
   return{look:[a,b],bar:[6+n(bars)+PREM.filter(p=>BARS.has(p.id)).length,6+bars.length+PREM.length],tit:[n(tits),tits.length],fx:[n(fxs),fxs.length]}}
+const supName=()=>{const S=supSel();return S.p?premP(S.p).name:S.c?S.c.n:S.f.name};
 const barName=()=>premId()?premP(premId()).name:chBar()?chBar().n:hudPick('life').name;
 function renderCustom(g){menuBg(g);head(g,'CUSTOMIZE');button(g,4,4,56,16,'<',()=>go(G.cusFrom||'title'),{});if(!G.cusN||G.tick-G.cusT>60||G.tick<G.cusT){G.cusN=cusCounts();G.cusT=G.tick;skTrials()}
   const N=G.cusN,t=G.tick,card=(x,y,c,T,s,n,m,f)=>{sqBox(g,x,y,182,92,'#1a1236',c,2);g.save();g.beginPath();g.rect(x+3,y+3,176,56);g.clip();gmHalo(g,x+91,y+34,70,c,'55');f(x,y);g.restore();g.fillStyle='rgba(10,5,26,.88)';g.fillRect(x+3,y+59,176,30);txt(g,T,x+10,y+64,8,'#fff');txt(g,n[0]+'/'+n[1],x+172,y+64,8,c,'right');txt(g,s,x+10,y+77,7,'#c4b9ee');BTN.push({x,y,w:182,h:92,cb:()=>go(m)})};
@@ -4727,15 +4732,19 @@ function renderCusBar(g){menuBg(g);cusBack(g);head(g,'LIFE BARS');
     hudLife(g,x,y,w,h,d.r,right,d.r<0.25&&G.tick%20<10,d.rr);if(HUDS.style!=='cel'&&!premId()){g.fillStyle='rgba(255,255,255,0.5)';g.fillRect(x+3,y+1,w-6,1)}g.restore();txt(g,name,right?x+w:x,y+h+4,8,'#fff',right?'right':'left')};
   bar(12,false,demo(0),'KAITO');bar(W-12-158,true,demo(170),'RIOT');sqBox(g,W/2-20,28,40,26,'#120a16');sqBox(g,W/2-19,29,38,24,'#2a1440',hudTimer());txt(g,'99',W/2,34,16,hudTimer(),'center');
   const sup=(x,right,ph)=>{const mw=96,my=74,p=(t+ph)%300,m=Math.min(1,p/190),full=m>=1;hudGlow(g,x,my,mw,4,full);sqBox(g,x-2,my-2,mw+4,8,'#120a16');g.save();sqPath(g,x,my,mw,4);g.clip();hudSpan(g,x,my,mw,4,m,1,right,'#101a40');hudSuper(g,x,my,mw,4,m,right,full);g.restore();txt(g,full?'SUPER!':'SA',right?x-4:x+mw+4,my-2,8,hudLabel(full),right?'right':'left')};
-  sup(10,false,0);sup(W-10-96,true,120);premFlush(g);txt(g,G.tick<(G.cbT||0)?G.cbM:barName(),W/2,60,G.tick<(G.cbT||0)?7:8,hudTimer(),'center');
+  sup(10,false,0);sup(W-10-96,true,120);premFlush(g);const tab=G.cbTab||0;txt(g,G.tick<(G.cbT||0)?G.cbM:tab===1?supName():barName(),W/2,60,G.tick<(G.cbT||0)?7:8,hudTimer(),'center');
   const keep=(o,f)=>{const s=Object.assign({},HUDS);Object.assign(HUDS,o);try{f()}finally{Object.assign(HUDS,s)}PREMQ.length=0},say=m=>{G.cbM=m;G.cbT=G.tick+150},set=o=>{Object.assign(HUDS,o);LS.set('hudStyle',HUDS);G.cbT=0;SFX.sel()},pm=premId(),cb=chBar();
-  const S=[['FREE',HUDP.life.map(P=>({n:P.name,on:HUDS.life===P.id&&!pm&&!cb,d:(x,y,w,h)=>keep({life:P.id,prem:null,chest:null},()=>hudLife(g,x,y,w,h,1,false,false)),f:()=>set({life:P.id,prem:null,chest:null})}))],
-    ['FROM CHESTS',IT.list.filter(i=>i.t==='bar').map(B=>{const own=GEM.it.includes(B.id);return{n:B.n,lk:!own,on:cb===B,d:(x,y,w,h)=>B.d(g,x,y,w,h),f:()=>{if(own)set({chest:B.id,prem:null});else{say(B.n+' - WIN IT FROM A CHEST');SFX.sel()}}}})],
-    ['PREMIUM',PREM.map(P=>{const own=BARS.has(P.id);return{n:P.name,lk:!own,on:pm===P.id,d:(x,y,w,h)=>premIn(g,P.id,x,y,w,h,1,false,false,'life'),f:()=>{if(own)set({prem:P.id,chest:null});else{G.premView=P.id;G.premFrom='custom';go('prembars')}}}})],
-    ['SUPER BAR',HUDP.sup.map(P=>({n:P.name,on:HUDS.sup===P.id&&!pm,d:(x,y,w,h)=>keep({sup:P.id,prem:null},()=>hudSuper(g,x,y,w,h,1,false,(G.tick%120)>=60)),f:()=>set({sup:P.id,prem:null})}))],
-    ['STYLE',HUDP.style.map(P=>({n:P.name,on:HUDS.style===P.id,d:(x,y,w,h)=>keep({style:P.id},()=>hudLife(g,x,y,w,h,1,false,false)),f:()=>set({style:P.id})}))]];
-  const RH=36,SH=15;scBegin(g,'bars',4,88,376,134,S.reduce((a,q)=>a+SH+Math.ceil(q[1].length/3)*RH,2));let y=90;
-  for(const[t2,L]of S){txt(g,t2,10,y+2,8,'#ffd23f');g.fillStyle='rgba(255,210,63,.25)';g.fillRect(16+t2.length*8,y+5,352-t2.length*8,1);y+=SH;L.forEach((q,i)=>{const x=8+(i%3)*122,yy=y+(i/3|0)*RH;if(q.on&&t2!=='SUPER BAR'&&t2!=='STYLE')SC.cur.sel=yy-72;if(yy+RH-SC.cur.dr<86||yy-SC.cur.dr>224)return;button(g,x,yy,118,RH-4,'',q.f,{col:q.on?'#ffd23f':q.lk?'#2a2448':'#4a3a6a',on:q.on});g.save();sqPath(g,x+6,yy+6,106,9);g.clip();g.fillStyle='#120a16';g.fillRect(x+6,yy+6,106,9);if(q.lk)g.globalAlpha=.45;q.d(x+6,yy+6,106,9);g.restore();txt(g,q.n,x+8,yy+20,8,q.on?'#fff':q.lk?'#8a80b0':'#c4b9ee');if(q.lk)lockPic(g,x+106,yy+22);else if(q.on)starPt(g,x+106,yy+23,5,true)});y+=Math.ceil(L.length/3)*RH}
+  /* three tabs: life bar, super bar, style. Life and super are picked separately, so they can match or mix */
+  ['LIFE BAR','SUPER BAR','STYLE'].forEach((t3,i)=>{const on=i===tab;button(g,6+i*125,87,122,17,t3,()=>{G.cbTab=i;G.cbT=0;SFX.sel()},{col:on?'#ffd23f':'#5a4a8a',on,tc:on?'#fff':'#c4b9ee'})});
+  const supFull=(G.tick%120)>=60,prev=id=>{G.premView=id;G.premFrom='custom';go('prembars')},isSup=tab===1,X=HUDS.sx,bars=IT.list.filter(i=>i.t==='bar');
+  const S=tab===0?[['FREE',HUDP.life.map(P=>({n:P.name,on:HUDS.life===P.id&&!pm&&!cb,d:(x,y,w,h)=>keep({life:P.id,prem:null,chest:null},()=>hudLife(g,x,y,w,h,1,false,false)),f:()=>set({life:P.id,prem:null,chest:null})}))]]
+    :isSup?[['SAME AS YOUR LIFE BAR',[{n:'MATCHING',on:X==='match',d:(x,y,w,h)=>keep({sx:'match'},()=>hudSuper(g,x,y,w,h,1,false,false)),f:()=>set({sx:'match'})}]],
+      ['FREE',HUDP.sup.map(P=>({n:P.name,on:X!=='match'&&!!supSel().f&&HUDS.sup===P.id,d:(x,y,w,h)=>keep({sx:'free',sup:P.id},()=>hudSuper(g,x,y,w,h,1,false,supFull)),f:()=>set({sx:'free',sup:P.id})}))]]
+    :[['STYLE',HUDP.style.map(P=>({n:P.name,on:HUDS.style===P.id,d:(x,y,w,h)=>keep({style:P.id},()=>hudLife(g,x,y,w,h,1,false,false)),f:()=>set({style:P.id})}))]];
+  if(tab<2)S.push(['FROM CHESTS',bars.map(B=>{const own=GEM.it.includes(B.id);return{n:B.n,lk:!own,on:own&&(isSup?X===B.id:cb===B),d:(x,y,w,h)=>B.d(g,x,y,w,h),f:()=>{if(own)set(isSup?{sx:B.id}:{chest:B.id,prem:null});else{say(B.n+' - WIN IT FROM A CHEST');SFX.sel()}}}})],
+    ['PREMIUM',PREM.map(P=>{const own=BARS.has(P.id);return{n:P.name,lk:!own,on:own&&(isSup?X===P.id:pm===P.id),d:(x,y,w,h)=>premIn(g,P.id,x,y,w,h,1,false,isSup&&supFull,isSup?'sup':'life'),f:()=>{if(own)set(isSup?{sx:P.id}:{prem:P.id,chest:null});else prev(P.id)}}})]);
+  const RH=36,SH=15;scBegin(g,'bars'+tab,4,107,376,115,S.reduce((a,q)=>a+SH+Math.ceil(q[1].length/3)*RH,2));let y=109;
+  for(const[t2,L]of S){txt(g,t2,10,y+2,8,'#ffd23f');g.fillStyle='rgba(255,210,63,.25)';g.fillRect(16+t2.length*8,y+5,352-t2.length*8,1);y+=SH;L.forEach((q,i)=>{const x=8+(i%3)*122,yy=y+(i/3|0)*RH;if(q.on)SC.cur.sel=yy-91;if(yy+RH-SC.cur.dr<104||yy-SC.cur.dr>224)return;button(g,x,yy,118,RH-4,'',q.f,{col:q.on?'#ffd23f':q.lk?'#2a2448':'#4a3a6a',on:q.on});g.save();sqPath(g,x+6,yy+6,106,9);g.clip();g.fillStyle='#120a16';g.fillRect(x+6,yy+6,106,9);if(q.lk)g.globalAlpha=.45;q.d(x+6,yy+6,106,9);g.restore();txt(g,q.n,x+8,yy+20,8,q.on?'#fff':q.lk?'#8a80b0':'#c4b9ee');if(q.lk)lockPic(g,x+106,yy+22);else if(q.on)starPt(g,x+106,yy+23,5,true)});y+=Math.ceil(L.length/3)*RH}
   scEnd(g);PREMQ.length=0}
 /* ---------- TITLES ---------- */
 function renderCusTit(g){menuBg(g);cusBack(g);head(g,'TITLES');const L=IT.list.filter(i=>i.t==='tit').concat(IT.skill),T=wrTit(),s=L.find(i=>i.id===G.ctS)||T||L[0],own=GEM.it.includes(s.id),me=favId();
@@ -5981,13 +5990,13 @@ const gmBar=(g,x,y,w,v,c)=>{sqBox(g,x,y,w,7,'#0c0720','#3a3460');if(v>0){g.fillS
 const CS={st:'off',busy:false,dirty:false,last:-1e9,msg:0,api:()=>CP('CloudSave')};/* st: off = not in this build, out = not signed in, in = signed in */
 const csNum=v=>Number.isFinite(v)&&v>0&&v<1e6?Math.floor(v):0;/* an impossible number is a damaged save: ignored */
 function csPack(){gmDay();trialsDone('kaito');const tr={},d=LS.get('trials',{});for(const c of CHARS)if(Array.isArray(d[c.id])&&d[c.id].some(Boolean))tr[c.id]=d[c.id].map(v=>v?1:0);
-  return JSON.stringify({v:1,total:GEM.total,sp:GEM.total-GEM.n,free:GEM.free+GEM.fo,fo:GEM.fo,lm:GEM.lm|0,it:GEM.it,day:GEM.day,today:GEM.today,ch:GEM.ch.map(c=>[c.id,c.p,c.c]),w:{f:WR.fav,t:WR.tit,x:WR.fx,b:HUDS.chest},ark:archonOpen()?1:0,tv:LS.get('trialsV',1),tr})}
+  return JSON.stringify({v:1,total:GEM.total,sp:GEM.total-GEM.n,free:GEM.free+GEM.fo,fo:GEM.fo,lm:GEM.lm|0,it:GEM.it,day:GEM.day,today:GEM.today,ch:GEM.ch.map(c=>[c.id,c.p,c.c]),w:{f:WR.fav,t:WR.tit,x:WR.fx,b:HUDS.chest,s:HUDS.sx},ark:archonOpen()?1:0,tv:LS.get('trialsV',1),tr})}
 function csMerge(txt){let o;try{o=JSON.parse(txt)}catch(e){return false}if(!o||typeof o!=='object'||o.v!==1)return false;gmDay();trialsDone('kaito');
   const sp=Math.max(GEM.total-GEM.n,csNum(o.sp)),fo=Math.max(GEM.fo,csNum(o.fo)),fr=Math.max(GEM.free+GEM.fo,csNum(o.free));
   GEM.total=Math.max(GEM.total,csNum(o.total),sp);GEM.n=GEM.total-sp;GEM.fo=fo;GEM.free=Math.max(0,fr-fo);GEM.lm=Math.max(GEM.lm|0,csNum(o.lm));GEM.it=gmItems(GEM.it.concat(Array.isArray(o.it)?o.it:[]));/* items: everything from every copy */
   if(o.day===GEM.day&&Array.isArray(o.ch)){/* today's challenges: what was claimed stays claimed after a reinstall */GEM.today=Math.min(GM_DAY,Math.max(GEM.today,csNum(o.today)));
     for(const x of o.ch){const c=Array.isArray(x)&&GEM.ch.find(c=>c.id===x[0]);if(c){c.p=Math.min(c.n,Math.max(c.p,csNum(x[1])));if(x[2])c.c=1}}}
-  if(o.w&&typeof o.w==='object'){const s=v=>typeof v==='string'&&IT.by[v]?v:null;if(o.w.f&&typeof o.w.f==='object')for(const c of CHARS)if(WR.fav[c.id]==null&&Number.isInteger(o.w.f[c.id])&&o.w.f[c.id]>=0&&o.w.f[c.id]<=CIC)WR.fav[c.id]=o.w.f[c.id];if(!WR.tit)WR.tit=s(o.w.t);if(!WR.fx)WR.fx=s(o.w.x);if(!HUDS.chest&&!HUDS.prem&&HUDS.life==='classic'&&s(o.w.b)){HUDS.chest=o.w.b;LS.set('hudStyle',HUDS)}wrSave()}
+  if(o.w&&typeof o.w==='object'){const s=v=>typeof v==='string'&&IT.by[v]?v:null;if(o.w.f&&typeof o.w.f==='object')for(const c of CHARS)if(WR.fav[c.id]==null&&Number.isInteger(o.w.f[c.id])&&o.w.f[c.id]>=0&&o.w.f[c.id]<=CIC)WR.fav[c.id]=o.w.f[c.id];if(!WR.tit)WR.tit=s(o.w.t);if(!WR.fx)WR.fx=s(o.w.x);if(!HUDS.chest&&!HUDS.prem&&HUDS.life==='classic'&&s(o.w.b)){HUDS.chest=o.w.b;LS.set('hudStyle',HUDS)}if(HUDS.sx==='free'&&HUDS.sup==='classic'&&(o.w.s==='match'||s(o.w.s))){HUDS.sx=o.w.s;LS.set('hudStyle',HUDS)}wrSave()}
   gmSave();if(o.ark&&!archonOpen())LS.set('archonUnlocked',true);
   if(o.tr&&typeof o.tr==='object'&&o.tv===LS.get('trialsV',1)){const all=LS.get('trials',{});let ch=false;for(const c of CHARS){const a=o.tr[c.id];if(!Array.isArray(a))continue;const d=Array.isArray(all[c.id])?all[c.id]:[];a.slice(0,60).forEach((v,i)=>{if(v&&!d[i]){d[i]=true;ch=true}});all[c.id]=d}if(ch)LS.set('trials',all)}
   return true}
@@ -6112,7 +6121,7 @@ const skTrials=()=>{if(trialIds().every(id=>{const d=trialsDone(id);return TRIAL
 const arcRun=()=>{G.arcS={r:0,c:0,x:false}};
 function arcNote(won){const S=G.arcS;if(!S||G.selMode!=='arcade'||G.training||G.trial||G.tut)return;if(gmCheat())S.x=true;S.r+=G.wins[G.me?1-G.me.side:1]|0;if(!won)S.c++}
 /* put an item on */
-function wearItem(i){if(i.t==='col')WR.fav[i.f]=CIC;else if(i.t==='bar'){HUDS.chest=i.id;HUDS.prem=null;LS.set('hudStyle',HUDS)}else WR[i.t]=i.id;wrSave()}
+function wearItem(i){if(i.t==='col')WR.fav[i.f]=CIC;else if(i.t==='bar'){HUDS.chest=i.id;HUDS.prem=null;if(HUDS.sx==='free'&&HUDS.sup==='classic')HUDS.sx='match';LS.set('hudStyle',HUDS)}else WR[i.t]=i.id;wrSave()}
 const isWorn=i=>i.t==='col'?WR.fav[i.f]===CIC:i.t==='bar'?chBar()===i:WR[i.t]===i.id;
 /* chances for the NEXT chest, as shown on screen: a rarity you have finished is shared out between the others */
 function itOdds(){const left={C:0,R:0,M:0};for(const i of IT.list)if(!GEM.it.includes(i.id))left[i.k]++;const own=IT.n-left.C-left.R-left.M;
