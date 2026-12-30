@@ -4666,7 +4666,7 @@ function renderPremBars(g){
     const a=premDemo(0),b=premDemo(200);premLife(g,P.id,12,8,158,10,a.r,a.rr,false,a.hit);premLife(g,P.id,W-12-158,8,158,10,b.r,b.rr,true,b.hit);
     txt(g,'KAITO',12,22,8,'#fff');txt(g,'RIOT',W-12,22,8,'#fff','right');sqBox(g,W/2-20,2,40,26,'#120a16');sqBox(g,W/2-19,3,38,24,'#2a1440',P.col);txt(g,'99',W/2,8,16,P.col,'center');
     premSup(g,P.id,10,H-12,96,4,a.m,false,a.full);premSup(g,P.id,W-10-96,H-12,96,4,b.m,true,b.full);
-    txt(g,a.m>=1?'SUPER!':'SA',110,H-14,8,a.m>=1?P.col:'#c8c0e8');txt(g,b.m>=1?'SUPER!':'SA',W-110,H-14,8,b.m>=1?P.col:'#c8c0e8','right');
+    txt(g,a.m>=1?'SUPER!':'',110,H-14,8,a.m>=1?P.col:'#c8c0e8');txt(g,b.m>=1?'SUPER!':'',W-110,H-14,8,b.m>=1?P.col:'#c8c0e8','right');
     sqBox(g,W/2-110,60,220,96,'rgba(6,3,16,0.88)',P.col,2);bigTxt(g,P.name,W/2,76,14,'#ffffff',P.col);txt(g,P.note,W/2,90,8,'#c4b9ee','center');
     txt(g,own?(inUse?'IN USE ON YOUR BARS':'YOU OWN THIS STYLE'):'LIFE BAR, SUPER BAR AND TIMER',W/2,104,8,own?'#5aff8a':'#c4b9ee','center');
     button(g,W/2-102,124,84,22,'<',()=>{G.premView=null;SFX.sel()},{});
@@ -4678,7 +4678,7 @@ function renderPremBars(g){
     sqBox(g,cx,cy,cw,ch,'rgba(20,12,44,0.85)',inUse?'#5aff8a':P.col);txt(g,P.name,cx+8,cy+5,8,'#fff');
     const tag=inUse?'IN USE':own?'OWNED':(premPrice(P.id)||'LOCKED'),tw=tag.length*6+10;sqBox(g,cx+cw-tw-5,cy+3,tw,11,'#2a1440',own?'#5aff8a':'#ffd23f');txt(g,tag,cx+cw-5-tw/2,cy+5,6,own?'#5aff8a':'#ffd23f','center',false);
     const d=premDemo(i*70);premLife(g,P.id,cx+10,cy+20,cw-20,8,d.r,d.rr,false,d.hit);premSup(g,P.id,cx+10,cy+34,96,4,d.m,false,d.full);
-    txt(g,d.m>=1?'SUPER!':'SA',cx+112,cy+32,6,d.m>=1?P.col:'#c8c0e8','left',false);txt(g,P.note,cx+8,cy+42,6,'#c4b9ee','left',false);
+    txt(g,d.m>=1?'SUPER!':'',cx+112,cy+32,6,d.m>=1?P.col:'#c8c0e8','left',false);txt(g,P.note,cx+8,cy+42,6,'#c4b9ee','left',false);
     BTN.push({x:cx,y:cy,w:cw,h:ch,cb:()=>{G.premView=P.id;SFX.sel()}})});
   if(BARS.all())txt(g,'YOU OWN EVERY STYLE - TAP ONE TO USE IT',W/2,198,8,'#5aff8a','center');
   else button(g,W/2-110,193,220,20,'UNLOCK ALL 6'+(premPrice('all')?'  '+premPrice('all'):''),()=>ADS.buyBars('all'),{col:'#ffd23f',def:true});
@@ -4736,7 +4736,7 @@ function renderCusBar(g){menuBg(g);cusBack(g);head(g,'LIFE BARS');
   const bar=(x,right,d,name)=>{const w=158,h=10,y=31;sqBox(g,x-2,y-2,w+4,h+4,'#120a16');g.save();sqPath(g,x,y,w,h);g.clip();hudSpan(g,x,y,w,h,Math.max(d.r,d.rr),1,right,'#4a1020');hudSpan(g,x,y,w,h,d.r,Math.max(d.r,d.rr),right,'#ff3030');
     hudLife(g,x,y,w,h,d.r,right,d.r<0.25&&G.tick%20<10,d.rr);if(HUDS.style!=='cel'){g.fillStyle='rgba(255,255,255,0.5)';g.fillRect(x+3,y+1,w-6,1)}g.restore();txt(g,name,right?x+w:x,y+h+4,8,'#fff',right?'right':'left')};
   bar(12,false,demo(0),'KAITO');bar(W-12-158,true,demo(170),'RIOT');sqBox(g,W/2-20,28,40,26,'#120a16');sqBox(g,W/2-19,29,38,24,'#2a1440',hudTimer());txt(g,'99',W/2,34,16,hudTimer(),'center');
-  const sup=(x,right,ph)=>{const mw=96,my=74,p=(t+ph)%300,m=Math.min(1,p/190),full=m>=1;hudGlow(g,x,my,mw,4,full);sqBox(g,x-2,my-2,mw+4,8,'#120a16');g.save();sqPath(g,x,my,mw,4);g.clip();hudSpan(g,x,my,mw,4,m,1,right,'#101a40');hudSuper(g,x,my,mw,4,m,right,full);g.restore();txt(g,full?'SUPER!':'SA',right?x-4:x+mw+4,my-2,8,hudLabel(full),right?'right':'left')};
+  const sup=(x,right,ph)=>{const mw=96,my=74,p=(t+ph)%300,m=Math.min(1,p/190),full=m>=1;hudGlow(g,x,my,mw,4,full);sqBox(g,x-2,my-2,mw+4,8,'#120a16');g.save();sqPath(g,x,my,mw,4);g.clip();hudSpan(g,x,my,mw,4,m,1,right,'#101a40');hudSuper(g,x,my,mw,4,m,right,full);g.restore();txt(g,full?'SUPER!':'',right?x-4:x+mw+4,my-2,8,hudLabel(full),right?'right':'left')};
   sup(10,false,0);sup(W-10-96,true,120);premFlush(g);const tab=G.cbTab||0;txt(g,G.tick<(G.cbT||0)?G.cbM:tab===1?supName():barName(),W/2,60,G.tick<(G.cbT||0)?7:8,hudTimer(),'center');
   const keep=(o,f)=>{const s=Object.assign({},HUDS);Object.assign(HUDS,o);try{f()}finally{Object.assign(HUDS,s)}PREMQ.length=0},say=m=>{G.cbM=m;G.cbT=G.tick+150},set=o=>{Object.assign(HUDS,o);LS.set('hudStyle',HUDS);G.cbT=0;SFX.sel()},pm=premId(),cb=chBar();
   /* three tabs: life bar, super bar, style. Life and super are picked separately, so they can match or mix */
@@ -4793,7 +4793,7 @@ function renderHUD(g){if(G.brawl)return brawlHUD(g);
     // meter
     const mw=96,my=H-12,mx=right?W-10-mw:10;hudGlow(g,mx,my,mw,4,f.meter>=100);sqBox(g,mx-2,my-2,mw+4,8,'#120a16');g.save();sqPath(g,mx,my,mw,4);g.clip();
     const m=clamp(f.meter/100,0,1),full=m>=1;hudSpan(g,mx,my,mw,4,m,1,right,'#101a40');hudSuper(g,mx,my,mw,4,m,right,full);g.restore();
-    txt(g,full?'SUPER!':'SA',right?mx-4:mx+mw+4,my-2,8,hudLabel(full),right?'right':'left')};
+    txt(g,full?'SUPER!':'',right?mx-4:mx+mw+4,my-2,8,hudLabel(full),right?'right':'left')};
   bar(p1,12,false);bar(p2,W-12-158,true);
   sqBox(g,W/2-20,2,40,26,'#120a16');sqBox(g,W/2-19,3,38,24,'#2a1440',hudTimer());
   if(!G.training&&matchRules().time===0&&!(dbgLive()&&DBG.timer==='off'))drawInf(g,W/2,16,hudTimer());else txt(g,(G.training||(dbgLive()&&DBG.timer==='off'))?'--':String(G.timer).padStart(2,'0'),W/2,8,16,G.timer<=10&&G.tick%30<15?'#ff4040':hudTimer(),'center');
@@ -6853,7 +6853,7 @@ function renderBonusHUD(g){const B=G.bonus;if(!B)return;drawBanner(g);
   if(!B.res){BTN.push({x:W/2-20,y:0,w:40,h:34,cb:()=>{G.paused=true;SFX.sel()}});g.fillStyle='rgba(255,255,255,0.45)';g.fillRect(W/2-4,29,3,6);g.fillRect(W/2+1,29,3,6)}
   if(!B.res&&!G.paused)txt(g,'BONUS STAGE',W/2,by+bh+28,8,'#ffd23f','center');
   {const mw=96,my=H-12,mx=10,m=clamp(P.meter/100,0,1),full=m>=1;sqBox(g,mx-2,my-2,mw+4,8,'#120a16');g.save();sqPath(g,mx,my,mw,4);g.clip();g.fillStyle='#101a40';g.fillRect(mx,my,mw,4);
-    g.fillStyle=full?(G.tick%10<5?'#ffffff':'#7fd8ff'):'#3a7aff';g.fillRect(mx,my,Math.round(mw*m),4);g.restore();txt(g,full?'SUPER!':'SA',mx+mw+4,my-2,8,full?'#ffd23f':'#7fa0ff')}
+    g.fillStyle=full?(G.tick%10<5?'#ffffff':'#7fd8ff'):'#3a7aff';g.fillRect(mx,my,Math.round(mw*m),4);g.restore();txt(g,full?'SUPER!':'',mx+mw+4,my-2,8,full?'#ffd23f':'#7fa0ff')}
   if(B.res){sqBox(g,W/2-150,48,300,116,'rgba(8,4,20,0.86)','#ffd23f');txt(g,'BONUS STAGE',W/2,57,8,'#ffd23f','center');bigTxt(g,B.res.good?(B.type==='barrels'&&B.res.broken>=B.res.total?'PERFECT!':'EXCELLENT!'):'NICE TRY',W/2,80,16,B.res.good?'#fff6a0':'#fff',B.res.good?'#ff7a1a':'#5a5a7a');
     txt(g,B.type==='car'?(B.res.good?'CAR DESTROYED WITH '+B.res.time+'s LEFT':'THE CAR SURVIVED'):('BARRELS BROKEN: '+B.res.broken+'/'+B.res.total),W/2,98,8,'#fff','center');
     if(B.free){button(g,W/2-116,114,112,18,'AGAIN',()=>{startFreeBonus()},{def:true});button(g,W/2+4,114,112,18,B.type==='car'?'BARRELS':'CAR',()=>{G.bonusType=B.type==='car'?'barrels':'car';startFreeBonus()},{col:'#ffd23f'});
