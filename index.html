@@ -2149,11 +2149,23 @@ function hitReady(A,B){if(A.state!=='attack')return false;const m=A.move,t=A.t;i
 /* BOTH SWINGS ON THE SAME FRAME. It used to go to player 1 every time, because player 1 was looked at first. Now the side makes no difference:
    two plain hits both land; a super that catches the opponent beats a plain hit, and a plain hit beats a throw. Two of the same catching kind can't both happen, so the match clock picks one */
 const hitRank=m=>m.normThrow?0:(m.rush||m.zanei||m.grab||m.raging||m.airGrab)?(m.super||m.raging?2:0):1;
-function pairHits(a,b){if(!(hitReady(a,b)&&hitReady(b,a))){checkHits(a,b);checkHits(b,a);return}
+/* DOUBLE K.O. GRACE. A knockout hit lands on Y, but Y's own punch or kick is already on its way and would land within DKO_F frames (60 = a second):
+   it still counts. Only on a knockout, only if it reaches X from here, and only if it is strong enough to take X out too. Throws and supers get no extra time */
+let DKO_F=3;
+function lateHit(X,Y){const m=Y.move;if(Y.state!=='attack'||!m||!m.hb||!m.dmg||m.super||m.counter||hitRank(m)!==1||Y.hitCount||X.isInv())return 0;const n=m.s+1-Y.t;if(n<1||n>DKO_F||!overlap(boxOf(Y,m.hb),X.hurt()))return 0;
+  const M=X.state==='attack'&&X.move,on=M&&X.t<=M.s+M.a;if(on&&M.counter)return 0;const per=Math.round(m.dmg/(m.hits||1)),armor=on&&M.armor&&!X.armorUsed;
+  return(armor?Math.round(per*0.7):Math.max(1,Math.round(per*dmgScale(X,false,X.combo)*(on?1.25:1))))>=X.hp?n:0}
+/* a and b as they were before two hits (o), after dealing one (at) and after taking one (v): the hit taken wins, the super bar gets both */
+const pairMix=(at,v,o)=>{const m=Math.min(100,at.meter+v.meter-o.meter),r=v.state!==o.state||v.move!==o.move?v:(()=>{const q=Object.assign({},at);for(const k in v)if(v[k]!==o[k])q[k]=v[k];return q})();r.meter=m;return r},pairCp=f=>Object.assign({},f);
+function pairHits(a,b){const ha=hitReady(a,b),hb=hitReady(b,a);
+  if(!(ha&&hb)){const X=ha?a:b,Y=ha?b:a;
+    if((ha||hb)&&G.koQ&&G.phase==='fight'&&hitRank(X.move)===1&&lateHit(X,Y)){const x0=pairCp(X),y0=pairCp(Y);checkHits(X,Y);if(!G.koQ.some(q=>q[0]===Y))return;
+      const x1=pairCp(X),y1=pairCp(Y);Object.assign(X,x0);Object.assign(Y,y0);Y.t=Y.move.s+1;checkHits(Y,X);const x2=pairCp(X),y2=pairCp(Y);Object.assign(X,pairMix(x1,x2,x0));Object.assign(Y,pairMix(y2,y1,y0));return}
+    checkHits(a,b);checkHits(b,a);return}
   const ra=hitRank(a.move),rb=hitRank(b.move);
   if(ra!==rb||ra!==1){const f=ra!==rb?ra>rb:G.phaseT%2===0;if(f){checkHits(a,b);checkHits(b,a)}else{checkHits(b,a);checkHits(a,b)}return}
   /* each hit is worked out from the same starting moment, then the two results are put together */
-  const cp=f=>Object.assign({},f),a0=cp(a),b0=cp(b),hurt=(v,o)=>v.state!==o.state||v.move!==o.move,mix=(at,v,o)=>{const m=Math.min(100,at.meter+v.meter-o.meter),r=hurt(v,o)?v:(()=>{const q=Object.assign({},at);for(const k in v)if(v[k]!==o[k])q[k]=v[k];return q})();r.meter=m;return r};
+  const cp=pairCp,mix=pairMix,a0=cp(a),b0=cp(b);
   checkHits(a,b);const a1=cp(a),b1=cp(b);Object.assign(a,a0);Object.assign(b,b0);
   checkHits(b,a);const a2=cp(a),b2=cp(b);Object.assign(a,mix(a1,a2,a0));Object.assign(b,mix(b2,b1,b0))}
 /* K.O.s from one frame are held back until every hit of that frame is in: if both fighters are down, it is a DOUBLE K.O. */
