@@ -4221,6 +4221,15 @@ function classify(pts,dur){
   if(Math.abs(dy)>Math.abs(dx)*1.1)return dy<0?'U':'D';
   return Math.sign(dx)===fac?'H':'P';
 }
+/* TAP A SUPER BAR: with a full bar, a quick tap on either bar at the bottom does YOUR super (the same move as two fingers, so nothing changes online).
+   Only a tap counts: moving, swiping or holding from there works as always. The bar must have been full for a moment, so the last punch of a combo
+   that fills it is not taken for a super. */
+const SUPT={since:0,tx:0,last:0,ready(){const m=G.me||G.p1;return!!(inFightControls()&&!G.demo&&m&&m.moves&&m.moves.SU&&m.meter>=100&&!m.ko&&!(G.b4&&G.b4.spec)&&(G.mode==='bonus'||G.phase==='fight'))},
+  on(){return this.since>0&&performance.now()-this.since>250&&this.ready()},
+  at(p){if(p.y<H-26||p.y>H+14)return false;return p.x>=-14&&p.x<=112||(G.mode!=='bonus'&&p.x>=W-112&&p.x<=W+14)},
+  draw(g){const m=G.me||G.p1;if(!m||m.meter<100||G.demo)this.tx=0;if(!this.ready()){this.since=0;return}if(!this.since)this.since=this.last=performance.now();const t=performance.now(),k=.6+.4*Math.sin(t/110),br=!!G.brawl;this.tx+=Math.min(100,t-this.last);this.last=t;const w=this.tx<3000;/* the word TAP shows for 3 seconds each time the bar fills (pausing does not bring it back); the glow stays */
+    for(const x of G.mode==='bonus'?[10]:[10,W-106]){if(br&&w)sqBox(g,x-3,H-16,102,14,'rgba(20,10,30,0.8)');g.save();g.globalAlpha=k;sqBox(g,x-4,H-16,104,br?14:12,null,'#ffd23f',2);g.restore();
+      if(!w)continue;if(br)txt(g,'TAP: SUPER',x+48,H-13,8,'#fff6a0','center');else txt(g,'TAP',x+48,H-26,8,'#fff6a0','center')}}};
 function inFightControls(){return(G.mode==='fight'&&!G.paused&&!G.result)||(G.mode==='bonus'&&G.bonus&&!G.bonus.res&&!G.paused)}
 function onDown(e){
   e.preventDefault();if(ADS.brk)return;initAudio();if(e.pointerType==='touch')IN.touch=true;
@@ -4230,24 +4239,25 @@ function onDown(e){
   if(!inFightControls()){if(!scDown(e,gp))uiTap(gp.x,gp.y);return}
   for(const b of BTN)if(gp.x>=b.x&&gp.x<=b.x+b.w&&gp.y>=b.y&&gp.y<=b.y+b.h){b.cb();return}
   const now=performance.now();
-  if(e.clientX<innerWidth*0.42){if(!IN.left)IN.left={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY};return}
-  // second finger on the right within 220ms -> super
-  for(const[,r]of IN.right){if(!r.consumed&&now-r.t0<240){r.consumed=true;pushAct('SU',e.clientX,e.clientY);IN.right.set(e.pointerId,{pts:[{x:e.clientX,y:e.clientY}],t0:now,consumed:true,guard:false});return}}
-  const tr={pts:[{x:e.clientX,y:e.clientY,t:now}],t0:now,consumed:false,guard:false,trail:{pts:[{x:e.clientX,y:e.clientY,t:now}],end:0}};
+  if(e.clientX<innerWidth*0.42){const sup=SUPT.at(gp)&&SUPT.on();if(!IN.left)IN.left={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY,t0:now,sup};else if(sup)pushAct('SU',e.clientX,e.clientY);/* already moving with one finger: another one taps the bar */return}
+  // second finger on the right soon after the first -> super (a little longer if the first has not started a swipe)
+  for(const[,r]of IN.right){if(!r.consumed&&(now-r.t0<240||now-r.t0<380&&SUPT.ready()&&Math.hypot(r.pts[r.pts.length-1].x-r.pts[0].x,r.pts[r.pts.length-1].y-r.pts[0].y)<16)){r.consumed=true;pushAct('SU',e.clientX,e.clientY);IN.right.set(e.pointerId,{pts:[{x:e.clientX,y:e.clientY}],t0:now,consumed:true,guard:false});return}}
+  const tr={pts:[{x:e.clientX,y:e.clientY,t:now}],t0:now,consumed:false,guard:false,sup:SUPT.at(gp)&&SUPT.on(),trail:{pts:[{x:e.clientX,y:e.clientY,t:now}],end:0}};
   IN.right.set(e.pointerId,tr);IN.trails.push(tr.trail);
 }
 function onMove(e){
   if(MW.drag&&e.pointerId===MW.drag.id){mwMove(e);return}if(SC.drag&&e.pointerId===SC.drag.id){scMove(e);return}
-  if(IN.left&&e.pointerId===IN.left.id){IN.left.x=e.clientX;IN.left.y=e.clientY;return}
+  if(IN.left&&e.pointerId===IN.left.id){IN.left.x=e.clientX;IN.left.y=e.clientY;if(IN.left.sup&&Math.hypot(e.clientX-IN.left.ox,e.clientY-IN.left.oy)>12)IN.left.sup=false;return}
   const r=IN.right.get(e.pointerId);if(r){const l=r.pts[r.pts.length-1];if(Math.hypot(e.clientX-l.x,e.clientY-l.y)>=3){const p={x:e.clientX,y:e.clientY,t:performance.now()};r.pts.push(p);r.trail.pts.push(p)}}
 }
 function onUp(e){
   if(MW.drag&&e.pointerId===MW.drag.id){mwUp(e);return}if(SC.drag&&e.pointerId===SC.drag.id){scUp(e);return}
-  if(IN.left&&e.pointerId===IN.left.id){IN.left=null;return}
+  if(IN.left&&e.pointerId===IN.left.id){const l=IN.left;IN.left=null;if(l.sup&&e.type==='pointerup'&&performance.now()-l.t0<300&&SUPT.ready())pushAct('SU',l.ox,l.oy);return}
   const r=IN.right.get(e.pointerId);if(!r)return;IN.right.delete(e.pointerId);if(r.trail)r.trail.end=performance.now();
+  if(r.sup&&!r.consumed&&r.guard&&e.type==='pointerup'&&performance.now()-r.t0<300&&SUPT.ready()){pushAct('SU',e.clientX,e.clientY);return}/* a slightly slow tap on the bar */
   if(r.consumed||r.guard)return;
   if(!inFightControls())return;
-  const a=classify(r.pts,performance.now()-r.t0);if(a){const l=r.pts[r.pts.length-1];pushAct(a,l.x,l.y)}
+  const a=classify(r.pts,performance.now()-r.t0);if(a){const l=r.pts[r.pts.length-1];pushAct(a==='L'&&r.sup&&e.type==='pointerup'&&SUPT.ready()?'SU':a,l.x,l.y)}
 }
 addEventListener('pointerdown',onDown,{passive:false});addEventListener('pointermove',onMove,{passive:false});
 addEventListener('pointerup',onUp);addEventListener('pointercancel',onUp);
@@ -4549,7 +4559,7 @@ function renderTagBtn(g){const T=G.tag,me=G.me;if(!T||!me||G.demo||G.phase!=='fi
   sqBox(g,x,y,w,h,null,ok?'#7fd8ff':'#4a4a60');txt(g,dead?'SOLO':'TAG',x+w/2,y+3,8,ok?'#ffffff':'#6a6a80','center');g.restore();
   BTN.push({x:x-4,y:y-4,w:w+8,h:h+8,cb:()=>{if(inFightControls()&&ok)IN.tag=true}})}
 /* big centre-screen announcer text (ROUND 1, FIGHT!, K.O., READY, GO!) - used by fights and bonus stages */
-function drawBanner(g){premFlush(g);/* the HUD is done and unclipped: flames, arcs and sparkles go on now */if(!G.banner)return;if(G.paused&&(G.net||G.b4)){if(G.banner.t++>=G.banner.life)G.banner=null;return}/* online: still counts down under the menu, just not drawn */const b=G.banner;if(!G.paused)b.t++;if(b.fit==null){b.lines=b.text.split('\n');b.fit=Math.min(b.size,Math.floor((W-20)/Math.max(1,...b.lines.map(l=>l.length))))}/* long text shrinks to fit the screen; \n = two lines */const k=b.t/b.life;const sc=b.t<8?1+(8-b.t)*0.15:1;g.save();g.translate(W/2,G.phase==='roundover'&&G.mode==='fight'&&winShow()&&winStar()?H-40:H/2-14);/* the winner has the middle of the screen */g.scale(sc,sc);g.globalAlpha=k>0.85?(1-k)/0.15:1;
+function drawBanner(g){premFlush(g);if(G.mode==='fight')SUPT.draw(g);/* the HUD is done and unclipped: flames, arcs and sparkles go on now */if(!G.banner)return;if(G.paused&&(G.net||G.b4)){if(G.banner.t++>=G.banner.life)G.banner=null;return}/* online: still counts down under the menu, just not drawn */const b=G.banner;if(!G.paused)b.t++;if(b.fit==null){b.lines=b.text.split('\n');b.fit=Math.min(b.size,Math.floor((W-20)/Math.max(1,...b.lines.map(l=>l.length))))}/* long text shrinks to fit the screen; \n = two lines */const k=b.t/b.life;const sc=b.t<8?1+(8-b.t)*0.15:1;g.save();g.translate(W/2,G.phase==='roundover'&&G.mode==='fight'&&winShow()&&winStar()?H-40:H/2-14);/* the winner has the middle of the screen */g.scale(sc,sc);g.globalAlpha=k>0.85?(1-k)/0.15:1;
   if(b.text==='K.O.')bigTxt(g,b.text,0,0,b.fit,'#ffffff','#ff2a2a');else if(b.text==='PERFECT')bigTxt(g,b.text,0,0,b.fit,'#fff6c0','#ffb000');else if(b.text==='TRIAL CLEAR!'||b.text==='GREAT!'||b.text==='TUTORIAL COMPLETE!')bigTxt(g,b.text,0,0,b.fit,'#ffffff','#3fdc6a');else if(b.lines.length>1){const lh=b.fit+6;b.lines.forEach((l,i)=>bigTxt(g,l,0,(i-(b.lines.length-1)/2)*lh,b.fit))}else bigTxt(g,b.text,0,0,b.fit);g.restore();g.globalAlpha=1;if(b.t>=b.life)G.banner=null}
 /* ===== HUD STYLE: the player picks life bar / super bar colours and a bar style on the CUSTOMIZE page (main menu).
    Saved on this phone only (LS hudStyle); online, each player sees their own choice. CLASSIC = the original look. ===== */
@@ -5110,7 +5120,7 @@ const HOW_PAGES=[
   ['LEFT THUMB: MOVE','#7fd8ff',[['st:b+f','WALK','SLIDE LEFT OR RIGHT'],['st:u','JUMP','SLIDE UP'],['st:d','CROUCH','SLIDE DOWN'],['st:f>f','DASH','FLICK TWICE THE SAME WAY'],['st:d>u','SUPER JUMP','DOWN, THEN QUICKLY UP'],['st:f','THROW','HOLD RIGHT THUMB STILL + WALK IN']]],
   ['DEFENCE','#9dffcf',[['st:b','BLOCK','HOLD BACK'],['hold','BLOCK','OR HOLD RIGHT THUMB STILL'],['st:db','LOW BLOCK','HOLD DOWN + BACK'],['back','PARRY','SWIPE BACK AS THE HIT LANDS','#8fe0ff'],['st:b>f','PUSHBLOCK','WHILE BLOCKING, PUSH FORWARD']]],
   ['RIGHT THUMB: ATTACKS','#ff4fa3',[['tap','TAP','LIGHT'],['fwd','SWIPE FWD','HEAVY'],['up','SWIPE UP','LAUNCHER'],['down','SWIPE DOWN','SWEEP'],['cmb:d|tap','DOWN + TAP','MEDIUM'],['cmb:d|fwd','DOWN + SWIPE FWD','ANTI-AIR'],['up','IN THE AIR: TAP / SWIPE','AIR ATTACKS']]],
-  ['SPECIALS, SUPER AND COMBOS','#ffd23f',[['arcF','ARC > FWD','SPECIAL 1'],['arcU','ARC > UP','SPECIAL 2'],['arcB','ARC > BACK','SPECIAL 3'],['arcD','ARC > DOWN','SPECIAL 4'],['arcF','AIR ARC FWD / BACK','AIR SPECIAL'],['two','2 FINGERS (FULL BAR)','SUPER','#ffd23f']],['COMBO: TAP x5 > SWIPE FWD OR ARC','AIR: SWIPE UP x2 > TAP x5 > SWIPE DOWN']]];
+  ['SPECIALS, SUPER AND COMBOS','#ffd23f',[['arcF','ARC > FWD','SPECIAL 1'],['arcU','ARC > UP','SPECIAL 2'],['arcB','ARC > BACK','SPECIAL 3'],['arcD','ARC > DOWN','SPECIAL 4'],['arcF','AIR ARC FWD / BACK','AIR SPECIAL'],['two','2 FINGERS / TAP BAR','SUPER','#ffd23f']],['COMBO: TAP x5 > SWIPE FWD OR ARC','AIR: SWIPE UP x2 > TAP x5 > SWIPE DOWN']]];
 function renderHowto(g){
   menuBg(g);const n=HOW_PAGES.length+(brawlOn()?1:0),pg=clamp(G.howPage|0,0,n-1);
   if(pg>=HOW_PAGES.length)renderHowBrawl(g);
@@ -5132,7 +5142,7 @@ const TUT=[
   {t:'COMBOS',l:['TAP x5 QUICKLY, THEN','SWIPE FWD OR DRAW AN ARC'],g:[['tap','R'],['fwd','R']],n:1,lbl:'4+ HIT COMBO',ev:e=>e.r==='hit'&&e.A===G.p1&&e.B.combo>=4},
   {t:'CROUCH MEDIUM',l:['HOLD DOWN ON THE LEFT,','THEN TAP: A STRONGER POKE'],g:[['down','L'],['tap','R']],n:2,lbl:'MEDIUM HITS',ev:e=>e.r==='hit'&&e.A===G.p1&&e.m&&e.m.key==='cL'},
   {t:'ANTI-AIR',l:['HOLD DOWN, SWIPE FWD AS','THEY JUMP: RISING HEAVY'],g:[['down','L'],['fwd','R']],n:2,lbl:'ANTI-AIRS',dummy:'jump',ev:e=>e.r==='hit'&&e.A===G.p1&&e.m&&e.m.key==='dH'&&(e.B.air||e.B.juggle||e.B.y<FLOOR-2)},
-  {t:'SUPER',l:['WHEN YOUR BAR IS FULL,','TAP WITH TWO FINGERS'],g:[['two','R']],n:1,lbl:'SUPER',meter:true,poll:()=>G.p1.state==='attack'&&G.p1.move&&G.p1.move.super&&G.p1.t===1}];
+  {t:'SUPER',l:['BAR FULL? TAP A SUPER BAR','OR TAP WITH TWO FINGERS'],g:[['two','R']],n:1,lbl:'SUPER',meter:true,poll:()=>G.p1.state==='attack'&&G.p1.move&&G.p1.move.super&&G.p1.t===1}];
 const tutDone=()=>{let d=LS.get('tutDone',[]);if(!Array.isArray(d))d=[];if(LS.get('tutV',1)<2){/* 1.4.5 added two lessons before SUPER: keep old progress in place */if(d.length>7){const sup=d[7];d=d.slice(0,7);d[7]=false;d[8]=false;d[9]=sup}LS.set('tutDone',d);LS.set('tutV',2)}return d};
 function tutStart(i){if(!G.tut&&G.tutDummy0==null)G.tutDummy0=G.dummy;
   G.training=true;G.selMode='training';G.stage=TRAIN_STAGE;G.stageSel=TRAIN_STAGE;G.dummy=TUT[i].dummy||'stand';
@@ -5944,7 +5954,7 @@ function renderMoveList(g){const L=G.ml;
   ML_ROWS.filter(isSup).forEach(row);/* supers always last, after any combination moves */
   if(c.stances)txt(g,st?'CRANE STANCE: AERIAL KICKS':'MANTIS STANCE: FAST HANDS',W/2,y+1,8,st?'#a0e0ff':'#7dff5a','center');
   (ML_NOTE[c.id]||[]).forEach((n,i)=>txt(g,n,W/2,y+1+i*10,8,'#8fe0ff','center'));
-  txt(g,'SUPERS NEED A FULL SUPER BAR',W/2,H-20,8,'#ffd23f','center');txt(g,'THROW, PARRY, DASH: SEE CONTROLS',W/2,H-10,8,'#c4b9ee','center')}
+  txt(g,'SUPER BAR FULL? TAP IT OR USE 2 FINGERS',W/2,H-20,8,'#ffd23f','center');txt(g,'THROW, PARRY, DASH: SEE CONTROLS',W/2,H-10,8,'#c4b9ee','center')}
 function renderPause(g){
   if(G.net||G.b4){g.fillStyle='rgba(6,3,16,0.82)';/* darker: the match keeps running underneath, its flashes shouldn't fight the menu */g.fillRect(0,0,W,H);bigTxt(g,'MENU',W/2,40,16);txt(g,'THE MATCH KEEPS RUNNING!',W/2,58,8,'#ffd23f','center');
     let py=80;const pb=(l,cb,o)=>{button(g,W/2-70,py,140,17,l,cb,o);py+=21};
@@ -6990,7 +7000,7 @@ function renderBonusHUD(g){const B=G.bonus;if(!B)return;drawBanner(g);
   if(!B.res){BTN.push({x:W/2-20,y:0,w:40,h:34,cb:()=>{G.paused=true;SFX.sel()}});g.fillStyle='rgba(255,255,255,0.45)';g.fillRect(W/2-4,29,3,6);g.fillRect(W/2+1,29,3,6)}
   if(!B.res&&!G.paused)txt(g,'BONUS STAGE',W/2,by+bh+28,8,'#ffd23f','center');
   {const mw=96,my=H-12,mx=10,m=clamp(P.meter/100,0,1),full=m>=1;hudGlow(g,mx,my,mw,4,full);sqBox(g,mx-2,my-2,mw+4,8,'#120a16');g.save();sqPath(g,mx,my,mw,4);g.clip();hudSpan(g,mx,my,mw,4,m,1,false,'#101a40');
-    hudSuper(g,mx,my,mw,4,m,false,full);g.restore();txt(g,full?'SUPER!':'',mx+mw+4,my-2,8,hudLabel(full));premFlush(g)}
+    hudSuper(g,mx,my,mw,4,m,false,full);g.restore();txt(g,full?'SUPER!':'',mx+mw+4,my-2,8,hudLabel(full));premFlush(g);SUPT.draw(g)}
   if(B.res){sqBox(g,W/2-150,48,300,116,'rgba(8,4,20,0.86)','#ffd23f');txt(g,'BONUS STAGE',W/2,57,8,'#ffd23f','center');bigTxt(g,B.res.good?(B.type==='barrels'&&B.res.broken>=B.res.total?'PERFECT!':'EXCELLENT!'):'NICE TRY',W/2,80,16,B.res.good?'#fff6a0':'#fff',B.res.good?'#ff7a1a':'#5a5a7a');
     txt(g,B.type==='car'?(B.res.good?'CAR DESTROYED WITH '+B.res.time+'s LEFT':'THE CAR SURVIVED'):('BARRELS BROKEN: '+B.res.broken+'/'+B.res.total),W/2,98,8,'#fff','center');
     if(B.free){button(g,W/2-116,114,112,18,'AGAIN',()=>{startFreeBonus()},{def:true});button(g,W/2+4,114,112,18,B.type==='car'?'BARRELS':'CAR',()=>{G.bonusType=B.type==='car'?'barrels':'car';startFreeBonus()},{col:'#ffd23f'});
