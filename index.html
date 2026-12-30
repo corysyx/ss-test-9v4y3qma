@@ -4778,6 +4778,7 @@ function renderCusLook(g){menuBg(g);cusBack(g);const ids=cusIds();if(!ids.includ
     BTN.push({x,y,w:CW,h:CHt,cb:()=>{G.clL=l.ci;SFX.sel();vib(8,1)}})});scEnd(g);
   /* favourite, or where to get it */
   if(cur.own){const is=cur.ci===fav;button(g,136,149,244,20,is?'YOUR FAVOURITE':'MAKE FAVOURITE',()=>{if(is)return;WR.fav[id]=cur.ci;wrSave();SFX.ok();vib(12,1)},{col:is?'#5aff8a':'#ffd23f',def:!is})}
+  else if(cur.src==='chest'&&CHS.off)txt(g,CHS_NO,258,155,8,'#c4b9ee','center');
   else if(cur.src==='chest')button(g,136,149,244,20,'WIN IT FROM A CHEST',()=>go('chests'),{col:'#ffc02e'});
   else if(NATIVE)button(g,136,149,244,20,cur.src==='gold'?'GET IT WITH REMOVE ADS':'SEE IT IN THE SHOP',()=>{if(cur.src==='gold')go('shop');else openLock(id,cur.pk)},{col:'#ff8aff'});else txt(g,'IN THE SHOP (PHONE APP)',258,155,8,'#c4b9ee','center');
   /* everyone: slide sideways */
@@ -4801,7 +4802,7 @@ function renderCusBar(g){menuBg(g);cusBack(g);head(g,'LIFE BARS');
     :isSup?[['SAME AS YOUR LIFE BAR',[{n:'MATCHING',on:X==='match',d:(x,y,w,h)=>keep({sx:'match'},()=>hudSuper(g,x,y,w,h,1,false,false)),f:()=>set({sx:'match'})}]],
       ['FREE',HUDP.sup.map(P=>({n:P.name,on:X!=='match'&&!!supSel().f&&HUDS.sup===P.id,d:(x,y,w,h)=>keep({sx:'free',sup:P.id},()=>hudSuper(g,x,y,w,h,1,false,supFull)),f:()=>set({sx:'free',sup:P.id})}))]]
     :[['STYLE',HUDP.style.map(P=>({n:P.name,on:HUDS.style===P.id,d:(x,y,w,h)=>keep({style:P.id},()=>hudLife(g,x,y,w,h,1,false,false)),f:()=>set({style:P.id})}))]];
-  if(tab<2)S.push(['FROM CHESTS',bars.map(B=>{const own=GEM.it.includes(B.id);return{n:B.n,lk:!own,on:own&&(isSup?X===B.id:cb===B),d:(x,y,w,h)=>B.d(g,x,y,w,h),f:()=>{if(own)set(isSup?{sx:B.id}:{chest:B.id,prem:null});else{say(B.n+' - WIN IT FROM A CHEST');SFX.sel()}}}})],
+  if(tab<2)S.push(['FROM CHESTS',bars.map(B=>{const own=GEM.it.includes(B.id);return{n:B.n,lk:!own,on:own&&(isSup?X===B.id:cb===B),d:(x,y,w,h)=>B.d(g,x,y,w,h),f:()=>{if(own)set(isSup?{sx:B.id}:{chest:B.id,prem:null});else{say(B.n+(CHS.off?' - NOT IN YOUR COUNTRY':' - WIN IT FROM A CHEST'));SFX.sel()}}}})],
     ['PREMIUM',PREM.map(P=>{const own=BARS.has(P.id);return{n:P.name,lk:!own,on:own&&(isSup?X===P.id:pm===P.id),d:(x,y,w,h)=>premIn(g,P.id,x,y,w,h,1,false,isSup&&supFull,isSup?'sup':'life'),f:()=>{if(own)set(isSup?{sx:P.id}:{prem:P.id,chest:null});else prev(P.id)}}})]);
   const RH=36,SH=15;scBegin(g,'bars'+tab,4,107,376,115,S.reduce((a,q)=>a+SH+Math.ceil(q[1].length/3)*RH,2));let y=109;
   for(const[t2,L]of S){txt(g,t2,10,y+2,8,'#ffd23f');g.fillStyle='rgba(255,210,63,.25)';g.fillRect(16+t2.length*8,y+5,352-t2.length*8,1);y+=SH;L.forEach((q,i)=>{const x=8+(i%3)*122,yy=y+(i/3|0)*RH;if(q.on)SC.cur.sel=yy-91;if(yy+RH-SC.cur.dr<104||yy-SC.cur.dr>224)return;button(g,x,yy,118,RH-4,'',q.f,{col:q.on?'#ffd23f':q.lk?'#2a2448':'#4a3a6a',on:q.on});g.save();sqPath(g,x+6,yy+6,106,9);g.clip();g.fillStyle='#120a16';g.fillRect(x+6,yy+6,106,9);if(q.lk)g.globalAlpha=.45;q.d(x+6,yy+6,106,9);g.restore();txt(g,q.n,x+8,yy+20,8,q.on?'#fff':q.lk?'#8a80b0':'#c4b9ee');if(q.lk)lockPic(g,x+106,yy+22);else if(q.on)starPt(g,x+106,yy+23,5,true)});y+=Math.ceil(L.length/3)*RH}
@@ -4812,8 +4813,8 @@ function renderCusTit(g){menuBg(g);cusBack(g);head(g,'TITLES');const L=IT.list.f
   L.forEach((i,n)=>{const y=26+n*33,ow=GEM.it.includes(i.id);sqBox(g,8,y,212,30,i===s?'#2a1c58':'rgba(26,18,54,.7)',i===s?'#fff':'#3a3460',i===s?2:1);g.save();if(!ow)g.globalAlpha=.45;g.translate(14,y+5);g.scale(1.3,1.3);IT.plate(g,0,0,132,i.n,i.k);g.restore();if(i===s)SC.cur.sel=y-9;if(T===i)starPt(g,203,y+15,7,true);else if(!ow)lockPic(g,203,y+14);BTN.push({x:8,y,w:212,h:33,cb:()=>{G.ctS=i.id;SFX.sel();vib(8,1)}})});scEnd(g);
   const c=RAR[s.k].c;sqBox(g,234,24,144,166,'#1a1236',c,2);g.save();g.beginPath();g.rect(236,26,140,86);g.clip();gmHalo(g,306,70,70,c,'44');g.drawImage(port(me,favCi(me),140,86,1.7,2),236,26);g.restore();
   bigTxt(g,CH[me].name,306,112,14,'#fff','#7fd8ff');IT.plate(g,240,127,132,s.n,s.k);txt(g,own?'YOURS':RAR[s.k].n,306,148,8,own?'#5aff8a':c,'center');
-  wrapBal(g,own?'SHOWN ON THE VS SCREEN':s.how||'WIN IT FROM A CHEST',132).forEach((l,k)=>txt(g,l,306,161+k*10,8,'#c4b9ee','center'));
-  if(own)button(g,8,195,220,22,T===s?'WEARING IT':'WEAR IT',()=>{if(T!==s){WR.tit=s.id;wrSave();SFX.ok()}},{col:T===s?'#5aff8a':'#ffd23f',def:T!==s});else if(!s.how)button(g,8,195,220,22,'GO TO CHESTS',()=>go('chests'),{col:'#ffc02e'});else txt(g,'WON WITH SKILL',118,202,8,'#5aff8a','center');
+  wrapBal(g,own?'SHOWN ON THE VS SCREEN':s.how||(CHS.off?CHS_NO:'WIN IT FROM A CHEST'),132).forEach((l,k)=>txt(g,l,306,161+k*10,8,'#c4b9ee','center'));
+  if(own)button(g,8,195,220,22,T===s?'WEARING IT':'WEAR IT',()=>{if(T!==s){WR.tit=s.id;wrSave();SFX.ok()}},{col:T===s?'#5aff8a':'#ffd23f',def:T!==s});else if(!s.how&&CHS.off)txt(g,'NOT IN YOUR COUNTRY',118,202,8,'#c4b9ee','center');else if(!s.how)button(g,8,195,220,22,'GO TO CHESTS',()=>go('chests'),{col:'#ffc02e'});else txt(g,'WON WITH SKILL',118,202,8,'#5aff8a','center');
   button(g,234,195,144,22,'NO TITLE',()=>{WR.tit=null;wrSave();SFX.sel()},{col:T?'#7fd8ff':'#5aff8a'})}
 /* a fighter to model things: the first one with a favourite, else Kaito */
 const favId=()=>cusIds().find(id=>favCi(id))||'kaito';
@@ -4822,7 +4823,7 @@ function renderCusFx(g){menuBg(g);cusBack(g);head(g,'WIN EFFECTS');const L=IT.li
   scBegin(g,'fxs',6,24,174,166,L.length*43+2);
   L.forEach((i,n)=>{const y=26+n*43,ow=GEM.it.includes(i.id),k=RAR[i.k];sqBox(g,8,y,166,40,i===s?'#2a1c58':'#1a1236',i===s?'#fff':ow?k.c:'#3a3460',i===s?2:1);txt(g,i.n,16,y+7,i.n.length>11?10:12,ow?'#fff':'#8a80b0');txt(g,ow?k.n:'IN CHESTS',16,y+25,8,ow?k.c:'#8a80b0');if(i===s)SC.cur.sel=y-4;if(F===i)starPt(g,160,y+27,7,true);else if(!ow)lockPic(g,160,y+27);BTN.push({x:8,y,w:166,h:43,cb:()=>{G.cxS=i.id;G.cxT=G.tick;SFX.sel();vib(8,1)}})});scEnd(g);
   sqBox(g,184,24,192,164,'#100826',c,2);g.save();g.beginPath();g.rect(186,26,188,160);g.clip();gmHalo(g,280,110,90,c,'44');g.translate(0,-18);const id=favId(),sk=skinOf(CH[id],favCi(id)),P=WINP[id],q=P?P[P.length>2?1:P.length-1][1]:{};g.save();g.translate(278,196);g.scale(1.35,1.35);drawChar(g,sk.ch,Object.assign({},POSES.idle,q),0,0,1,G.cxO||(G.cxO={}),{pal:sk.pal});g.restore();IT.FXD[s.id.slice(3)](g,186,44,188,162,G.tick);if(s.id==='fx_crown_of_gold')IT.crown(g,280,56+Math.sin(G.tick*.06)*2);g.restore();
-  if(own)button(g,8,194,240,20,F===s?'WEARING IT':'WEAR IT',()=>{if(F!==s){WR.fx=s.id;wrSave();SFX.ok()}},{col:F===s?'#5aff8a':'#ffd23f',def:F!==s});else button(g,8,194,240,20,'GO TO CHESTS',()=>go('chests'),{col:'#ffc02e'});
+  if(own)button(g,8,194,240,20,F===s?'WEARING IT':'WEAR IT',()=>{if(F!==s){WR.fx=s.id;wrSave();SFX.ok()}},{col:F===s?'#5aff8a':'#ffd23f',def:F!==s});else if(CHS.off)txt(g,CHS_NO,128,200,8,'#c4b9ee','center');else button(g,8,194,240,20,'GO TO CHESTS',()=>go('chests'),{col:'#ffc02e'});
   button(g,254,194,122,20,'NO EFFECT',()=>{WR.fx=null;wrSave();SFX.sel()},{col:F?'#7fd8ff':'#5aff8a'})}
 
 function renderHUD(g){if(G.brawl)return brawlHUD(g);
@@ -4971,7 +4972,7 @@ function renderTitle(g){
   mb(2,'TRAINING',()=>{G.training=true;G.selMode='training';G.stage=TRAIN_STAGE;G.stageSel=TRAIN_STAGE;G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')},{col:'#9dffcf',hint:'PRACTISE MOVES AND COMBOS, NO PRESSURE'});
   mb(3,'BONUS STAGES',()=>{G.training=false;G.selMode='bonus';G.bonusType=G.bonusType||'car';G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')},{col:'#ffd23f',hint:'QUICK CHALLENGES: SMASH THINGS UP'});
   if(sh)mb(4,'SHOP',()=>{ADS.checkPurchases();LS.set('shopSeen',true);go('shop')},{col:'#ffb84a',hint:'COSTUMES AND LIFE BARS',nw:!LS.get('shopSeen',false)});
-  gmDay();mb(0,'CHAMPION CHESTS',()=>go('chests'),{col:'#2ee6c8',nw:gmReady(),hint:gmReady()?'YOUR DAILY GEMS ARE READY!':GEM.n>=GM_CHEST||GEM.free?'YOU HAVE A CHEST TO OPEN!':'PLAY TO EARN GEMS. '+(GM_CHEST-GEM.n%GM_CHEST)+' TO THE NEXT CHEST'});gmCount(g,8,6);BTN.push({x:0,y:0,w:30+String(GEM.n).length*8,h:28,cb:()=>go('chests')});/* tap the gems: straight to the chests */
+  gmDay();mb(0,'CHAMPION CHESTS',()=>go('chests'),{col:'#2ee6c8',nw:!CHS.off&&gmReady(),hint:CHS.off?CHS_NO:gmReady()?'YOUR DAILY GEMS ARE READY!':GEM.n>=GM_CHEST||GEM.free?'YOU HAVE A CHEST TO OPEN!':'PLAY TO EARN GEMS. '+(GM_CHEST-GEM.n%GM_CHEST)+' TO THE NEXT CHEST'});gmCount(g,8,6);BTN.push({x:0,y:0,w:30+String(GEM.n).length*8,h:28,cb:()=>go('chests')});/* tap the gems: straight to the chests */
   mb(sh?5:4,'VS ONLINE',()=>{NU.err='';NU.status='';go('net')},{col:'#ff4fa3',hint:'FIGHT A FRIEND OR FIND A MATCH'});
   mb(sh?6:5,'HOW TO PLAY',()=>go('learn'),{col:'#7fd8ff',hint:'LESSONS, MOVE LISTS AND COMBO TRIALS'});
   mb(0,'CUSTOMIZE',()=>{G.cusFrom=null;go('custom')},{col:'#ff7a1a',hint:'YOUR LOOKS, LIFE BARS, TITLES, WIN EFFECTS'});
@@ -5822,7 +5823,7 @@ function renderSettings(g){
   opt(1,2,'SOUND','TEST SOUND','#7fd8ff',()=>{initAudio();SFX.hit(1)});tag('snd');
   txt(g,CRT.failed?'SLOW PHONE? SET EFFECTS TO LITE':'SLOW PHONE? TRY CRT OFF AND EFFECTS LITE',W/2,174,8,'#ffb070','center');
   {const pp=G.setFrom==='title'&&typeof PRIVACY_URL!=='undefined';if(DBG_UI)button(g,pp?W/2-170:W/2-70,190,pp?118:140,18,dbgAny()?'DEBUG MENU (ON)':'DEBUG MENU',()=>{G.mode='debug';SFX.sel()},{col:dbgAny()?'#ff8aff':'#b48cff'});
-   if(pp){button(g,DBG_UI?W/2-46:W/2-146,190,DBG_UI?86:140,18,'BACKUP',()=>{G.mode='backup';SFX.sel()},{col:'#5aff8a'});button(g,DBG_UI?W/2+46:W/2+6,190,DBG_UI?124:140,18,'PRIVACY POLICY',()=>openURL(PRIVACY_URL),{col:'#7fd8ff'})}}
+   if(pp){button(g,DBG_UI?W/2-46:W/2-146,190,DBG_UI?86:140,18,'BACKUP',()=>{G.bkFrom=null;G.mode='backup';SFX.sel()},{col:'#5aff8a'});button(g,DBG_UI?W/2+46:W/2+6,190,DBG_UI?124:140,18,'PRIVACY POLICY',()=>openURL(PRIVACY_URL),{col:'#7fd8ff'})}}
   if(G.setFrom==='online'&&(G.tick>>5)%2)txt(g,'THE MATCH KEEPS RUNNING!',W/2,H-14,8,'#ffd23f','center');
   if(G.setRestart){button(g,4,2,66,13,'RESTART',()=>{G.setRestart=false;restartRun()},{col:'#ff8a3a',def:true})}else
   button(g,4,2,24,13,'<',()=>{const f=G.setFrom;if(f==='pause'||f==='online'){G.mode='fight'}else if(f==='bonus'){G.mode='bonus'}else go('title')},{def:true});
@@ -6038,8 +6039,8 @@ function gmMatchEnd(r,left){if(GM_DONE===GM_KEY||!G.me||G.demo||G.training||G.tu
   gmSave();return{add,full,done:d}}
 /* the thin line under the result buttons */
 function gmStrip(g,r){const m=r.gem;if(!m)return;const y=207,done=m.done&&(G.tick>>6)%2;sqBox(g,W/2-130,y,260,15,done?'#143a22':'#0e1a24',done?'#5aff8a':'#2ee6c8');
-  if(done){txt(g,'CHALLENGE DONE! CLAIM IT IN CHESTS',W/2,y+4,7,'#9dffcf','center');return}
-  const to=GM_CHEST-GEM.n%GM_CHEST;txt(g,m.add?'+'+m.add+(GEM.n>=GM_CHEST?'  CHEST READY!':'  '+to+' TO NEXT CHEST'):'DAILY MATCH LIMIT REACHED',W/2-122,y+4,8,m.add?'#d8fff6':'#c4b9ee');gmCount(g,W/2+124,y+3.5,'right')}
+  if(done){txt(g,CHS.off?'CHALLENGE DONE! CLAIM YOUR GEMS':'CHALLENGE DONE! CLAIM IT IN CHESTS',W/2,y+4,7,'#9dffcf','center');return}
+  const to=GM_CHEST-GEM.n%GM_CHEST;txt(g,m.add?'+'+m.add+(CHS.off?' GEMS':GEM.n>=GM_CHEST?'  CHEST READY!':'  '+to+' TO NEXT CHEST'):'DAILY MATCH LIMIT REACHED',W/2-122,y+4,8,m.add?'#d8fff6':'#c4b9ee');gmCount(g,W/2+124,y+3.5,'right')}
 function gmCount(g,x,y,al){const t=String(GEM.n),w=t.length*8+14,x0=al==='right'?x-w:x;gmGem(g,x0+5,y+4,.85);txt(g,t,x0+14,y,8,'#8ffbe6')}
 const gmPoly=(g,p,f,s,w)=>{g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();if(f){g.fillStyle=f;g.fill()}if(s){g.strokeStyle=s;g.lineWidth=w||1;g.stroke()}};
 const gmGem=(g,x,y,s=1)=>{g.save();g.translate(x,y);g.scale(s,s);gmPoly(g,[[-6.5,-1.5],[-3.5,-5.5],[3.5,-5.5],[6.5,-1.5],[0,6.5]],'#1fc7b0','#04201c',1.6);gmPoly(g,[[-3.5,-5.5],[3.5,-5.5],[2.6,-1.5],[-2.6,-1.5]],'#d8fff6');gmPoly(g,[[-6.5,-1.5],[-3.5,-5.5],[-2.6,-1.5]],'#8ffbe6');gmPoly(g,[[-2.6,-1.5],[2.6,-1.5],[0,6.5]],'#5af0d8');gmPoly(g,[[2.6,-1.5],[6.5,-1.5],[0,6.5]],'#128a7c');g.restore()};
@@ -6109,9 +6110,29 @@ async function csSync(){const A=CS.api();if(!A||CS.busy||CS.st!=='in')return;CS.
     if(got.length!==1||got[0]!==t)await A.save({data:t,about:GEM.n+' gems, '+(GEM.free+Math.floor(GEM.n/GM_CHEST))+' chests'});CS.ok=true}
   catch(e){CS.ok=false;CS.dirty=true;errLog(e,'cloud save')}
   CS.last=Date.now()+(CS.ok?0:100000);/* no signal: try again in two minutes */CS.busy=false}
+/* ============================ CHESTS ON / OFF BY COUNTRY ============================
+   A small file on the website, {"off":["BE","NL"]} or {"off":["ALL"]}, turns chests off without a new version. The country is worked out here on the
+   phone from its time zone (or its language if the zone is not in the list) and is never sent anywhere. Off only stops opening: gems, free chests and
+   items all stay. No answer or a broken file: the last good answer is kept, and with none chests are on. */
+const CHS_URL='https://corysyx.github.io/swipe-strike/chests.json',TZC=Object.assign(Object.create(null),{Australia:'AU',US:'US',Canada:'CA',Brazil:'BR'});
+for(const[p,t]of[['Europe/','AD:Andorra;AL:Tirane;AT:Vienna;BA:Sarajevo;BE:Brussels;BG:Sofia;BY:Minsk;CH:Zurich;CY:Nicosia;CZ:Prague;DE:Berlin Busingen;DK:Copenhagen;EE:Tallinn;ES:Madrid;FI:Helsinki Mariehamn;FR:Paris;GB:London Belfast;GG:Guernsey;GI:Gibraltar;GR:Athens;HR:Zagreb;HU:Budapest;IE:Dublin;IM:Isle_of_Man;IT:Rome;JE:Jersey;LI:Vaduz;LT:Vilnius;LU:Luxembourg;LV:Riga;MC:Monaco;MD:Chisinau Tiraspol;ME:Podgorica;MK:Skopje;MT:Malta;NL:Amsterdam;NO:Oslo;PL:Warsaw;PT:Lisbon;RO:Bucharest;RS:Belgrade;RU:Moscow Kaliningrad Kirov Volgograd Astrakhan Saratov Ulyanovsk Samara;SE:Stockholm;SI:Ljubljana;SK:Bratislava;SM:San_Marino;TR:Istanbul;UA:Kiev Kyiv Uzhgorod Zaporozhye Simferopol;VA:Vatican'],
+  ['Atlantic/','ES:Canary;FO:Faroe Faeroe;IS:Reykjavik;NO:Jan_Mayen;PT:Azores Madeira'],
+  ['Asia/','CY:Nicosia Famagusta;TR:Istanbul;JP:Tokyo;KR:Seoul;CN:Shanghai Urumqi Chongqing Chungking Harbin Kashgar;HK:Hong_Kong;TW:Taipei;SG:Singapore;IN:Kolkata Calcutta;RU:Yekaterinburg Omsk Novosibirsk Barnaul Tomsk Novokuznetsk Krasnoyarsk Irkutsk Chita Yakutsk Khandyga Vladivostok Ust-Nera Magadan Sakhalin Srednekolymsk Kamchatka Anadyr'],
+  ['America/','US:New_York Detroit Kentucky/Louisville Kentucky/Monticello Louisville Indiana/Indianapolis Indiana/Vincennes Indiana/Winamac Indiana/Marengo Indiana/Petersburg Indiana/Vevay Indiana/Tell_City Indiana/Knox Indianapolis Fort_Wayne Knox_IN Chicago Menominee North_Dakota/Center North_Dakota/New_Salem North_Dakota/Beulah Denver Shiprock Boise Phoenix Los_Angeles Anchorage Juneau Sitka Metlakatla Yakutat Nome Adak Atka;CA:St_Johns Halifax Glace_Bay Moncton Goose_Bay Blanc-Sablon Toronto Montreal Nipigon Thunder_Bay Iqaluit Pangnirtung Atikokan Coral_Harbour Winnipeg Rainy_River Resolute Rankin_Inlet Regina Swift_Current Edmonton Yellowknife Cambridge_Bay Inuvik Vancouver Creston Dawson_Creek Fort_Nelson Whitehorse Dawson;BR:Noronha Belem Fortaleza Recife Araguaina Maceio Bahia Sao_Paulo Campo_Grande Cuiaba Santarem Porto_Velho Boa_Vista Manaus Eirunepe Rio_Branco Porto_Acre'],
+  ['','ES:Africa/Ceuta;NO:Arctic/Longyearbyen;US:Pacific/Honolulu Pacific/Johnston;NZ:Pacific/Auckland Pacific/Chatham NZ NZ-CHAT;GB:GB GB-Eire;IE:Eire;IS:Iceland;PL:Poland;PT:Portugal;TR:Turkey;RU:W-SU;JP:Japan;KR:ROK;CN:PRC;HK:Hongkong;TW:ROC;SG:Singapore']])for(const q of t.split(';')){const[c,z]=q.split(':');for(const n of z.split(' '))TZC[p+n]=c}
+const CHS={off:false,last:0,
+  zone(z){return TZC[z]||TZC[String(z).split('/')[0]]||''},
+  cc(){let c='';try{c=this.zone(Intl.DateTimeFormat().resolvedOptions().timeZone)}catch(e){}if(!c)try{const q=new Intl.Locale(navigator.language).region||'';if(/^[A-Z]{2}$/.test(q))c=q}catch(e){}return c},
+  /* the file -> a clean list of countries, or null if it makes no sense. UK and EL are common slips for GB and GR */
+  read(o){if(!o||!Array.isArray(o.off))return null;const L=o.off.map(x=>String(x).trim().toUpperCase()).map(x=>x==='UK'?'GB':x==='EL'?'GR':x).filter(x=>/^([A-Z]{2}|ALL)$/.test(x));return o.off.length&&!L.length?null:L},
+  use(){const L=this.read({off:LS.get('chOff',[])})||[];this.off=L.includes('ALL')||L.includes(this.cc())},
+  async check(){if(!NATIVE||Math.abs(Date.now()-this.last)<216e5)return;this.last=Date.now();const c=new AbortController(),tm=setTimeout(()=>c.abort(),5000);
+    try{const r=await fetch(CHS_URL,{signal:c.signal,cache:'no-store'}),L=r.ok?this.read(await r.json()):null;if(L)LS.set('chOff',L)}catch(e){}clearTimeout(tm);this.use()}};
+CHS.use();
+const CHS_NO='NOT AVAILABLE IN YOUR COUNTRY';
 /* a chest is paid for and its item given in ONE save, so closing the app half way can never take the gems without the item. Then straight to Google.
-   free = use a free chest first. Returns false if there is no chest or the item is already owned */
-function gmOpen(id){const it=gmItems(GEM.it.concat(id)),k=['n','free','fo','it'],b=k.map(q=>GEM[q]);if(GEM.it.includes(id)||!it.includes(id))return false;if(GEM.free>0){GEM.free--;GEM.fo++}else if(GEM.n>=GM_CHEST)GEM.n-=GM_CHEST;else return false;GEM.it=it;
+   free = use a free chest first. Returns false if there is no chest, the item is already owned or chests are off in this country */
+function gmOpen(id){if(CHS.off)return false;const it=gmItems(GEM.it.concat(id)),k=['n','free','fo','it'],b=k.map(q=>GEM[q]);if(GEM.it.includes(id)||!it.includes(id))return false;if(GEM.free>0){GEM.free--;GEM.fo++}else if(GEM.n>=GM_CHEST)GEM.n-=GM_CHEST;else return false;GEM.it=it;
   if(!gmSave()){/* nothing was written: the chest stays shut and keeps its gems */k.forEach((q,i)=>GEM[q]=b[i]);LS.set('gems',GEM);LS.set('gemsB',GEM);return false}csSync();return true}
 /* Android can copy the game's storage to a new phone. The install time then no longer matches, so the copy starts a line of its own */
 function gmInst(t){if(!t||GEM.inst===t)return;if(GEM.inst){GEM.oth[GEM.id]=gmRow();GEM.id=gmNewId()}GEM.inst=t;gmSave()}
@@ -6140,7 +6161,7 @@ function bkShowCode(){const c=bkCode();showPanel('<div class=np><h3>YOUR BACKUP 
 function bkEnter(){showPanel('<div class=np><h3>ENTER A BACKUP CODE</h3><p>Paste your code here. It only adds things back, it never removes any.</p><textarea id=bc spellcheck=false autocapitalize=off autocomplete=off placeholder="SSB1..."></textarea><div class=row><button id=ok>GET MY THINGS</button><button id=nx class=alt>CANCEL</button></div></div>');
   document.getElementById('nx').onclick=()=>hidePanel();document.getElementById('ok').onclick=()=>{const v=document.getElementById('bc').value;hidePanel();bkRestore(v)}}
 function bkPick(){const o=document.getElementById('bkf');if(o)o.remove();const i=document.createElement('input');i.id='bkf';i.type='file';i.accept='text/plain,.txt';i.style.display='none';document.body.appendChild(i);/* on the page, so the phone keeps it while the picker is open */i.onchange=async()=>{const f=i.files&&i.files[0];if(!f)return;if(f.size>200000){BK.say('THAT IS NOT A SWIPE STRIKE BACKUP','#ff8a3a');return}try{bkRestore(await f.text())}catch(e){BK.say('THAT FILE COULD NOT BE OPENED','#ff8a3a')}};i.click()}
-function renderBackup(g){menuBg(g);bigTxt(g,'BACKUP',W/2,13,14);button(g,6,4,56,14,'<',()=>{G.mode='settings';SFX.sel()},{def:true});
+function renderBackup(g){menuBg(g);bigTxt(g,'BACKUP',W/2,13,14);button(g,6,4,56,14,'<',()=>{G.mode=G.bkFrom||'settings';G.bkFrom=null;SFX.sel()},{def:true});
   const box=(y,h,t,s)=>{sqBox(g,8,y,368,h,'#1a1236','#3a3460');txt(g,t,18,y+7,8,'#fff');txt(g,s,18,y+20,7,'#c4b9ee')};
   box(28,34,'GOOGLE PLAY GAMES','SAVES BY ITSELF. BEST CHOICE');
   if(CS.st==='out')button(g,262,35,106,20,CS.busy?'ONE MOMENT':G.tick<CS.msg?'NOT SIGNED IN':'SIGN IN',csSignIn,{col:'#5aff8a'});else txt(g,CS.st==='off'?'APP ONLY':CS.busy?'SAVING...':CS.ok?'ON - SAVED':CS.old?'UPDATE GAME':'NO SIGNAL',366,41,8,CS.st==='off'?'#8a80b0':CS.ok?'#5aff8a':'#ff8a3a','right');
@@ -6276,11 +6297,21 @@ function chestCard(g,i,K,t){const e=1-Math.pow(1-clamp(t/18,0,1),3),n=GEM.it.fil
   txt(g,i.sub(),292,96,8,'#fff','center');txt(g,'COLLECTION '+n+'/'+(IT.n+3),292,114,8,'#c4b9ee','center');gmBar(g,220,128,144,n/(IT.n+3),K.c);g.restore();
   if(t<12)return;
   const wn=isWorn(i);button(g,208,147,168,19,wn?'WEARING IT':i.t==='col'?'MAKE FAVOURITE':'WEAR IT NOW',()=>{if(!wn){wearItem(i);SFX.ok();vib(12,1)}},{def:!wn,col:wn?'#5aff8a':'#ffd23f'});
-  if(can&&o.own<IT.n)button(g,208,169,168,19,'OPEN ANOTHER ('+can+')',()=>{chestOpen()},{def:wn});else txt(g,o.own>=IT.n?'YOU HAVE EVERY CHEST ITEM!':(GM_CHEST-GEM.n%GM_CHEST)+' GEMS TO THE NEXT',292,175,7,'#c4b9ee','center');
-  button(g,208,191,168,18,'DONE',()=>{OP.it=null;go('chests')},{col:'#7fd8ff',back:true});
+  if(can&&o.own<IT.n&&!CHS.off)button(g,208,169,168,19,'OPEN ANOTHER ('+can+')',()=>keepAsk(chestOpen),{def:wn});else if(!CHS.off||o.own>=IT.n)txt(g,o.own>=IT.n?'YOU HAVE EVERY CHEST ITEM!':(GM_CHEST-GEM.n%GM_CHEST)+' GEMS TO THE NEXT',292,175,7,'#c4b9ee','center');
+  button(g,208,191,168,18,'DONE',()=>{OP.it=null;go('chests');keepAsk()},{col:'#7fd8ff',back:true});
   txt(g,CS.st==='in'&&CS.ok?'SAVED TO GOOGLE':'KEEP IT SAFE: SETTINGS > BACKUP',292,214,CS.st==='in'&&CS.ok?7:5.5,CS.st==='in'&&CS.ok?'#5aff8a':'#ffb070','center')}
+/* leaving the first reveal: ask once to back up. next: what the button was going to do. Anyone signed in to Google or with a backup already is not asked */
+function keepAsk(next){if(CS.st==='in'||LS.get('bk',null)||LS.get('bkAsk',false)){if(next)next();return}LS.set('bkAsk',true);G.ask={keep:true,mode:G.mode,next,t:G.tick}}
+function renderKeep(g,A){const n=CS.st==='in',o=CS.st==='out',ok=n&&!CS.busy&&CS.ok,h=n?92:o?136:112,y=Math.round(H/2-h/2);let by=y+58;sqBox(g,W/2-150,y,300,h,'#1a1036','#5aff8a',2);bigTxt(g,'KEEP YOUR ITEMS SAFE',W/2,y+17,12,'#ffffff','#5aff8a');
+  const no=()=>{G.ask=null;SFX.sel();if(A.next)A.next()},b=(l,f,p)=>{button(g,W/2-100,by,200,20,l,f,p);by+=24;if(G.tick-A.t<15)BTN.length=0/* a double tap on the button before must not land here */};
+  if(n){txt(g,CS.busy?'SAVING...':ok?'SAVED TO GOOGLE':CS.old?'UPDATE THE GAME TO SAVE':'NO SIGNAL. IT WILL SAVE LATER',W/2,y+38,8,ok?'#5aff8a':'#ffb070','center');b('OK',no,{def:true});return}
+  txt(g,'THEY ARE ONLY ON THIS DEVICE.',W/2,y+31,8,'#fff','center');txt(g,'A BACKUP LETS YOU GET THEM BACK.',W/2,y+43,8,'#fff','center');
+  if(o)b(CS.busy?'ONE MOMENT...':G.tick<CS.msg?'NOT SIGNED IN':'SAVE TO GOOGLE',csSignIn,{col:'#5aff8a',def:true});
+  b('OTHER BACKUP',()=>{G.ask=null;OP.it=null;G.bkFrom='chests';G.mode='backup';SFX.sel()},{col:'#ffd23f',def:!o});b('NOT NOW',no,{col:'#7fd8ff'})}
 /* CHAMPION CHESTS: the front page */
 function renderChests(g){gmDay();menuBg(g);bigTxt(g,'CHAMPION CHESTS',188,13,14);gmPurse(g);button(g,6,4,56,14,'<',()=>go('title'),{def:true});
+  if(CHS.off){/* not in this country: nothing to open, everything kept */sqBox(g,32,36,320,136,'#1a1236','#7fd8ff',2);gmHalo(g,W/2,88,56,'#7fd8ff','44');gmChest(g,W/2,112,1,false);
+    txt(g,'CHESTS ARE NOT AVAILABLE',W/2,124,8,'#fff','center');txt(g,'IN YOUR COUNTRY',W/2,136,8,'#fff','center');txt(g,'YOUR GEMS AND ITEMS ARE SAFE',W/2,154,8,'#5aff8a','center');chLinks(g);return}
   const has=GEM.free+Math.floor(GEM.n/GM_CHEST),b=Math.sin(G.tick*.05);gmHalo(g,100,96,92+b*4,'#ffc02e','66');gmRays(g,100,92,110,'#ffd23f',12,G.tick*.002);
   gmPoly(g,[[34,138],[166,138],[178,152],[22,152]],'#2a1c58','#120a26',2);gmPoly(g,[[22,152],[178,152],[178,160],[22,160]],'#1a1236','#120a26',2);gmChest(g,100,140+(has?Math.max(0,b)*-2:0),1.45,false);
   gmSpark(g,52,60,5+2*Math.sin(G.tick*.07),'#fff6a0');gmSpark(g,156,82,4+2*Math.sin(G.tick*.06+2),'#fff');
@@ -6291,11 +6322,12 @@ function renderChests(g){gmDay();menuBg(g);bigTxt(g,'CHAMPION CHESTS',188,13,14)
   if(CS.st==='out')button(g,202,140,168,17,CS.busy?'ONE MOMENT...':G.tick<CS.msg?'NOT SIGNED IN':'SAVE TO GOOGLE',csSignIn,{col:'#5aff8a'});else{const s=CS.st==='in'&&CS.ok;txt(g,CS.st!=='in'?'EARNED BY PLAYING ONLY':CS.busy?'SAVING...':s?'SAVED TO GOOGLE':'SAVED ON PHONE',286,146,7,s?'#5aff8a':'#c4b9ee','center')}
   const can=!all&&has>0;if(can){button(g,8,168,184,24,GEM.free?'OPEN FREE CHEST':'OPEN CHEST    100',()=>{chestOpen()},{def:!gmReady()});if(!GEM.free)gmGem(g,134,180,.95)}else{sqBox(g,8,168,184,24,'#120c26','#3a3460');txt(g,all?'NOTHING LEFT TO WIN':(GM_CHEST-GEM.n%GM_CHEST)+' MORE GEMS',100,176,8,'#8a80b0','center')}
   if(all)txt(g,'MORE ITEMS COMING',286,176,8,'#c4b9ee','center');else if(has)txt(g,'YOU CAN OPEN '+has,286,176,8,'#fff','center');else{gmBar(g,206,176,160,(GEM.n%GM_CHEST)/GM_CHEST,'#2ee6c8')}
-  button(g,8,198,184,18,gmReady()?'DAILY GEMS - CLAIM!':'DAILY CHALLENGES',()=>go('daily'),{col:gmReady()?'#5aff8a':'#7fd8ff'});button(g,196,198,180,18,'SEE MY ITEMS',()=>{G.cusFrom='chests';go('custom')},{col:'#ff8aff'})}
+  chLinks(g)}
+function chLinks(g){button(g,8,198,184,18,gmReady()?'DAILY GEMS - CLAIM!':'DAILY CHALLENGES',()=>go('daily'),{col:gmReady()?'#5aff8a':'#7fd8ff'});button(g,196,198,180,18,'SEE MY ITEMS',()=>{G.cusFrom='chests';go('custom')},{col:'#ff8aff'})}
 function renderDaily(g){gmDay();menuBg(g);bigTxt(g,'DAILY CHALLENGES',188,13,13);gmPurse(g);button(g,6,4,56,14,'<',()=>go('chests'),{def:!gmReady()});
   GEM.ch.forEach((c,i)=>{const y=28+i*34,ok=c.p>=c.n;sqBox(g,8,y,368,30,c.c?'#120c26':'#1a1236',c.c?'#3a3460':ok?'#5aff8a':'#3a3460');txt(g,c.t,18,y+5,8,c.c?'#8a80b0':ok?'#9dffcf':'#fff');gmBar(g,18,y+18,190,c.p/c.n,ok?'#5aff8a':'#7fd8ff');txt(g,c.p+'/'+c.n,216,y+17,8,'#c4b9ee');
     if(c.c)txt(g,'CLAIMED',366,y+11,8,'#5aff8a','right');else if(ok)button(g,280,y+6,88,18,'CLAIM '+c.g,()=>{if(c.c)return;gmPay(c);gmSave();SFX.ok();vib(12,1);G.gmT=G.tick},{def:true,col:'#5aff8a'});else{gmGem(g,336,y+15.5,1);txt(g,String(c.g),366,y+11,8,'#fff','right')}});
-  const all=GEM.ch.every(c=>c.c);sqBox(g,8,132,368,46,'#2a1a30','#ffc02e',2);gmHalo(g,42,156,34,'#ffc02e','70');gmChest(g,42,172,.6,false);txt(g,all?'ALL 3 DONE!':'FINISH ALL 3',82,140,8,'#ffc02e');txt(g,all?'FREE CHAMPION CHEST SAVED':'GET A FREE CHAMPION CHEST',82,153,8,'#fff');for(let i=0;i<3;i++)sqBox(g,82+i*16,165,12,8,GEM.ch[i].c?'#5aff8a':'#0c0720',GEM.ch[i].c?'#5aff8a':'#5a5080');
+  const all=GEM.ch.every(c=>c.c);sqBox(g,8,132,368,46,'#2a1a30','#ffc02e',2);gmHalo(g,42,156,34,'#ffc02e','70');gmChest(g,42,172,.6,false);txt(g,all?'ALL 3 DONE!':'FINISH ALL 3',82,140,8,'#ffc02e');txt(g,CHS.off?'ANY CHEST YOU EARN IS KEPT SAFE':all?'FREE CHAMPION CHEST SAVED':'GET A FREE CHAMPION CHEST',82,153,8,'#fff');for(let i=0;i<3;i++)sqBox(g,82+i*16,165,12,8,GEM.ch[i].c?'#5aff8a':'#0c0720',GEM.ch[i].c?'#5aff8a':'#5a5080');
   const m=1440-Math.floor(((Date.now()-new Date().getTimezoneOffset()*60000)%864e5)/6e4);txt(g,'NEW CHALLENGES IN '+Math.floor(m/60)+'H '+m%60+'M',W/2,187,8,'#7fd8ff','center');txt(g,(G.tick>>8)%2?'MISSED A DAY? NO PROBLEM, NOTHING IS LOST':'GEMS FROM MATCHES TODAY: '+GEM.today+'/'+GM_DAY,W/2,203,8,'#c4b9ee','center')}
 function renderResult(g){
   const r=G.result;r.t++;g.fillStyle=`rgba(6,3,16,${Math.min(0.75,r.t/40)})`;g.fillRect(0,0,W,H);/* paid before any button is there to be tapped. Online waits a little longer, until the last moves are certain */if(r.t>=(G.net||G.b4?45:30)&&!r.gmChk){r.gmChk=true;try{r.gem=gmMatchEnd(r)}catch(e){errLog(e,'gems')}}if(r.gem)gmStrip(g,r);if(r.t<30||!r.gmChk)return;
@@ -6418,7 +6450,7 @@ function askMenu(cb,l2){G.ask={cb,mode:G.mode,l2:l2||'GO BACK TO THE MAIN MENU?'
 /* where an arcade run stands: CHARACTER SELECT (from pause or after a loss) carries on from this fight, not fight 1 */
 const arcKeep=()=>G.selMode==='arcade'&&!G.training&&!G.tut&&!G.trial&&G.ladder&&G.ladder.length&&G.ladderIdx<G.ladder.length?{ladder:G.ladder.slice(),idx:G.ladderIdx,stage:G.stage,last:G.lastFightStage}:null;
 function askSel(cb){askMenu(cb,'GO BACK TO CHARACTER SELECT?')}
-function renderAsk(g){const A=G.ask;if(!A)return;if(A.mode!==G.mode){G.ask=null;return}BTN.length=0;g.fillStyle='rgba(4,2,12,0.78)';g.fillRect(0,0,W,H);const bw=Math.max(252,A.l2.length*8+28),px=Math.round(W/2-bw/2),py=68;sqBox(g,px,py,bw,78,'#1a1036','#ff4a4a',2);/* long questions (END THIS MATCH...) get a wider box */
+function renderAsk(g){const A=G.ask;if(!A)return;if(A.mode!==G.mode){G.ask=null;return}BTN.length=0;g.fillStyle='rgba(4,2,12,0.78)';g.fillRect(0,0,W,H);if(A.keep){renderKeep(g,A);return}const bw=Math.max(252,A.l2.length*8+28),px=Math.round(W/2-bw/2),py=68;sqBox(g,px,py,bw,78,'#1a1036','#ff4a4a',2);/* long questions (END THIS MATCH...) get a wider box */
   txt(g,'ARE YOU SURE YOU WANT TO',W/2,py+12,8,'#ffffff','center');txt(g,A.l2,W/2,py+25,8,'#ffffff','center');
   button(g,W/2-100,py+46,92,20,'YES',()=>{G.ask=null;A.cb()},{col:'#ff4a4a'});button(g,W/2+8,py+46,92,20,'NO',()=>{G.ask=null;SFX.sel()},{col:'#9dffcf',def:true})}
 const RSNAP={on:false,c:null};
@@ -7091,7 +7123,7 @@ function netRecoverTick(N){const now=performance.now(),quiet=now-N.lastRecv;
    Online the match can't stop (the rival is still playing) - only the sound goes quiet. Two sources because Android WebViews
    don't always fire visibilitychange: the Capacitor App plugin reports the real app state. */
 let BG_HIDDEN=false;
-function appHidden(h){if(h===BG_HIDDEN)return;BG_HIDDEN=h;SC.drag=null;MW.drag=null;/* the finger that was down is not coming back */try{b4Away(h)}catch(e){}if(!h){UPD.check(false);csCheck()}else if(CS.dirty)csSync();
+function appHidden(h){if(h===BG_HIDDEN)return;BG_HIDDEN=h;SC.drag=null;MW.drag=null;/* the finger that was down is not coming back */try{b4Away(h)}catch(e){}if(!h){UPD.check(false);csCheck();CHS.use();CHS.check()}else if(CS.dirty)csSync();
   if(h){if(!G.net&&!G.demo&&!G.paused&&(G.mode==='fight'||(G.mode==='bonus'&&G.bonus&&!G.bonus.res)))G.paused=true;
     try{if(AC&&AC.state==='running')AC.suspend()}catch(e){}}
   else{if(!(typeof ADS!=='undefined'&&ADS.busy)){try{if(AC&&AC.state!=='running')AC.resume()}catch(e){}}
@@ -7104,7 +7136,7 @@ if(CP('CloudSave')){setTimeout(csCheck,2500);setInterval(()=>{if(!BG_HIDDEN&&CS.
 function onHwBack(){try{
   if(ADS.brk)return;
   if(TR.on)return;/* a second press while the screens are changing would act on a screen you can't see yet (from the title it closes the game) */
-  if(G.ask){G.ask=null;SFX.sel();return}
+  if(G.ask){const n=G.ask.next;G.ask=null;SFX.sel();if(n)n();return}
   if(panel.style.display==='flex'){const x=document.getElementById('nx');if(x)x.click();else hidePanel();SFX.sel();return}/* the JOIN WITH CODE box closes first */
   if(G.mode==='b4lobby'&&G.b4&&G.b4.setOpen){G.b4.setOpen=false;SFX.sel();return}
   if(G.ml){G.ml=null;SFX.sel();return}
@@ -7977,7 +8009,7 @@ function frameErr(e,where){const k=where==='step'?'badS':'badR',n=frame[k]=(fram
 addEventListener('error',ev=>{if(ev&&ev.error)errLog(ev.error,'event')});addEventListener('unhandledrejection',ev=>{errLog(ev&&ev.reason,'promise')});
 function frame(now){try{frame0(now)}catch(e){frameErr(e,'loop')}requestAnimationFrame(frame)}
 function frame0(now){const slGap=now-last;let slSim=0,slDraw=0,slCrt=0;if(SET.crt&&CRT.ok)CRT.__pending=true;G.fpsAvg=lerp(G.fpsAvg||16.7,Math.min(100,now-last),0.05);acc+=Math.min(100,now-last);last=now;let n=0;const cap=(G.net&&G.net.live)||(G.b4&&G.b4.N)?10:4;/* online: catch up fully after a slow frame, otherwise the rival has to wait for us */{const t0=performance.now();while(acc>=1000/60&&n<cap){if(!window.__freeze&&dbgStepOK()){try{step();frame.badS=0}catch(e){frameErr(e,'step')}}acc-=1000/60;n++}if(n)PF.m('sim',t0);slSim=performance.now()-t0}if(n>=cap)acc=0;/* 90Hz and 120Hz screens: nothing has moved between game ticks, so the picture is only redrawn when a tick ran */if(n>0||!frame.drawn){frame.drawn=true;liteWatch();const t0=performance.now();try{render();frame.badR=0}catch(e){frameErr(e,'draw')}PF.m('all',t0);slDraw=performance.now()-t0;FPSC.n++;if(now-FPSC.t>=500){FPSC.v=Math.round(FPSC.n*1000/(now-FPSC.t));FPSC.n=0;FPSC.t=now}const t1=performance.now();CRT.draw();slCrt=performance.now()-t1}if(SL.on)try{SL.frame(now,slGap,slSim,slDraw,slCrt,n)}catch(e){}}
-function boot(){ADS.init();setTimeout(()=>UPD.check(true),3000);resize();CRT.resize();STAGES=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14].map(buildStage);try{document.fonts&&document.fonts.ready.then(()=>{STAGES[TRAIN_STAGE]=buildStage(TRAIN_STAGE)})}catch(e){}newDemo();requestAnimationFrame(frame)}
+function boot(){ADS.init();setTimeout(()=>UPD.check(true),3000);setTimeout(()=>CHS.check(),4000);resize();CRT.resize();STAGES=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14].map(buildStage);try{document.fonts&&document.fonts.ready.then(()=>{STAGES[TRAIN_STAGE]=buildStage(TRAIN_STAGE)})}catch(e){}newDemo();requestAnimationFrame(frame)}
 if(document.fonts&&document.fonts.load){Promise.race([document.fonts.load('8px "Press Start 2P"'),new Promise(r=>setTimeout(r,1500))]).then(boot,boot)}else boot();
 window.__G=G;
 
