@@ -175,12 +175,10 @@ const mkCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=Math.cei
 let AC=null,master=null,musicGain=null,sfxGain=null,NB=null,musicOn=true;
 const SET=(()=>{let o={music:7,sfx:7,vib:true,lite:false,crt:true,crtMode:'rgb',rounds:3,time:99};try{const v=JSON.parse(localStorage.getItem('ss_settings')||'null');if(v)o=Object.assign(o,v)}catch(e){}o.lite=false;if(o.screen!=='stretch')o.screen='normal';if(![1,3,5,7].includes(o.rounds))o.rounds=3;if(![30,60,99,0].includes(o.time))o.time=99;return o})();
 /* debug options (offline only - never applied to online matches or the attract demo) */
-const DBG_DEF={life:['normal','normal'],meter:['normal','normal'],timer:'on',cpu:'normal',opp:'normal',me:'normal',boxes:false,info:false,speed:1,cosAll:false};
-const DBG=(()=>{let o=JSON.parse(JSON.stringify(DBG_DEF));try{const v=JSON.parse(localStorage.getItem('ss_debug')||'null');if(v)o=Object.assign(o,v)}catch(e){}return o})();
+const DBG_DEF={life:['normal','normal'],meter:['normal','normal'],timer:'on',cpu:'normal',opp:'normal',me:'normal',boxes:false,info:false,speed:1};
+const DBG=(()=>{let o=JSON.parse(JSON.stringify(DBG_DEF));try{const v=JSON.parse(localStorage.getItem('ss_debug')||'null');if(v)for(const k in o)if(k in v)o[k]=v[k]}catch(e){}return o})();
 function saveDbg(){try{localStorage.setItem('ss_debug',JSON.stringify(DBG))}catch(e){}}
-/* DEBUG MENU button is hidden until a secret code is entered in Settings (from the main menu):
-   VIBRATION off, CRT x4, SCREEN x3, TEST SOUND x25. The same code hides it again.
-   Any other tap restarts the code; on success the vibration / CRT / screen settings you had are put back. */
+/* the DEBUG MENU button is hidden. It can never unlock anything that is sold */
 let DBG_UI=(()=>{try{return localStorage.getItem('ss_dbgui')==='1'}catch(e){return false}})();
 const DBG_SEQ=['vibOff','crt','crt','crt','crt','scr','scr','scr',...Array(25).fill('snd')];
 const DBGC={i:0,keep:null,msg:0,on:false};
@@ -776,47 +774,61 @@ const ADCFG={testing:false,
   android:{inter:'ca-app-pub-9255692835537961/1696152553',reward:'ca-app-pub-9255692835537961/5771128935'},
   removeAdsId:'swipestrike.removeads',every:2,minGapMs:180000,goldMs:24*3600e3};
 /* mem: what could not be written (phone full, storage blocked). The game carries on with it until it is closed. set() returns false when a write failed */
-const LS={mem:{},get(k,d){try{if(k in LS.mem)return JSON.parse(LS.mem[k])}catch(e){}try{const v=localStorage.getItem('ss_'+k),o=v==null?null:JSON.parse(v);return o==null?d:o}catch(e){return d}},set(k,v){let ok=true;const j=JSON.stringify(v);try{localStorage.setItem('ss_'+k,j);delete LS.mem[k]}catch(e){ok=false;LS.mem[k]=j}if(k==='gems'||k==='trials'||k==='archonUnlocked'||k==='wear'||k==='hudStyle')try{CS.dirty=true}catch(e){/* start-up: CS is not ready yet */}return ok}};
+const LS={mem:{},get(k,d){try{if(k in LS.mem)return JSON.parse(LS.mem[k])}catch(e){}try{const v=localStorage.getItem('ss_'+k),o=v==null?null:JSON.parse(v);return o==null?d:o}catch(e){return d}},set(k,v){let ok=true;const j=JSON.stringify(v);try{localStorage.setItem('ss_'+k,j);delete LS.mem[k]}catch(e){ok=false;LS.mem[k]=j}if(k==='gems'||k==='trials'||k==='archonUnlocked'||k==='wear'||k==='hudStyle')try{CS.dirty=true;KEEP2.mark()}catch(e){/* start-up: not ready yet */}return ok}};
 const ADS={ok:false,noAds:LS.get('noads',false),goldUntil:LS.get('gold',0),matches:0,lastAd:Date.now(),interReady:false,rewardReady:false,busy:false,msg:'',msgT:0,price:'',privacy:false,
   plat(){try{return Capacitor.getPlatform()}catch(e){return'web'}},ids(){return ADCFG[this.plat()==='ios'?'ios':'android']},
   gold(){return this.noAds||Date.now()<this.goldUntil},
   say(m){this.msg=m;this.msgT=180},
   async init(){if(!NATIVE)return;const A=CP('AdMob'),SB=CP('StatusBar');try{SB&&SB.hide()}catch(e){}
     this.checkPurchases();if(!A)return;
-    A.addListener('interstitialAdDismissed',()=>this.done());A.addListener('interstitialAdFailedToShow',()=>this.noShow());
+    A.addListener('interstitialAdShowed',()=>this.onShow('inter'));A.addListener('interstitialAdDismissed',()=>this.onShut('inter'));A.addListener('interstitialAdFailedToShow',()=>{if(this.ad==='inter')this.noShow()});
     A.addListener('onRewardedVideoAdReward',()=>{this.goldUntil=Date.now()+ADCFG.goldMs;LS.set('gold',this.goldUntil);this.say('GOLD COLOURS UNLOCKED FOR 24H!')});
-    A.addListener('onRewardedVideoAdDismissed',()=>this.done());A.addListener('onRewardedVideoAdFailedToShow',()=>{this.say('AD NOT AVAILABLE - TRY LATER');this.done()});
+    A.addListener('onRewardedVideoAdShowed',()=>this.onShow('reward'));A.addListener('onRewardedVideoAdDismissed',()=>this.onShut('reward'));A.addListener('onRewardedVideoAdFailedToShow',()=>{if(this.ad==='reward')this.noShow()});
     await this.start();
     /* opened with no internet: try again, only on the main menu (Google's consent form may open), 20s apart at first and then more slowly */
-    setInterval(()=>{if(!this.asked&&!BG_HIDDEN&&G.mode==='title'&&!G.ask&&!TR.on&&Date.now()>=this.nextTry)this.start()},5000)},
+    setInterval(()=>{if(!this.asked&&this.idle()&&Date.now()>=this.nextTry)this.start()},5000)},
+  idle(){return!BG_HIDDEN&&G.mode==='title'&&!G.ask&&!TR.on},
   /* the consent question and the ad software. asked: Google has answered, so it is not asked again until the app is next opened */
-  asked:false,starting:false,nextTry:0,tries:0,
+  asked:false,starting:false,nextTry:0,tries:0,form:0,
   async start(){const A=CP('AdMob');if(!A||this.asked||this.starting)return;this.starting=true;
-    try{let info=await A.requestConsentInfo();if(info.isConsentFormAvailable&&info.status==='REQUIRED')info=await A.showConsentForm();this.privacy=info.privacyOptionsRequirementStatus==='REQUIRED';
+    try{let info=await A.requestConsentInfo();if(info.isConsentFormAvailable&&info.status==='REQUIRED'){/* a slow answer must not open the form in the middle of a fight: wait for the main menu, then hold the menu still while the form loads (8s at most) */
+        while(!this.idle())await new Promise(r=>setTimeout(r,300));this.form=Date.now();try{info=await A.showConsentForm()}finally{this.form=0}}this.privacy=info.privacyOptionsRequirementStatus==='REQUIRED';
       if(this.plat()==='ios'){const t=await A.trackingAuthorizationStatus();if(t.status==='notDetermined')await A.requestTrackingAuthorization()}
       await A.initialize({initializeForTesting:ADCFG.testing,maxAdContentRating:'Teen'});this.ok=info.canRequestAds!==false;this.asked=true}catch(e){this.ok=false;this.nextTry=Date.now()+Math.min(300000,20000*2**this.tries++)}
     this.starting=false;if(this.ok)this.load()},
   /* gets the next ads ready. One that fails is asked for again after 30s, 1 minute, 2 minutes... up to every 8 minutes */
-  ld:{inter:0,reward:0},lf:0,lt:null,interAt:0,
-  load(){const A=CP('AdMob');if(!A||!this.ok)return;const t=ADCFG.testing,now=Date.now(),L=this.ld;
+  ld:{inter:0,reward:0},lf:0,lt:null,interAt:0,rewardAt:0,
+  stale(){if(this.rewardReady&&this.rewardAt&&Date.now()-this.rewardAt>3300000)this.rewardReady=false},/* Google drops an ad after an hour */
+  load(){const A=CP('AdMob');if(!A||!this.ok)return;this.stale();const t=ADCFG.testing,now=Date.now(),L=this.ld;
     const get=(k,f,done)=>{if(now-L[k]<90000)return;/* already on its way */L[k]=now;f().then(()=>{L[k]=0;this.lf=0;done()}).catch(()=>{L[k]=0;this.again()})};
     if(!this.noAds&&!this.interReady)get('inter',()=>A.prepareInterstitial({adId:this.ids().inter,isTesting:t,immersiveMode:true}),()=>{this.interReady=true;this.interAt=Date.now()});
-    if(!this.rewardReady)get('reward',()=>A.prepareRewardVideoAd({adId:this.ids().reward,isTesting:t,immersiveMode:true}),()=>{this.rewardReady=true})},
+    if(!this.rewardReady)get('reward',()=>A.prepareRewardVideoAd({adId:this.ids().reward,isTesting:t,immersiveMode:true}),()=>{this.rewardReady=true;this.rewardAt=Date.now()})},
   again(){if(this.lt)return;this.lt=setTimeout(()=>{this.lt=null;if(BG_HIDDEN)this.again();else this.load()},Math.min(480000,30000*2**this.lf++))},
   pauseAudio(){try{AC&&AC.suspend()}catch(e){}},
-  done(){this.busy=false;this.brk=0;this.lastAd=Date.now();try{AC&&AC.resume()}catch(e){}const cb=this.after;this.after=null;cb&&cb();setTimeout(()=>this.load(),1000)},
+  sound(){if(!BG_HIDDEN)try{AC&&AC.resume()}catch(e){}},
+  /* ad: the one being opened or on screen now ('' = none). shown: Google says it is up. An ad that has not appeared after 3 seconds is given up on, and if it
+     turns up after all, closing it changes nothing in the game */
+  ad:'',shown:0,
+  onShow(k){if(this.ad===k)this.shown=Date.now();this.pauseAudio()},
+  /* a touch on the game itself long after the ad came up: the ad is gone and nobody said so (the app icon can do that) */
+  gone(){if(this.ad&&this.shown&&!this.brk&&Date.now()-this.shown>3000)this.done()},
+  onShut(k){if(this.ad===k){this.done();return}this.lastAd=Date.now();this.sound()},
+  watch(n){setTimeout(()=>{if(this.brkN!==n||!this.ad)return;if(this.shown){this.brk=0;/* the ad covers the screen by now: never leave the game locked */return}if(BG_HIDDEN){this.watch(n);return}this.noShow()},3000)},
+  done(){this.busy=false;this.ad='';this.shown=0;this.brk=0;this.lastAd=Date.now();this.sound();const cb=this.after;this.after=null;cb&&cb();setTimeout(()=>this.load(),1000)},
   /* the ad could not open: carry on to the menu, and the next way back to a menu may try again */
-  noShow(){if(!this.busy)return;const l=this.lastAd;this.done();this.lastAd=l;this.matches=ADCFG.every},
+  noShow(){if(!this.ad)return;if(this.ad==='reward'){this.say('AD NOT AVAILABLE - TRY LATER');this.done();return}const l=this.lastAd;this.done();this.lastAd=l;this.matches=ADCFG.every},
   /* Only called on the way back to a menu, after the player has said yes to leaving: never by NEXT FIGHT or REMATCH, and never during a fight,
      training, the tutorial, trials or an online match. A short AD BREAK card comes first, so a quick tap never lands on the ad */
   brk:0,brkN:0,
   gate(cb){if(this.brk)return;if(this.interReady&&Date.now()-this.interAt>3300000){this.interReady=false;this.load()}/* Google drops an ad after an hour */
     if(this.busy)this.after=null;
     if(this.noAds||!this.ok||this.busy||G.net||G.b4||G.training||G.tut||G.trial||this.matches<ADCFG.every||Date.now()-this.lastAd<ADCFG.minGapMs||!this.interReady){cb();return}
-    this.matches=0;this.interReady=false;this.busy=true;this.after=cb;const n=this.brk=++this.brkN;setTimeout(()=>{if(this.brk!==n)return;this.pauseAudio();this.show();setTimeout(()=>{if(this.brk===n)this.brk=0},3000)/* the ad covers the screen by now: never leave the game locked */},900)},
-  show(){CP('AdMob').showInterstitial().catch(()=>this.noShow())},
-  watchForGold(){if(this.busy)return;if(!this.ok||!this.rewardReady){this.say('NO AD READY - TRY AGAIN SOON');this.start();this.load();return}
-    this.rewardReady=false;this.busy=true;this.after=null;this.pauseAudio();CP('AdMob').showRewardVideoAd().catch(()=>{this.say('AD NOT AVAILABLE - TRY LATER');this.done()})},
+    this.matches=0;this.interReady=false;this.busy=true;this.ad='inter';this.shown=0;this.after=cb;const n=this.brk=++this.brkN;
+    setTimeout(()=>{if(this.brk!==n)return;if(BG_HIDDEN){this.noShow();this.interReady=true;return}/* the player left the app during the card: keep the ad for later */this.pauseAudio();this.watch(n);this.show()},900)},
+  lock(){return!!this.brk||this.form>0&&Date.now()-this.form<8000},
+  show(){CP('AdMob').showInterstitial().catch(()=>{if(this.ad==='inter')this.noShow()})},
+  watchForGold(){if(this.busy)return;this.stale();if(!this.ok||!this.rewardReady){this.say('NO AD READY - TRY AGAIN SOON');this.start();this.load();return}
+    this.rewardReady=false;this.busy=true;this.ad='reward';this.shown=0;this.after=null;this.pauseAudio();this.watch(++this.brkN);CP('AdMob').showRewardVideoAd().catch(()=>{if(this.ad==='reward')this.noShow()})},
   grantNoAds(){this.noAds=true;LS.set('noads',true);this.interReady=false},
   /* ONE STORE CALL AT A TIME: the billing plugin has a single connection and every call closes the previous one, so two at once
      can leave the first unanswered. Calls wait in line here (a purchase goes to the front) and a call that never answers is given up on. */
@@ -846,7 +858,7 @@ const ADS={ok:false,noAds:LS.get('noads',false),goldUntil:LS.get('gold',0),match
     await this.checkPurchases(true);if(has&&has())this.say('ALREADY YOURS - UNLOCKED!');else if(owned||quiet)this.say('NO ANSWER YET - TRY RESTORE LATER')},
   async pay(id,won,has){const P=CP('NativePurchases');if(!P){this.say('STORE NOT AVAILABLE IN THIS VERSION');return}
     if(this.busy){this.say('PLEASE WAIT - STORE IS BUSY');return}this.busy=true;this.say('OPENING THE STORE...');
-    try{await this.store(()=>P.purchaseProduct({productIdentifier:id,productType:'inapp',quantity:1}),{first:true,ms:300000,late:won});won()}catch(e){this.busy=false;await this.buyFail(e,has);return}this.busy=false},
+    try{await this.store(()=>P.purchaseProduct({productIdentifier:id,productType:'inapp',quantity:1}),{first:true,ms:300000,late:won});won()}catch(e){this.busy=false;this.sound();await this.buyFail(e,has);return}this.busy=false;this.sound()},
   buy(){return this.pay(ADCFG.removeAdsId,()=>{this.grantNoAds();this.say('THANK YOU! ADS REMOVED')},()=>this.noAds)},
   async restore(){const P=CP('NativePurchases');if(!P){this.say('STORE NOT AVAILABLE');return}if(this.busy||this.rst){this.say('PLEASE WAIT - STORE IS BUSY');return}this.rst=true;this.say('CHECKING WITH THE STORE...');
     try{try{await this.store(()=>P.restorePurchases(),{first:true,ms:20000})}catch(e){}const had=this.noAds,hadC=COS.owned.length+BARS.owned.length,reached=await this.checkPurchases(true);this.say(this.noAds!==had||COS.owned.length+BARS.owned.length>hadC?'PURCHASES RESTORED':!reached?'COULD NOT REACH THE STORE - TRY AGAIN':(this.noAds||COS.owned.length||BARS.owned.length?'ALL PURCHASES UP TO DATE':'NO PURCHASES FOUND'))}finally{this.rst=false}},
@@ -2184,7 +2196,7 @@ function pairHits(a,b){const ha=hitReady(a,b),hb=hitReady(b,a);
   const cp=pairCp,mix=pairMix,a0=cp(a),b0=cp(b);
   checkHits(a,b);const a1=cp(a),b1=cp(b);Object.assign(a,a0);Object.assign(b,b0);
   checkHits(b,a);const a2=cp(a),b2=cp(b);Object.assign(a,mix(a1,a2,a0));Object.assign(b,mix(b2,b1,b0))}
-/* K.O.s from one frame are held back until every hit of that frame is in: if both fighters are down, it is a DOUBLE K.O. */
+/* K.O.s from one frame are held back until every punch and kick of that frame is in (a fireball landing first still stops a punch): if both fighters are down, it is a DOUBLE K.O. */
 function koFlush(){const Q=G.koQ;G.koQ=null;if(!Q||!Q.length)return;
   const out=f=>!(G.tag&&(()=>{const P=tagPartner(f.side);return P&&!P.ko&&P.hp>0})())&&!(f.ch.resurrect&&!f.resUsed&&f.meter>=100&&!G.demo&&!G.net&&!G.brNet);
   for(const q of Q)if(!out(q[0]))KO(...q);const L=Q.filter(q=>out(q[0])&&q[0].hp<=0&&!q[0].ko);
@@ -3461,7 +3473,7 @@ function newDemo(){G.tag=null;G.brawl=null;const a=pick(CHARS),b=pick(CHARS.filt
 const NCOL=()=>ADS.gold()?5:4;
 /* costume ownership: bought costumes (or the all-costumes bundle) are remembered on the device and re-checked with Google Play */
 const COS={owned:LS.get('cos',[]),prices:{},
-  has(id,pk=0){const P=COS_SETS[pk];return!!P.set[id]&&(DBG.cosAll||this.owned.includes(P.key+'all')||this.owned.includes(P.key+id))},
+  has(id,pk=0){const P=COS_SETS[pk];return!!P.set[id]&&(this.owned.includes(P.key+'all')||this.owned.includes(P.key+id))},
   grant(id,pk=0){id=COS_SETS[pk].key+id;if(!this.owned.includes(id)){this.owned.push(id);LS.set('cos',this.owned)}}};
 /* the colour slots a fighter can cycle through on the select screen: the normal colours, then the costume if owned */
 const colOpts=c=>{const o=[];for(let k=0;k<NCOL();k++)o.push(k);if(c)COS_SETS.forEach((P,k)=>{if(COS.has(c.id,k))o.push(P.ci,P.ci+1)});if(c&&!onlineSel()&&GEM.it.includes('col_'+c.id))o.push(CIC);return o};
@@ -3528,7 +3540,7 @@ function recInput(me,op,pi){const inp=pi||playerInput(),dir=Math.sign(op.x-me.x)
 function playbackInput(me,op){const inp=EMPTY();if(!REC_BUF||!REC_BUF.length)return inp;G.pbT=G.pbT|0;const f=REC_BUF[(G.pbT++)%REC_BUF.length],dir=Math.sign(op.x-me.x)||me.facing;
   Object.assign(inp,f);inp.h=f.h*dir;inp.dash=f.dash*dir;return inp}
 function saveTS(){try{localStorage.setItem('ss_train',JSON.stringify({life:TS.life,meter:TS.meter,tbreak:TS.tbreak,block:TS.block,combo:TS.combo,dummy:G.dummy==='playback'?'stand':G.dummy}))}catch(e){}}
-function startRound(){if(G.brawl?G.brawl.wins.every(x=>!x):!G.wins[0]&&!G.wins[1])gmMatchStart();if(G.brawl)return brawlStartRound();if(G.tag)tagRoundReset();G.p1.reset(STAGE_W/2-70);G.p2.reset(STAGE_W/2+70);G.p1.resUsed=false;G.p2.resUsed=false;if(G.bonusReward&&G.round===1&&!G.net){G.p1.meter=100;G.bonusReward=false}G.projs=[];G.fx=[];G.timer=matchRules().time||99;G.timerF=0;if(dbgLive()&&G.mode!=='bonus')[G.p1,G.p2].forEach((f,i)=>{const L=DBG.life[i];if(L==='low')f.hp=Math.round(f.ch.hp*0.1);else if(L==='one')f.hp=1;f.redHp=f.hp});G.phase='intro';G.phaseT=0;
+function startRound(again){if(again);else if(G.brawl?G.brawl.wins.every(x=>!x):!G.wins[0]&&!G.wins[1])gmMatchStart();if(G.brawl)return brawlStartRound();if(G.tag)tagRoundReset();G.p1.reset(STAGE_W/2-70);G.p2.reset(STAGE_W/2+70);G.p1.resUsed=false;G.p2.resUsed=false;if(G.bonusReward&&G.round===1&&!G.net){G.p1.meter=100;G.bonusReward=false}G.projs=[];G.fx=[];G.timer=matchRules().time||99;G.timerF=0;if(dbgLive()&&G.mode!=='bonus')[G.p1,G.p2].forEach((f,i)=>{const L=DBG.life[i];if(L==='low')f.hp=Math.round(f.ch.hp*0.1);else if(L==='one')f.hp=1;f.redHp=f.hp});G.phase='intro';G.phaseT=0;
   G.camX=(STAGE_W-W)/2;G.superFlash=null;G.cine=null;G.thr=null;G.hitstop=0;G.slow=0;G.comboDisp=null;G.perfect=false;G.koWinner=null;if(G.training){[G.p1,G.p2].forEach((f,i)=>{f.meter=TS.meter[i]==='refill'||TS.meter[i]==='full'?100:0});G.phase='fight';banner(G.tut?'TUTORIAL':G.trial?'COMBO TRIAL':'TRAINING',60,16)}}
 /* the zoom anchor that puts the winner's chest in the middle of the screen, eased in from the normal camera and never past the stage edges */
 function winAnchor(z,ax,ay,fx,fy){const k=G.wcw,tx=clamp((fx*z-W/2)/(z-1),0,W),ty=clamp((fy*z-H*0.53)/(z-1),0,H);return[lerp(ax,tx,k),lerp(ay,ty,k)]}
@@ -3570,6 +3582,8 @@ function winBolt(g,camX){if(!winShow())return;for(const f of G.brawl?G.brawl.F:[
 function endRound(winner){
   if(winner)G.wins[winner===G.p1?0:1]++;else{G.wins[0]++;G.wins[1]++}/* DRAW: both players take the round */
   G.phase='roundover';G.phaseT=0;
+  /* Tag: both active fighters went down together, but this side still has a partner. The partner takes the win, not the one on the floor */
+  if(winner&&G.tag&&winner.ko){const T=G.tag,A=winner,s=A.side,B=tagPartner(s);if(!B.ko&&B.hp>0){const hp=B.hp,red=B.redHp,m=Math.max(A.meter,B.meter);T.act[s]=1-T.act[s];T.ho[s]=0;B.reset(A.x);B.hp=hp;B.redHp=red;B.meter=m;B.facing=A.facing;B.out=false;A.out=true;tagSetActive();winner=B;if(!G.resim)addFx('dust',B.x,FLOOR)}}
   if(winner){winner.state='win';winner.t=0;winner.vx=0;banner(winner===G.me&&!G.demo?'YOU WIN':winner.ch.name+' WINS',130,16);if(!G.demo&&G.me)SFX.ann(winner===G.me?'ann_youwin':'ann_youlose')}/* every round */
   else{/* both took the round. In the middle of a match: nothing more to say, on to the next round. If that point wins it for one of them: say who.
     If it leaves them level at the end: DRAW GAME, then REMATCH (see roundover) */const nd=matchRules().need,a=G.wins[0]>=nd,b=G.wins[1]>=nd;
@@ -3577,8 +3591,7 @@ function endRound(winner){
     else if(a||b){const w=a?G.p1:G.p2,me=G.me&&!G.demo&&w.side===G.me.side;banner(me?'YOU WIN':w.ch.name+' WINS',130,16);if(!G.demo&&G.me)SFX.ann(me?'ann_youwin':'ann_youlose')}}}
 function matchOver(){
   if(G.demo){newDemo();return}
-  const won=G.wins[G.me?G.me.side:0]>=matchRules().need;G.result={won,t:0};if(G.net){G.result.net=true;ADS.matches++;return}
-  if(!G.training)ADS.matches++;
+  const won=G.wins[G.me?G.me.side:0]>=matchRules().need;G.result={won,t:0};if(G.net){G.result.net=true;return}
   arcNote(won);if(won&&G.selMode==='arcade')G.ladderIdx++;
 }
 function stepCine(){const F=[G.p1,G.p2];stepCine0();cineSmooth(F,!!G.cine)}
@@ -4076,7 +4089,7 @@ function brEndRound(w){const R=G.brawl,t=w?w.team:-1;if(t>=0)R.wins[t]++;R.final
   if(w){for(const f of R.F)if(!f.ko&&f.team===t){f.state='win';f.t=0;f.vx=0}
     const mine=!!G.me&&G.me.team===t;banner(mine?(R.teams?'YOUR TEAM WINS':'YOU WIN'):(R.teams?BR_TEAMN[t]+' TEAM WINS':w.ch.name+' WINS'),130,16);if(G.me)SFX.ann(mine?'ann_youwin':'ann_youlose')}
   else{banner('DRAW GAME',130,16);SFX.ann('ann_draw')}}
-function brMatchOver(){const R=G.brawl,nd=matchRules().need,wt=R.rule==='lms'?R.wins.findIndex(x=>x>=nd):R.final;R.winTeam=wt;G.result={won:!!G.me&&G.me.team===wt,draw:wt<0,t:0,brawl:true};ADS.matches++}
+function brMatchOver(){const R=G.brawl,nd=matchRules().need,wt=R.rule==='lms'?R.wins.findIndex(x=>x>=nd):R.final;R.winTeam=wt;G.result={won:!!G.me&&G.me.team===wt,draw:wt<0,t:0,brawl:true}}
 /* drop a KO'd fighter back in (STOCKS / TIMED KOS): from above, at the spot furthest from the other side, briefly invincible */
 function brRespawn(f){const R=G.brawl,foes=R.F.filter(o=>!o.ko&&(!R.teams||o.team!==f.team)&&o!==f);
   let bx=G.camX+W/2,bd=-1;for(const x of [G.camX+50,G.camX+W/2,G.camX+W-50]){const d=foes.length?Math.min(...foes.map(o=>Math.abs(o.x-x))):0;if(d>bd){bd=d;bx=x}}
@@ -4161,7 +4174,7 @@ function stepFightCore(netIn){if(!G.cheat&&gmCheatOn())G.cheat=true;if(G.brawl)r
     case'ko':{const settled=!p1.air&&!p2.air&&G.slow<=0;if(G.phaseT>110&&settled)endRound(G.koWinner);break}
     case'roundover':{winStep();const MR=matchRules(),nd=MR.need,a=G.wins[0]>=nd,b=G.wins[1]>=nd,none=p1.state!=='win'&&p2.state!=='win';if(a&&b&&G.phaseT===80){banner('REMATCH',80,24);if(!G.resim)SFX.bell()}
     if(G.phaseT>=(none&&!a&&!b?50:160)){/* a shared round in the middle of a match moves on quickly */
-      if(G.wins[0]>=nd&&G.wins[1]>=nd){if(G.arcS&&G.selMode==='arcade'&&!G.demo)G.arcS.r+=G.wins[G.me?1-G.me.side:1]|0;G.wins=[0,0];G.round=1;startRound()}/* tied set (a draw put both on the winning number): play the whole set again */
+      if(G.wins[0]>=nd&&G.wins[1]>=nd){if(G.arcS&&G.selMode==='arcade'&&!G.demo)G.arcS.r+=G.wins[G.me?1-G.me.side:1]|0;for(const f of[G.p1,G.p2])f.nRd=(f.nRd|0)+nd;/* rounds won so far still count for the challenges */G.wins=[0,0];G.round=1;startRound(1)}/* tied set (a draw put both on the winning number): play the whole set again */
       else if(G.wins[0]>=nd||G.wins[1]>=nd)matchOver();else{G.round++;startRound()}}break}
   }
   if(G.comboDisp&&--G.comboDisp.t<=0)G.comboDisp=null;
@@ -4227,6 +4240,7 @@ function classify(pts,dur){
 const SUPT={since:0,bx:[],hs:-1,ht:0,les(){return!!G.tut&&TUT[G.tut.i].g[0][0]==='two'},/* the SUPER lesson: the only place that says where to tap */
   ready(){const m=G.me||G.p1;return!!(inFightControls()&&!G.demo&&m&&m.moves&&m.moves.SU&&m.meter>=100&&!m.ko&&!(G.b4&&G.b4.spec)&&(G.mode==='bonus'||G.phase==='fight'))},
   on(){return this.since>0&&performance.now()-this.since>250&&this.ready()},
+  can(){const m=G.me||G.p1;return this.ready()&&(!m.air||!!m.moves.aSU&&!m.airSp)},/* in the air most fighters have no super: the tap stays a jab */
   at(p){if(G.brawl)return p.y>=-14&&p.y<=(G.brawl.rule==='time'?43:33)&&this.bx.some(x=>p.x>=(x<9?-14:x)&&p.x<=(x>W-95?W+14:x+81));/* Brawl: the boxes along the top (81 wide), with a gap before the timer so a missed PAUSE is never a super, and not on an empty place */
     if(p.y<H-26||p.y>H+14)return false;return p.x>=-14&&p.x<=112||(G.mode!=='bonus'&&p.x>=W-112&&p.x<=W+14)},
   /* the very first time your super fills in a Brawl: TAP HERE under your own box for 3 seconds, then never again on this phone */
@@ -4236,14 +4250,14 @@ const SUPT={since:0,bx:[],hs:-1,ht:0,les(){return!!G.tut&&TUT[G.tut.i].g[0][0]==
     if(this.les()&&!G.tut.done&&!G.banner&&!G.cine&&!G.superFlash){const b=Math.floor(G.tick/16)%2,tag=(cx2,t)=>{const w2=t.length*8+14;sqBox(g,cx2-w2/2,H-43,w2,15,'#120a16','#fff6a0',1);txt(g,t,cx2,H-39,8,'#fff6a0','center');g.fillStyle='#120a16';for(let i=0;i<7;i++)g.fillRect(cx2-7+i,H-28+b+i,14-i*2,1);g.fillStyle='#fff6a0';for(let i=0;i<5;i++)g.fillRect(cx2-5+i,H-28+b+i,10-i*2,1)};tag(58,'TAP HERE');tag(W-58,'OR HERE')}}};
 function inFightControls(){return(G.mode==='fight'&&!G.paused&&!G.result)||(G.mode==='bonus'&&G.bonus&&!G.bonus.res&&!G.paused)}
 function onDown(e){
-  e.preventDefault();if(ADS.brk)return;initAudio();if(e.pointerType==='touch')IN.touch=true;
+  e.preventDefault();ADS.gone();if(ADS.lock())return;initAudio();if(e.pointerType==='touch')IN.touch=true;
   if(!G.fsTried){G.fsTried=true;try{const d=document.documentElement;(d.requestFullscreen||d.webkitRequestFullscreen)?.call(d)?.catch?.(()=>{});screen.orientation?.lock?.('landscape').catch(()=>{})}catch(err){}}
   const gp=toGame(e.clientX,e.clientY);
   if(!MW.drag&&mwDown(e,gp))return;
   if(!inFightControls()){if(!scDown(e,gp))uiTap(gp.x,gp.y);return}
   for(const b of BTN)if(gp.x>=b.x&&gp.x<=b.x+b.w&&gp.y>=b.y&&gp.y<=b.y+b.h){b.cb();return}
   const now=performance.now();
-  if(e.clientX<innerWidth*0.42){const sup=SUPT.at(gp)&&SUPT.on();if(!IN.left)IN.left={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY,t0:now,sup};else if(sup)pushAct('SU',e.clientX,e.clientY);/* already moving with one finger: another one taps the bar */return}
+  if(e.clientX<innerWidth*0.42){const sup=SUPT.at(gp)&&SUPT.on();if(!IN.left)IN.left={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY,t0:now,sup};else if(sup&&!IN.l2)IN.l2={id:e.pointerId,ox:e.clientX,oy:e.clientY,t0:now};/* already moving with one finger: another one taps the bar. Resting there does nothing */return}
   // second finger on the right soon after the first -> super (a little longer if the first has not started a swipe)
   for(const[,r]of IN.right){if(!r.consumed&&(now-r.t0<240||now-r.t0<380&&SUPT.ready()&&Math.hypot(r.pts[r.pts.length-1].x-r.pts[0].x,r.pts[r.pts.length-1].y-r.pts[0].y)<16)){r.consumed=true;pushAct('SU',e.clientX,e.clientY);IN.right.set(e.pointerId,{pts:[{x:e.clientX,y:e.clientY}],t0:now,consumed:true,guard:false});return}}
   const tr={pts:[{x:e.clientX,y:e.clientY,t:now}],t0:now,consumed:false,guard:false,sup:SUPT.at(gp)&&SUPT.on(),trail:{pts:[{x:e.clientX,y:e.clientY,t:now}],end:0}};
@@ -4252,16 +4266,18 @@ function onDown(e){
 function onMove(e){
   if(MW.drag&&e.pointerId===MW.drag.id){mwMove(e);return}if(SC.drag&&e.pointerId===SC.drag.id){scMove(e);return}
   if(IN.left&&e.pointerId===IN.left.id){IN.left.x=e.clientX;IN.left.y=e.clientY;if(IN.left.sup&&Math.hypot(e.clientX-IN.left.ox,e.clientY-IN.left.oy)>12)IN.left.sup=false;return}
-  const r=IN.right.get(e.pointerId);if(r){const l=r.pts[r.pts.length-1];if(Math.hypot(e.clientX-l.x,e.clientY-l.y)>=3){const p={x:e.clientX,y:e.clientY,t:performance.now()};r.pts.push(p);r.trail.pts.push(p)}}
+  if(IN.l2&&e.pointerId===IN.l2.id){if(Math.hypot(e.clientX-IN.l2.ox,e.clientY-IN.l2.oy)>12)IN.l2.t0=-1e9;return}
+  const r=IN.right.get(e.pointerId);if(r){const l=r.pts[r.pts.length-1];if(Math.hypot(e.clientX-l.x,e.clientY-l.y)>=3){const p={x:e.clientX,y:e.clientY,t:performance.now()};r.pts.push(p);if(r.trail)r.trail.pts.push(p)}}
 }
 function onUp(e){
   if(MW.drag&&e.pointerId===MW.drag.id){mwUp(e);return}if(SC.drag&&e.pointerId===SC.drag.id){scUp(e);return}
   if(IN.left&&e.pointerId===IN.left.id){const l=IN.left;IN.left=null;if(l.sup&&e.type==='pointerup'&&performance.now()-l.t0<300&&SUPT.ready())pushAct('SU',l.ox,l.oy);return}
+  if(IN.l2&&e.pointerId===IN.l2.id){const l=IN.l2;IN.l2=null;if(e.type==='pointerup'&&performance.now()-l.t0<300&&SUPT.ready())pushAct('SU',l.ox,l.oy);return}
   const r=IN.right.get(e.pointerId);if(!r)return;IN.right.delete(e.pointerId);if(r.trail)r.trail.end=performance.now();
-  if(r.sup&&!r.consumed&&r.guard&&e.type==='pointerup'&&performance.now()-r.t0<300&&SUPT.ready()){pushAct('SU',e.clientX,e.clientY);return}/* a slightly slow tap on the bar */
+  if(r.sup&&!r.consumed&&r.guard&&e.type==='pointerup'&&performance.now()-r.t0<300&&SUPT.can()&&r.pts.every(p=>Math.hypot(p.x-r.pts[0].x,p.y-r.pts[0].y)<14)){pushAct('SU',e.clientX,e.clientY);return}/* a slightly slow tap on the bar */
   if(r.consumed||r.guard)return;
   if(!inFightControls())return;
-  const a=classify(r.pts,performance.now()-r.t0);if(a){const l=r.pts[r.pts.length-1];pushAct(a==='L'&&r.sup&&e.type==='pointerup'&&SUPT.ready()?'SU':a,l.x,l.y)}
+  const a=classify(r.pts,performance.now()-r.t0);if(a){const l=r.pts[r.pts.length-1];pushAct(a==='L'&&r.sup&&e.type==='pointerup'&&SUPT.can()?'SU':a,l.x,l.y)}
 }
 addEventListener('pointerdown',onDown,{passive:false});addEventListener('pointermove',onMove,{passive:false});
 addEventListener('pointerup',onUp);addEventListener('pointercancel',onUp);
@@ -4287,7 +4303,7 @@ function playerInput(){
   const inp={sj:IN.sj||KB.sj,h:IN.h||kh,down:IN.down||KB.d,jump:IN.jump||KB.u,dash:IN.dash||KB.dash,guard:IN.guard||KB.g,act:IN.q.length?IN.q.shift():null,tag:!!(IN.tag||KB.tag)};
   IN.dash=0;KB.dash=0;IN.tag=false;KB.tag=false;return inp}
 const KEYACT={KeyJ:'L',KeyK:'H',KeyL:'U',KeyI:'D',KeyU:'S1',KeyO:'S2',KeyY:'S3',KeyN:'S4',KeyP:'SU',KeyH:'P'};
-addEventListener('keydown',e=>{if(ADS.brk)return;initAudio();const c=e.code,now=performance.now();if(e.repeat&&!['Space'].includes(c))return;
+addEventListener('keydown',e=>{if(ADS.lock())return;initAudio();const c=e.code,now=performance.now();if(e.repeat&&!['Space'].includes(c))return;
   if(c==='Escape'&&(G.mode==='fight'||G.mode==='bonus')&&!G.result&&!(G.bonus&&G.bonus.res)){G.paused=!G.paused;return}
   if(c==='KeyA'||c==='ArrowLeft'){if(now-KB.lastL<260)KB.dash=-1;KB.lastL=now;KB.l=true}
   if(c==='KeyD'||c==='ArrowRight'){if(now-KB.lastR<260)KB.dash=1;KB.lastR=now;KB.r=true}
@@ -4327,7 +4343,7 @@ function backButton(g,x,y,h,cb,opt){const w=56;h=Math.max(h,14);if(x<=6&&y<=4){x
   txt(g,'BACK',x+16+(w-18)/2,y+(h-8)/2,8,'#fff','center')}
 function button(g,x,y,w,h,label,cb,opt={}){if(label==='<'&&w>=20)return backButton(g,x,y,h,cb,opt);/* small '<' arrows (team swap, colours) stay arrows */BTN.push({x,y,w,h,cb,def:opt.def,back:opt.back});/* back: the phone's back key presses this one */
   const c=opt.col||'#ffd23f';sqButton(g,x,y,w,h,c,opt.on?shade(c,-0.55):'#241640');
-  {const fs=opt.fs||8;txt(g,label,x+w/2,y+(h-fs)/2,fs,opt.tc||'#fff','center')}}
+  {let fs=opt.fs||8;while(fs>5&&label.length*fs>w-2)fs--;/* long prices in some countries */txt(g,label,x+w/2,y+(h-fs)/2,fs,opt.tc||'#fff','center')}}
 function wrap(g,s,maxW){g.font='8px '+FONT;const words=s.split(' '),lines=[];let cur='';for(const w of words){const t=cur?cur+' '+w:w;if(g.measureText(t).width>maxW&&cur){lines.push(cur);cur=w}else cur=t}if(cur)lines.push(cur);return lines}
 /* wrap, then re-wrap at the narrowest width (down to half) that needs no extra line: evens the lines out, which usually stops a lone last word */
 function wrapBal(g,s,maxW){let best=wrap(g,s,maxW);if(best.length<2)return best;for(let w=maxW-8;w>maxW*0.5;w-=8){const l=wrap(g,s,w);if(l.length>best.length)break;best=l}return best}
@@ -4685,7 +4701,7 @@ const PREM=[
   {id:'neon',name:'NEON',col:'#ff3aa0',note:'GLOWING TUBE, FLICKERS LOW'},
   {id:'gold',name:'GOLD',col:'#ffd23f',note:'POLISHED GOLD + GLINTS'}];
 const BARS={owned:LS.get('bars',[]),prices:{},
-  has(id){return PREM.some(p=>p.id===id)&&(DBG.cosAll||this.owned.includes('all')||this.owned.includes(id))},
+  has(id){return PREM.some(p=>p.id===id)&&(this.owned.includes('all')||this.owned.includes(id))},
   all(){return PREM.every(p=>this.has(p.id))},
   grant(id){if(!this.owned.includes(id)){this.owned.push(id);LS.set('bars',this.owned)}}};
 /* the style in use: only ever one the player owns */
@@ -4772,7 +4788,7 @@ function renderPremBars(g){
     sqBox(g,cx,cy,cw,ch,'rgba(20,12,44,0.85)',inUse?'#5aff8a':P.col);txt(g,P.name,cx+8,cy+5,8,'#fff');
     const tag=inUse?'IN USE':own?'OWNED':(premPrice(P.id)||'LOCKED'),tw=tag.length*6+10;sqBox(g,cx+cw-tw-5,cy+3,tw,11,'#2a1440',own?'#5aff8a':'#ffd23f');txt(g,tag,cx+cw-5-tw/2,cy+5,6,own?'#5aff8a':'#ffd23f','center',false);
     const d=premDemo(i*70);premLife(g,P.id,cx+10,cy+20,cw-20,8,d.r,d.rr,false,d.hit);premSup(g,P.id,cx+10,cy+34,96,4,d.m,false,d.full);
-    txt(g,d.m>=1?'SUPER!':'',cx+114,cy+32,6,d.m>=1?P.col:'#c8c0e8','left',false);txt(g,P.note,cx+8,cy+42,6,'#c4b9ee','left',false);
+    txt(g,d.m>=1?'SUPER!':'',cx+114,cy+32,6,d.m>=1?P.col:'#c8c0e8','left',false);txt(g,P.note,cx+8,cy+43,6,'#c4b9ee','left',false);
     BTN.push({x:cx,y:cy,w:cw,h:ch,cb:()=>{G.premView=P.id;SFX.sel()}})});
   if(BARS.all())txt(g,'YOU OWN EVERY STYLE - TAP ONE TO USE IT',W/2,198,8,'#5aff8a','center');
   else button(g,W/2-110,193,220,20,'UNLOCK ALL 6'+(premPrice('all')?'  '+premPrice('all'):''),()=>ADS.buyBars('all'),{col:'#ffd23f',def:true});
@@ -5006,16 +5022,16 @@ function renderTitle(g){
   const y=22+Math.sin(G.tick*0.05)*2;bigTxt(g,'SWIPE',W/2,y,24,'#ffffff','#ff4fa3');bigTxt(g,'STRIKE',W/2,y+28,24,'#fff6a0','#ff7a1a');
   const fadeIn=G.titleIn!=null?Math.min(1,(G.tick-G.titleIn)/14):1;g.globalAlpha=fadeIn;
   const sh=NATIVE,items=[],mb=(i,l,cb,o)=>items.push({l,cb,o:o||{}});
-  mb(0,'ARCADE',()=>{G.training=false;G.stageSel=-1;G.selMode='arcade';G.sel={p1:null,p2:null,c1:0,c2:0,info:0};arcRules()},{def:true,hint:'BEAT EVERY FIGHTER, THEN FACE THE BOSS'});
+  mb(0,'ARCADE',()=>{G.training=false;G.stageSel=-1;G.selMode='arcade';G.sel={p1:null,p2:null,c1:0,c2:0,info:0};arcRules()},{def:true,hint:'WIN 7 FIGHTS, THEN FACE THE BOSS'});
   mb(1,'VS CPU',()=>{G.training=false;G.stageSel=-1;if(LS.get('vsMode','')==='brawl'&&brawlOn()){G.sel={};brawlModeSel();go('select');return}const t=LS.get('vsTag',false);G.selMode=t?'tag':'vs';G.sel=t?{p1:null,p1b:null,p2:null,p2b:null,c1:0,c1b:0,c2:0,c2b:0,info:0}:{p1:null,p2:null,c1:0,c2:0,info:0};go('select')},{col:'#ff8a3a',hint:brawlOn()?'YOU CHOOSE: 1V1, TAG OR 4-WAY BRAWL':'YOU CHOOSE: 1V1 OR TAG'});
   mb(2,'TRAINING',()=>{G.training=true;G.selMode='training';G.stage=TRAIN_STAGE;G.stageSel=TRAIN_STAGE;G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')},{col:'#9dffcf',hint:'PRACTISE MOVES AND COMBOS, NO PRESSURE'});
   mb(3,'BONUS STAGES',()=>{G.training=false;G.selMode='bonus';G.bonusType=G.bonusType||'car';G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')},{col:'#ffd23f',hint:'QUICK CHALLENGES: SMASH THINGS UP'});
   if(sh)mb(4,'SHOP',()=>{ADS.checkPurchases();LS.set('shopSeen',true);go('shop')},{col:'#ffb84a',hint:'COSTUMES AND LIFE BARS',nw:!LS.get('shopSeen',false)});
   gmDay();mb(0,'CHAMPION CHESTS',()=>go('chests'),{col:'#2ee6c8',nw:!CHS.off&&gmReady(),hint:CHS.off?CHS_NO:gmReady()?'YOUR DAILY GEMS ARE READY!':GEM.n>=GM_CHEST||GEM.free?'YOU HAVE A CHEST TO OPEN!':'PLAY TO EARN GEMS. '+(GM_CHEST-GEM.n%GM_CHEST)+' TO THE NEXT CHEST'});gmCount(g,8,6);BTN.push({x:0,y:0,w:30+String(GEM.n).length*8,h:28,cb:()=>go('chests')});/* tap the gems: straight to the chests */
   mb(sh?5:4,'VS ONLINE',()=>{NU.err='';NU.status='';go('net')},{col:'#ff4fa3',hint:'FIGHT A FRIEND OR FIND A MATCH'});
-  mb(sh?6:5,'HOW TO PLAY',()=>go('learn'),{col:'#7fd8ff',hint:'LESSONS, MOVE LISTS AND COMBO TRIALS'});
+  mb(sh?6:5,'HOW TO PLAY',()=>go('learn'),{col:'#7fd8ff',hint:'LESSONS, CONTROLS AND COMBO TRIALS'});
   mb(0,'CUSTOMIZE',()=>{G.cusFrom=null;go('custom')},{col:'#ff7a1a',hint:'YOUR LOOKS, LIFE BARS, TITLES, WIN EFFECTS'});
-  mb(sh?7:6,'SETTINGS',()=>{G.setFrom='title';G.setWarn=null;G.setRestart=false;go('settings')},{col:'#b48cff',hint:'SOUND, CONTROLS AND BACKUP'});
+  mb(sh?7:6,'SETTINGS',()=>{G.setFrom='title';G.setWarn=null;G.setRestart=false;go('settings')},{col:'#b48cff',hint:'SOUND, SCREEN AND BACKUP'});
   MW.items=items;MW.on=!(!LS.get('tutOffered',false)&&!tutDone().some(Boolean)&&fadeIn>=1);mwDraw(g);
   updButton(g,W-96,2,92,13);
   g.globalAlpha=1;
@@ -5393,7 +5409,7 @@ function renderLearn(g){menuBg(g);
   const d=tutDone().filter(Boolean).length;
   button(g,W/2-100,58,200,26,'TUTORIAL   '+d+'/'+TUT.length,()=>go('tutsel'),{def:true});txt(g,'LEARN THE BASICS IN '+TUT.length+' SHORT LESSONS',W/2,88,8,'#c4b9ee','center');
   if(typeof renderTrialSel==='function'){button(g,W/2-100,106,200,26,'COMBO TRIALS',()=>{G.trSel=G.trSel||LS.get('tutFighter','kaito');go('trialsel')},{col:'#7fd8ff'});txt(g,'MASTER EACH FIGHTER\'S COMBOS',W/2,136,8,'#c4b9ee','center')}
-  button(g,W/2-100,154,200,26,'CONTROLS',()=>{G.howFrom='learn';go('howto')},{col:'#7fd8ff'});txt(g,'EVERY GESTURE ON ONE PAGE',W/2,184,8,'#c4b9ee','center')}
+  button(g,W/2-100,154,200,26,'CONTROLS',()=>{G.howFrom='learn';go('howto')},{col:'#7fd8ff'});txt(g,'EVERY GESTURE, PAGE BY PAGE',W/2,184,8,'#c4b9ee','center')}
 const cardObjs={};
 const RANDOM_CARD={id:'random'};
 const rndPick=(...ex)=>pick(CHARS.filter(q=>!ex.includes(q.id))).id,rndCol=n=>Math.floor(Math.random()*(n||NCOL()));
@@ -5901,8 +5917,7 @@ function renderDebug(g){dbgBg(g);const pg=G.dbgPage||1;
   else{
     row(x1,52,'HITBOXES: '+(DBG.boxes?'ON':'OFF'),DBG.boxes,false,()=>DBG.boxes=!DBG.boxes);
     row(x2,52,'FRAME INFO: '+(DBG.info?'ON':'OFF'),DBG.info,false,()=>DBG.info=!DBG.info);
-    row(x1,74,'COSTUMES: '+(DBG.cosAll?'ALL UNLOCKED':'OWNED ONLY'),DBG.cosAll,false,()=>DBG.cosAll=!DBG.cosAll);
-    button(g,x2,74,bw,17,'STUTTER LOG: '+(SL.on?'ON':'OFF'),()=>{SL.toggle();SFX.sel()},{col:SL.on?'#ff8aff':'#7fd8ff'});
+    button(g,x1,74,bw*2+(x2-x1-bw),17,'STUTTER LOG: '+(SL.on?'ON':'OFF'),()=>{SL.toggle();SFX.sel()},{col:SL.on?'#ff8aff':'#7fd8ff'});
     button(g,x1,96,bw,17,'VIEW STUTTER LOG',()=>{G.slPage=0;G.mode='dbglog';SFX.sel()},{col:'#9dffcf'});
     button(g,x2,96,bw,17,'CLEAR STUTTER LOG',()=>{SL.clear();SFX.sel()},{col:'#ff8a3a'});
     const S=SL.st;txt(g,'LOG: '+S.fights+' FIGHTS  '+S.slow+' HITCHES  WORST '+S.worst+'MS',W/2,124,8,SL.on?'#ffd8ff':'#c4b9ee','center');
@@ -6039,8 +6054,9 @@ const GM_CHEST=100,GM_DAY=100;
 const GM_EASY=[['sa','USE 5 SUPER ARTS',5],['rw','WIN 4 ROUNDS',4],['pl','FINISH 3 FIGHTS',3],['pf','WIN A PERFECT ROUND',1],['sp','USE 20 SPECIAL MOVES',20]],
   GM_HARD=[['on','WIN 2 ONLINE MATCHES',2],['ar','BEAT 3 ARCADE FIGHTS',3],['tr','CLEAR A COMBO TRIAL',1],['tg','WIN A TAG BATTLE',1],['nl','WIN, LOSE NO ROUNDS',1]];
 /* fo: free chests opened. it: chest items owned, by id. Kept twice on the phone: if one copy is damaged the other is used */
-const GEM=(()=>{const good=o=>o&&typeof o==='object'&&Number.isFinite(o.total)&&Number.isFinite(o.n)&&Array.isArray(o.ch),a=LS.get('gems',null),b=LS.get('gemsB',null),o=Object.assign({n:0,day:0,today:0,ch:[],free:0,total:0,fo:0,it:[],lm:0,id:'',oth:{},fg:0,ff:0},good(a)?a:good(b)?b:{});
-  o.it=gmItems([].concat(good(a)&&a.it||[],good(b)&&b.it||[]));if(!o.oth||typeof o.oth!=='object')o.oth={};if(!o.id)o.id=gmNewId();return o})();
+let GEM_NEW=false;/* this phone's line had no id yet */
+const GEM=(()=>{const good=o=>o&&typeof o==='object'&&Number.isFinite(o.total)&&Number.isFinite(o.n)&&Array.isArray(o.ch),far=o=>good(o)?2*o.total-o.n+(o.fo|0):-1/* earned + spent + opened only go up: the copy that is further on is the newer one */,a0=LS.get('gems',null),b0=LS.get('gemsB',null),[a,b]=far(b0)>far(a0)?[b0,a0]:[a0,b0],o=Object.assign({n:0,day:0,today:0,ch:[],free:0,total:0,fo:0,it:[],lm:0,id:'',oth:{},fg:0,ff:0},good(a)?a:good(b)?b:{});
+  o.it=gmItems([].concat(good(a)&&a.it||[],good(b)&&b.it||[]));if(!o.oth||typeof o.oth!=='object')o.oth={};if(!o.id){o.id=gmNewId();GEM_NEW=true}return o})();
 /* WHO EARNED WHAT. Every install of the game has its own line: [gems earned, gems spent, free chests earned, free chests opened]. Lines from other
    installs are kept in GEM.oth and never changed here, so two phones add up instead of one wiping out the other. This phone's own line is whatever
    is left of the totals. fg / ff: gems and free chests let off, for when two phones spent the same gems before they met */
@@ -6065,14 +6081,14 @@ const gmReady=()=>GEM.ch.some(c=>!c.c&&c.p>=c.n);
 /* progress on a challenge; returns true when this finished it */
 function gmEv(id,k=1){if(!k)return false;const c=GEM.ch.find(c=>c.id===id);if(!c||c.p>=c.n)return false;c.p=Math.min(c.n,c.p+k);return c.p>=c.n}
 /* a new match begins (also RESTART): clear the per-fighter counts. They live on the fighters, so online rollback keeps them right */
-function gmMatchStart(){GM_KEY++;G.cheat=false;for(const f of G.brawl?G.brawl.F:G.tag?G.tag.teams.flat():[G.p1,G.p2])if(f)f.nSA=f.nSP=f.nPf=0}
+function gmMatchStart(){GM_KEY++;G.cheat=false;for(const f of G.brawl?G.brawl.F:G.tag?G.tag.teams.flat():[G.p1,G.p2])if(f)f.nSA=f.nSP=f.nPf=f.nRd=0}
 /* cheats from the debug menu never earn anything */
 const gmCheatOn=()=>dbgLive()&&(DBG.me==='archon'||DBG.cpu!=='normal'||DBG.timer!=='on'||DBG.speed!==1||[].concat(DBG.life||[],DBG.meter||[]).some(v=>v!=='normal'));
 const gmCheat=()=>!!G.cheat||gmCheatOn();/* G.cheat: one was on at some moment of this match, even if it is off again now */
 /* the result screen is up: pay the match once. left = the rival walked out of a Quick Match */
 function gmMatchEnd(r,left){if(GM_DONE===GM_KEY||!G.me||G.demo||G.training||G.tut||G.trial||(G.b4&&G.b4.spec)||gmCheat())return null;GM_DONE=GM_KEY;gmDay();
   const on=!!(G.net||G.b4),me=G.me,sd=me.side,mine=G.brawl?[me]:G.tag?G.tag.teams[sd]:[me],sum=k=>mine.reduce((a,f)=>a+(f[k]|0),0),pf=sum('nPf'),
-    rw=G.brawl?(G.brawl.wins&&G.brawl.wins[me.team])|0:G.wins[sd]|0,lost=G.brawl?1:G.wins[1-sd]|0,won=!!r.won&&!r.draw;
+    rw=G.brawl?(G.brawl.wins&&G.brawl.wins[me.team])|0:(G.wins[sd]|0)+sum('nRd'),lost=G.brawl?1:(G.wins[1-sd]|0)+sum('nRd'),won=!!r.won&&!r.draw;
   let add=5+(won?5:0)+(pf?5:0);const room=Math.max(0,GM_DAY-GEM.today),full=add>room;add=Math.min(add,room);GEM.today+=add;GEM.n+=add;GEM.total+=add;
   const d=[gmEv('pl'),gmEv('sa',sum('nSA')),gmEv('sp',sum('nSP')),gmEv('rw',rw),gmEv('pf',pf),won&&on&&gmEv('on'),won&&!on&&G.selMode==='arcade'&&gmEv('ar'),won&&!!G.tag&&gmEv('tg'),won&&!lost&&!left&&gmEv('nl')].some(Boolean);
   gmSave();return{add,full,done:d}}
@@ -6111,7 +6127,7 @@ function csPack(){gmDay();trialsDone('kaito');const tr={},d=LS.get('trials',{});
     w:{at:WR.at,f:WR.fav,t:WR.tit,x:WR.fx,b:H.chest,s:H.sx,l:H.life,u:H.sup,y:H.style,p:H.prem},ark:archonOpen()?1:0,tv:LS.get('trialsV',1),tr}))}
 /* a save from a newer version of the game: use nothing from it and, above all, never write over it */
 const csNewer=o=>!!o&&typeof o==='object'&&(o.v>1||o.tv>TR_V);
-function csMerge(txt){let o;try{o=JSON.parse(txt)}catch(e){return false}if(!o||typeof o!=='object'||o.v!==1||csNewer(o))return false;gmDay();trialsDone('kaito');
+function csMerge(txt,own){let o;try{o=JSON.parse(txt)}catch(e){return false}if(!o||typeof o!=='object'||o.v!==1||csNewer(o))return false;if(!own)gmDay();trialsDone('kaito');
   const obj=v=>v&&typeof v==='object'&&!Array.isArray(v),fresh=!GEM.total&&!GEM.it.length&&!Object.keys(GEM.oth).length;
   /* gems and free chests: put the lines side by side. A save whose own sums don't add up is damaged or made up, and its gems are left out */
   if(obj(o.r)){const R={};for(const id of Object.keys(o.r).slice(0,60))if(/^[a-z0-9]{6,12}$/.test(id)&&Array.isArray(o.r[id]))R[id]=[0,1,2,3].map(i=>csNum(o.r[id][i]));
@@ -6127,26 +6143,47 @@ function csMerge(txt){let o;try{o=JSON.parse(txt)}catch(e){return false}if(!o||t
     if(o.day===GEM.day){/* today's challenges: what was claimed stays claimed after a reinstall */GEM.today=Math.min(GM_DAY,Math.max(GEM.today,csNum(o.today)));const all=()=>GEM.ch.every(c=>c.c),was=all(),his=C.length===GEM.ch.length&&C.every(x=>x[2]);
       for(const x of C){const c=GEM.ch.find(c=>c.id===x[0]);if(c){c.p=Math.min(c.n,Math.max(c.p,csNum(x[1])));if(x[2])c.c=1}}
       if(all()&&!was&&!his)GEM.free++/* the three were claimed between two phones: the chest for all three is given here, once */}
-    else if(fresh&&o.day<GEM.day)for(const x of C){/* a new phone: finished but not claimed before today */const a=GM_EASY.find(q=>q[0]===x[0]),b=GM_HARD.find(q=>q[0]===x[0]),n=a?a[2]:b?b[2]:0,g=a?20:b?30:0;if(n&&!x[2]&&csNum(x[1])>=n){GEM.n+=g;GEM.total+=g}}}
+    else if(fresh&&o.day<GEM.day){let left=3,paid=0;for(const x of C.slice(0,3)){/* a new phone: finished but not claimed before today */const a=GM_EASY.find(q=>q[0]===x[0]),b=GM_HARD.find(q=>q[0]===x[0]),n=a?a[2]:b?b[2]:x[0]==='in'?1:0,g=a?20:b?30:2;if(!n)continue;if(x[2])left--;else if(csNum(x[1])>=n){left--;paid++;GEM.n+=g;GEM.total+=g}}if(!left&&paid)GEM.free++/* all three: the free chest too */}}
   if(obj(o.w))wrMerge(o.w);
   const X=csExt();let nx=false;for(const k of Object.keys(o))if(!CS_KEYS.includes(k)&&/^[a-z][a-z0-9]{0,11}$/i.test(k)&&JSON.stringify(o[k]).length<4000&&(k in X||Object.keys(X).length<20)){X[k]=o[k];nx=true}if(nx)LS.set('csx',X);
   gmSave();if(o.ark&&!archonOpen())LS.set('archonUnlocked',true);
   if(obj(o.tr)){const src={};for(const id of trWho())if(Array.isArray(o.tr[id]))src[id]=o.tr[id].slice(0,60).map(v=>!!v);trUp(src,o.tv|0||1);
     const all=LS.get('trials',{});let ch=false;for(const id in src){const d=Array.isArray(all[id])?all[id]:[];src[id].forEach((v,i)=>{if(v&&!d[i]){d[i]=true;ch=true}});all[id]=d}if(ch)LS.set('trials',all)}
   return true}
+/* ============================ SECOND COPY ON THE PHONE ============================
+   Android can take a minute to put localStorage on the disk, and an app that is swiped away before that loses what was won in between. The same text as the
+   cloud save goes into a small database at every save, which is written straight away. When the game opens the two are combined, so neither can lose anything. */
+const KEEP2={db:null,read:false,ready:false,off:false,t:false,
+  open(){return new Promise((ok,no)=>{const q=indexedDB.open('swipestrike',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{const d=q.result;d.onversionchange=()=>d.close();d.onclose=()=>{this.db=null};ok(d)};q.onerror=q.onblocked=()=>no(q.error||new Error('blocked'))})},
+  async start(){setTimeout(()=>{this.ready=true},4000);
+    try{this.db=await this.open();const v=await new Promise((ok,no)=>{const q=this.db.transaction('kv').objectStore('kv').get('save');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});this.read=true;this.use(v)}catch(e){errLog(e,'second save')}
+    this.ready=true;if(GEM_NEW)gmSave();else this.mark()},
+  use(v){if(!v||typeof v.p!=='string')return;let o;try{o=JSON.parse(v.p)}catch(e){return}if(csNewer(o)){this.off=true;return}/* written by a newer version: leave it alone */
+    if(GEM_NEW&&!CS.did&&/^[a-z0-9]{6,12}$/.test(v.id)){GEM.id=v.id;if(!GEM.inst&&v.inst)GEM.inst=v.inst}/* same phone, same line: or its gems would count twice */
+    /* the copy is this very phone, a little further on: catch up first, and only then start a new day (which pays what was finished but not claimed) */
+    const own=v.id===GEM.id&&Number.isFinite(o.day)&&o.day>=GEM.day;
+    if(own&&o.day>GEM.day){const L=(Array.isArray(o.ch)?o.ch:[]).map(x=>{const a=GM_EASY.find(q=>q[0]===x[0]),b=GM_HARD.find(q=>q[0]===x[0]);return a||b||x[0]==='in'?{id:x[0],t:a?a[1]:b?b[1]:'CHECK IN TODAY',n:a?a[2]:b?b[2]:1,g:a?20:b?30:2,p:0,c:0}:null}).filter(Boolean);
+      GEM.day=o.day;GEM.today=0;GEM.ch=L.length===3?L:[]}
+    csMerge(v.p,own);if(own)gmDay()},
+  /* once, right after everything that is changing now has changed */
+  mark(){if(this.off||this.t||!this.read)return;this.t=true;Promise.resolve().then(()=>this.save())},
+  async save(){this.t=false;try{if(!this.db)this.db=await this.open();const v={id:GEM.id,inst:GEM.inst||'',p:csPack()};let x;try{x=this.db.transaction('kv','readwrite',{durability:'strict'})}catch(e){this.db=await this.open();x=this.db.transaction('kv','readwrite',{durability:'strict'})}
+    x.objectStore('kv').put(v,'save');x.onabort=()=>errLog(x.error||new Error('second save'),'second save')}catch(e){errLog(e,'second save')}}};
 /* what you wear: the newest choice wins, including taking something off. A phone where nothing was ever chosen just fills in the gaps */
 function wrMerge(w){const at=csNumT(w.at),typ=(v,t)=>typeof v==='string'&&itOf(v,t)?v:null,inL=(v,L,d)=>L.some(q=>q.id===v)?v:d,F={};
   if(w.f&&typeof w.f==='object')for(const id of trWho())if(Number.isInteger(w.f[id])&&w.f[id]>=0&&w.f[id]<=CIC)F[id]=w.f[id];
   const sx=w.s==='match'||w.s==='free'||typ(w.s,'bar')||PREM.some(q=>q.id===w.s)?w.s:'free';
   if(at>WR.at){WR.at=at;WR.fav=F;WR.tit=typ(w.t,'tit');WR.fx=typ(w.x,'fx');Object.assign(HUDS,{chest:typ(w.b,'bar'),prem:PREM.some(q=>q.id===w.p)?w.p:null,sx,life:inL(w.l,HUDP.life,'classic'),sup:inL(w.u,HUDP.sup,'classic'),style:inL(w.y,HUDP.style,'smooth')})}
-  else if(!WR.at&&!at){for(const id in F)if(WR.fav[id]==null)WR.fav[id]=F[id];if(!WR.tit)WR.tit=typ(w.t,'tit');if(!WR.fx)WR.fx=typ(w.x,'fx');if(!HUDS.chest&&!HUDS.prem&&HUDS.life==='classic')HUDS.chest=typ(w.b,'bar')}
+  else if(!WR.at&&!at){for(const id in F)if(WR.fav[id]==null)WR.fav[id]=F[id];if(!WR.tit)WR.tit=typ(w.t,'tit');if(!WR.fx)WR.fx=typ(w.x,'fx');if(!HUDS.chest&&!HUDS.prem&&HUDS.life==='classic'){HUDS.chest=typ(w.b,'bar');if(HUDS.sup==='classic'&&HUDS.style==='smooth'&&HUDS.sx==='free')Object.assign(HUDS,{prem:PREM.some(q=>q.id===w.p)?w.p:null,life:inL(w.l,HUDP.life,'classic'),sup:inL(w.u,HUDP.sup,'classic'),style:inL(w.y,HUDP.style,'smooth')},w.s?{sx}:{})}}
   else return;LS.set('hudStyle',HUDS);LS.set('wear',WR)}
 const csNumT=v=>Number.isFinite(v)&&v>0&&v<Date.now()+864e5?Math.floor(v):0;
 /* get Google's copies, combine them with the phone's, and send the result back if anything is different */
-async function csSync(){const A=CS.api();if(!A||CS.busy||CS.st!=='in')return;CS.busy=true;
-  try{const r=await A.load(),got=(r&&r.saves||[]).filter(x=>typeof x==='string');CS.old=got.some(x=>{try{return csNewer(JSON.parse(x))}catch(e){return false}});for(const x of got)csMerge(x);CS.dirty=false;
+/* a call to Google that never answers must not stop saving for good */
+const csT=(p,ms=30000)=>{let t;return Promise.race([p,new Promise((_,no)=>{t=setTimeout(()=>no(new Error('Google did not answer')),ms)})]).finally(()=>clearTimeout(t))};
+async function csSync(){const A=CS.api();if(!A||CS.busy||CS.st!=='in')return;if(!KEEP2.ready){CS.dirty=true;return}/* the phone's own copies come first */CS.busy=CS.did=true;
+  try{const r=await csT(A.load()),got=(r&&r.saves||[]).filter(x=>typeof x==='string');CS.old=got.some(x=>{try{return csNewer(JSON.parse(x))}catch(e){return false}});for(const x of got)csMerge(x);CS.dirty=false;
     if(CS.old){CS.ok=false;CS.dirty=true;CS.last=Date.now()+600000;CS.busy=false;return}/* saved by a newer version: leave it alone until this one is updated */const t=csPack();CS.dirty=false;
-    if(got.length!==1||got[0]!==t)await A.save({data:t,about:GEM.n+' gems, '+(GEM.free+Math.floor(GEM.n/GM_CHEST))+' chests'});CS.ok=true}
+    if(got.length!==1||got[0]!==t)await csT(A.save({data:t,about:GEM.n+' gems, '+(GEM.free+Math.floor(GEM.n/GM_CHEST))+' chests'}));CS.ok=true}
   catch(e){CS.ok=false;CS.dirty=true;errLog(e,'cloud save')}
   CS.last=Date.now()+(CS.ok?0:100000);/* no signal: try again in two minutes */CS.busy=false}
 /* ============================ CHESTS ON / OFF BY COUNTRY ============================
@@ -6169,14 +6206,14 @@ const CHS={off:false,last:0,
     try{const r=await fetch(CHS_URL,{signal:c.signal,cache:'no-store'}),L=r.ok?this.read(await r.json()):null;if(L)LS.set('chOff',L)}catch(e){}clearTimeout(tm);this.use()}};
 CHS.use();
 const CHS_NO='NOT AVAILABLE IN YOUR COUNTRY';
-/* a chest is paid for and its item given in ONE save, so closing the app half way can never take the gems without the item. Then straight to Google.
+/* a chest is paid for and its item given in ONE save, so closing the app half way can never take the gems without the item. The second copy (KEEP2) is on the disk at once. Then straight to Google.
    free = use a free chest first. Returns false if there is no chest, the item is already owned or chests are off in this country */
 function gmOpen(id){if(CHS.off)return false;const it=gmItems(GEM.it.concat(id)),k=['n','free','fo','it'],b=k.map(q=>GEM[q]);if(GEM.it.includes(id)||!it.includes(id))return false;if(GEM.free>0){GEM.free--;GEM.fo++}else if(GEM.n>=GM_CHEST)GEM.n-=GM_CHEST;else return false;GEM.it=it;
   if(!gmSave()){/* nothing was written: the chest stays shut and keeps its gems */k.forEach((q,i)=>GEM[q]=b[i]);LS.set('gems',GEM);LS.set('gemsB',GEM);return false}csSync();return true}
 /* Android can copy the game's storage to a new phone. The install time then no longer matches, so the copy starts a line of its own */
 function gmInst(t){if(!t||GEM.inst===t)return;if(GEM.inst){GEM.oth[GEM.id]=gmRow();GEM.id=gmNewId()}GEM.inst=t;gmSave()}
-async function csCheck(){const A=CS.api();if(!A)return;try{const s=await A.status();gmInst(s.inst);CS.st=!s.on?'off':s.in?'in':'out';if(CS.st==='in'&&(CS.dirty||!CS.ok))await csSync()}catch(e){errLog(e,'cloud save')}}
-async function csSignIn(){const A=CS.api();if(!A||CS.busy)return;CS.busy=true;let ok=false;try{ok=!!(await A.signIn()).in}catch(e){errLog(e,'cloud save')}CS.busy=false;if(ok){CS.st='in';await csSync()}else CS.msg=G.tick+240}
+async function csCheck(){const A=CS.api();if(!A)return;try{const s=await csT(A.status());gmInst(s.inst);CS.st=!s.on?'off':s.in?'in':'out';if(CS.st==='in'&&(CS.dirty||!CS.ok))await csSync()}catch(e){errLog(e,'cloud save')}}
+async function csSignIn(){const A=CS.api();if(!A||CS.busy)return;CS.busy=true;let ok=false;try{ok=!!(await csT(A.signIn(),120000)).in}catch(e){errLog(e,'cloud save')}CS.busy=false;if(ok){CS.st='in';await csSync()}else CS.msg=G.tick+240}
 /* ============================ BACKUP FILE / CODE (no account needed) ============================
    The same data as the cloud save, as text the player keeps wherever they like. Restoring goes through csMerge, so it only ever adds.
    SSB1.<data>.<check>: the check catches a code that lost a piece on the way. Bought items are never in it. */
@@ -6340,13 +6377,13 @@ function chestCard(g,i,K,t){const e=1-Math.pow(1-clamp(t/18,0,1),3),n=GEM.it.fil
   button(g,208,191,168,18,'DONE',()=>{OP.it=null;go('chests');keepAsk()},{col:'#7fd8ff',back:true});
   txt(g,CS.st==='in'&&CS.ok?'SAVED TO GOOGLE':'KEEP IT SAFE: SETTINGS > BACKUP',292,214,CS.st==='in'&&CS.ok?7:5.5,CS.st==='in'&&CS.ok?'#5aff8a':'#ffb070','center')}
 /* leaving the first reveal: ask once to back up. next: what the button was going to do. Anyone signed in to Google or with a backup already is not asked */
-function keepAsk(next){if(CS.st==='in'||LS.get('bk',null)||LS.get('bkAsk',false)){if(next)next();return}LS.set('bkAsk',true);G.ask={keep:true,mode:G.mode,next,t:G.tick}}
+function keepAsk(next){if(CS.st==='in'||LS.get('bk',null)||LS.get('bkAsk',false)){if(next)next();return}G.ask={keep:true,mode:G.mode,next,t:G.tick}}
 function renderKeep(g,A){const n=CS.st==='in',o=CS.st==='out',ok=n&&!CS.busy&&CS.ok,h=n?92:o?136:112,y=Math.round(H/2-h/2);let by=y+58;sqBox(g,W/2-150,y,300,h,'#1a1036','#5aff8a',2);bigTxt(g,'KEEP YOUR ITEMS SAFE',W/2,y+17,12,'#ffffff','#5aff8a');
-  const no=()=>{G.ask=null;SFX.sel();if(A.next)A.next()},b=(l,f,p)=>{button(g,W/2-100,by,200,20,l,f,p);by+=24;if(G.tick-A.t<15)BTN.length=0/* a double tap on the button before must not land here */};
+  const no=()=>{LS.set('bkAsk',true);G.ask=null;SFX.sel();if(A.next)A.next()},b=(l,f,p)=>{button(g,W/2-100,by,200,20,l,f,p);by+=24;if(G.tick-A.t<15)BTN.length=0/* a double tap on the button before must not land here */};
   if(n){txt(g,CS.busy?'SAVING...':ok?'SAVED TO GOOGLE':CS.old?'UPDATE THE GAME TO SAVE':'NO SIGNAL. IT WILL SAVE LATER',W/2,y+38,8,ok?'#5aff8a':'#ffb070','center');b('OK',no,{def:true});return}
   txt(g,'THEY ARE ONLY ON THIS DEVICE.',W/2,y+31,8,'#fff','center');txt(g,'A BACKUP LETS YOU GET THEM BACK.',W/2,y+43,8,'#fff','center');
   if(o)b(CS.busy?'ONE MOMENT...':G.tick<CS.msg?'NOT SIGNED IN':'SAVE TO GOOGLE',csSignIn,{col:'#5aff8a',def:true});
-  b('OTHER BACKUP',()=>{G.ask=null;OP.it=null;G.bkFrom='chests';G.mode='backup';SFX.sel()},{col:'#ffd23f',def:!o});b('NOT NOW',no,{col:'#7fd8ff'})}
+  b('OTHER BACKUP',()=>{LS.set('bkAsk',true);G.ask=null;OP.it=null;G.bkFrom='chests';G.mode='backup';SFX.sel()},{col:'#ffd23f',def:!o});b('NOT NOW',no,{col:'#7fd8ff'})}
 /* CHAMPION CHESTS: the front page */
 function renderChests(g){gmDay();menuBg(g);bigTxt(g,'CHAMPION CHESTS',188,13,14);gmPurse(g);button(g,6,4,56,14,'<',()=>go('title'),{def:true});
   if(CHS.off){/* not in this country: nothing to open, everything kept */sqBox(g,32,36,320,136,'#1a1236','#7fd8ff',2);gmHalo(g,W/2,88,56,'#7fd8ff','44');gmChest(g,W/2,112,1,false);
@@ -6369,7 +6406,7 @@ function renderDaily(g){gmDay();menuBg(g);bigTxt(g,'DAILY CHALLENGES',188,13,13)
   const all=GEM.ch.every(c=>c.c);sqBox(g,8,132,368,46,'#2a1a30','#ffc02e',2);gmHalo(g,42,156,34,'#ffc02e','70');gmChest(g,42,172,.6,false);txt(g,all?'ALL 3 DONE!':'FINISH ALL 3',82,140,8,'#ffc02e');txt(g,CHS.off?'ANY CHEST YOU EARN IS KEPT SAFE':all?'FREE CHAMPION CHEST SAVED':'GET A FREE CHAMPION CHEST',82,153,8,'#fff');for(let i=0;i<3;i++)sqBox(g,82+i*16,165,12,8,GEM.ch[i].c?'#5aff8a':'#0c0720',GEM.ch[i].c?'#5aff8a':'#5a5080');
   const m=1440-Math.floor(((Date.now()-new Date().getTimezoneOffset()*60000)%864e5)/6e4);txt(g,'NEW CHALLENGES IN '+Math.floor(m/60)+'H '+m%60+'M',W/2,187,8,'#7fd8ff','center');txt(g,(G.tick>>8)%2?'MISSED A DAY? NO PROBLEM, NOTHING IS LOST':'GEMS FROM MATCHES TODAY: '+GEM.today+'/'+GM_DAY,W/2,203,8,'#c4b9ee','center')}
 function renderResult(g){
-  const r=G.result;r.t++;g.fillStyle=`rgba(6,3,16,${Math.min(0.75,r.t/40)})`;g.fillRect(0,0,W,H);/* paid before any button is there to be tapped. Online waits a little longer, until the last moves are certain */if(r.t>=(G.net||G.b4?45:30)&&!r.gmChk){r.gmChk=true;try{r.gem=gmMatchEnd(r)}catch(e){errLog(e,'gems')}}if(r.gem)gmStrip(g,r);if(r.t<30||!r.gmChk)return;
+  const r=G.result;r.t++;g.fillStyle=`rgba(6,3,16,${Math.min(0.75,r.t/40)})`;g.fillRect(0,0,W,H);/* paid before any button is there to be tapped. Online waits a little longer, until the last moves are certain */if(r.t>=(G.net||G.b4?45:30)&&!r.gmChk){r.gmChk=true;if(!G.training&&!(G.b4&&G.b4.spec)&&ADS.mk!==GM_KEY){ADS.mk=GM_KEY;ADS.matches++}/* once a match, and not for watching */try{r.gem=gmMatchEnd(r)}catch(e){errLog(e,'gems')}}if(r.gem)gmStrip(g,r);if(r.t<30||!r.gmChk)return;
   const champ=!G.net&&G.selMode==='arcade'&&r.won&&G.ladderIdx>=G.ladder.length;const opp=G.me===G.p2?G.p1:G.p2,w0=r.brawl&&G.brawl?(r.won?G.me:G.brawl.F.find(f=>f.team===G.brawl.winTeam)||opp):r.won?(G.me||G.p1):opp;
   let wB=null;if(G.b4&&G.b4.F){const B=G.b4;if(r.brawl&&G.brawl)wB=G.brawl.F.find(f=>f.team===G.brawl.winTeam)||null;else{const need=matchRules().need,wi=B.forfeitW!=null?B.forfeitW:G.wins[0]>=need?0:G.wins[1]>=need?1:-1;if(wi>=0)wB=rmF(wi)}}
   const w=wB||w0||G.p1,spec=G.b4&&G.b4.spec;
@@ -6398,7 +6435,7 @@ function renderResult(g){
     G.sel={p1:null,p2:null,c1:0,c2:0,info:0};go('select')})),{col:'#7fd8ff'});
   b('MAIN MENU',()=>askMenu(()=>ADS.gate(()=>{newDemo();go('title')})),{col:'#ff4a4a',back:true});
 }
-function renderAdBreak(g){if(!ADS.brk)return;BTN.length=0;g.fillStyle='rgba(4,2,12,0.86)';g.fillRect(0,0,W,H);sqBox(g,W/2-104,84,208,50,'#1a1036','#ffd23f',2);bigTxt(g,'AD BREAK',W/2,101,14,'#fff6a0','#ff7a1a');txt(g,'THEN BACK TO THE MENU',W/2,117,8,'#c4b9ee','center')}
+function renderAdBreak(g){if(!ADS.lock())return;const F=!ADS.brk;BTN.length=0;g.fillStyle='rgba(4,2,12,0.86)';g.fillRect(0,0,W,H);sqBox(g,W/2-104,84,208,50,'#1a1036','#ffd23f',2);bigTxt(g,F?'ONE MOMENT':'AD BREAK',W/2,101,14,'#fff6a0','#ff7a1a');txt(g,F?'OPENING PRIVACY CHOICES':'THEN BACK TO THE MENU',W/2,117,8,'#c4b9ee','center')}
 function renderOverlay(){
   const g=ox,now=performance.now();
   /* the touch layer covers the whole screen: when there is nothing on it, it is hidden and left alone, so the phone does not have to blend an empty full-screen layer every frame */
@@ -7162,10 +7199,10 @@ function netRecoverTick(N){const now=performance.now(),quiet=now-N.lastRecv;
    Online the match can't stop (the rival is still playing) - only the sound goes quiet. Two sources because Android WebViews
    don't always fire visibilitychange: the Capacitor App plugin reports the real app state. */
 let BG_HIDDEN=false;
-function appHidden(h){if(h===BG_HIDDEN)return;BG_HIDDEN=h;SC.drag=null;MW.drag=null;/* the finger that was down is not coming back */try{b4Away(h)}catch(e){}if(!h){UPD.check(false);csCheck();CHS.use();CHS.check()}else if(CS.dirty)csSync();
+function appHidden(h){if(h===BG_HIDDEN)return;BG_HIDDEN=h;SC.drag=null;MW.drag=null;for(const r of IN.right.values())if(r.trail)r.trail.end=performance.now();IN.left=IN.l2=null;IN.right.clear();/* the fingers that were down are not coming back */try{b4Away(h)}catch(e){}if(!h){UPD.check(false);csCheck();CHS.use();CHS.check()}else if(CS.dirty)csSync();
   if(h){if(!G.net&&!G.demo&&!G.paused&&(G.mode==='fight'||(G.mode==='bonus'&&G.bonus&&!G.bonus.res)))G.paused=true;
     try{if(AC&&AC.state==='running')AC.suspend()}catch(e){}}
-  else{if(!(typeof ADS!=='undefined'&&ADS.busy)){try{if(AC&&AC.state!=='running')AC.resume()}catch(e){}}
+  else{if(!(typeof ADS!=='undefined'&&ADS.ad)){try{if(AC&&AC.state!=='running')AC.resume()}catch(e){}}
     netWake()}}
 document.addEventListener('visibilitychange',()=>appHidden(document.hidden));
 window.addEventListener('pagehide',()=>appHidden(true));window.addEventListener('pageshow',()=>appHidden(document.hidden));
@@ -7173,13 +7210,13 @@ try{const A=CP('App');if(A&&A.addListener)A.addListener('appStateChange',st=>app
 if(CP('CloudSave')){setTimeout(csCheck,2500);setInterval(()=>{if(!BG_HIDDEN&&CS.st==='in'&&CS.dirty&&G.mode!=='fight'&&Date.now()-CS.last>20000)csSync()},5000)}
 /* Android back key: closes the move list, pauses or unpauses a fight, presses the screen's own back button, and on the title screen sends the app to the background (never quits mid-game) */
 function onHwBack(){try{
-  if(ADS.brk)return;
+  if(ADS.lock())return;
   if(TR.on)return;/* a second press while the screens are changing would act on a screen you can't see yet (from the title it closes the game) */
-  if(G.ask){const n=G.ask.next;G.ask=null;SFX.sel();if(n)n();return}
+  if(G.ask){const n=G.ask.next;if(G.ask.keep)LS.set('bkAsk',true);G.ask=null;SFX.sel();if(n)n();return}
   if(panel.style.display==='flex'){const x=document.getElementById('nx');if(x)x.click();else hidePanel();SFX.sel();return}/* the JOIN WITH CODE box closes first */
   if(G.mode==='b4lobby'&&G.b4&&G.b4.setOpen){G.b4.setOpen=false;SFX.sel();return}
   if(G.ml){G.ml=null;SFX.sel();return}
-  const fightish=(G.mode==='fight'||G.mode==='bonus')&&!G.demo&&!G.result;
+  const fightish=(G.mode==='fight'||G.mode==='bonus')&&!G.demo&&!G.result&&!(G.mode==='bonus'&&G.bonus&&G.bonus.res);
   if(fightish){if(!G.paused){if(G.rec)recStop();G.paused=true;SFX.sel()}else if(G.pauseSub==='trial')trialSetLeave();else if(G.pauseSub){G.pauseSub=null;SFX.sel()}else{G.paused=false;SFX.sel()}return}
   if(G.mode==='howto'&&G.howFrom==='pause'){G.mode='fight';return}
   const b=[...BTN].reverse().find(q=>q.back);if(b){b.cb();return}
@@ -8049,7 +8086,7 @@ addEventListener('error',ev=>{if(ev&&ev.error)errLog(ev.error,'event')});addEven
 function frame(now){try{frame0(now)}catch(e){frameErr(e,'loop')}requestAnimationFrame(frame)}
 function frame0(now){const slGap=now-last;let slSim=0,slDraw=0,slCrt=0;if(SET.crt&&CRT.ok)CRT.__pending=true;G.fpsAvg=lerp(G.fpsAvg||16.7,Math.min(100,now-last),0.05);acc+=Math.min(100,now-last);last=now;let n=0;const cap=(G.net&&G.net.live)||(G.b4&&G.b4.N)?10:4;/* online: catch up fully after a slow frame, otherwise the rival has to wait for us */{const t0=performance.now();while(acc>=1000/60&&n<cap){if(!window.__freeze&&dbgStepOK()){try{step();frame.badS=0}catch(e){frameErr(e,'step')}}acc-=1000/60;n++}if(n)PF.m('sim',t0);slSim=performance.now()-t0}if(n>=cap)acc=0;/* 90Hz and 120Hz screens: nothing has moved between game ticks, so the picture is only redrawn when a tick ran */if(n>0||!frame.drawn){frame.drawn=true;liteWatch();const t0=performance.now();try{render();frame.badR=0}catch(e){frameErr(e,'draw')}PF.m('all',t0);slDraw=performance.now()-t0;FPSC.n++;if(now-FPSC.t>=500){FPSC.v=Math.round(FPSC.n*1000/(now-FPSC.t));FPSC.n=0;FPSC.t=now}const t1=performance.now();CRT.draw();slCrt=performance.now()-t1}if(SL.on)try{SL.frame(now,slGap,slSim,slDraw,slCrt,n)}catch(e){}}
 function boot(){ADS.init();setTimeout(()=>UPD.check(true),3000);setTimeout(()=>CHS.check(),4000);resize();CRT.resize();STAGES=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14].map(buildStage);try{document.fonts&&document.fonts.ready.then(()=>{STAGES[TRAIN_STAGE]=buildStage(TRAIN_STAGE)})}catch(e){}newDemo();requestAnimationFrame(frame)}
-if(document.fonts&&document.fonts.load){Promise.race([document.fonts.load('8px "Press Start 2P"'),new Promise(r=>setTimeout(r,1500))]).then(boot,boot)}else boot();
+if(document.fonts&&document.fonts.load){const S=KEEP2.start();Promise.race([Promise.all([document.fonts.load('8px "Press Start 2P"'),S]),new Promise(r=>setTimeout(r,1500))]).then(boot,boot)}else{KEEP2.start();boot()}
 window.__G=G;
 
 /* TEST PAGE ONLY: ?gems gives enough gems for every chest */
@@ -8066,7 +8103,10 @@ if(on&&G.mode!=='fight'&&G.mode!=='vs'||on===3&&G.phase==='intro'){on=0;b.style.
 
 /* TEST PAGE ONLY: ?ads shows a pretend ad where a real one would come. No waiting between them except the 2 matches */
 if(location.search.includes('ads')){ADS.ok=true;ADS.interReady=true;ADS.interAt=Date.now();ADCFG.minGapMs=0;ADS.load=()=>{ADS.interReady=true;ADS.interAt=Date.now()};
-ADS.show=()=>{const d=document.createElement('div');d.id='fakeAd';d.style.cssText='position:fixed;inset:0;z-index:99999;background:#fff;color:#222;display:flex;flex-direction:column;align-items:center;justify-content:center;font:bold 22px sans-serif;gap:18px';d.innerHTML='PRETEND AD<button style="font:bold 18px sans-serif;padding:12px 26px">X  CLOSE</button>';for(const e of['pointerdown','pointerup','pointermove'])d.addEventListener(e,ev=>ev.stopPropagation());d.querySelector('button').addEventListener('click',()=>{d.remove();ADS.done()});document.body.appendChild(d)}}
+ADS.show=()=>{ADS.shown=Date.now();const d=document.createElement('div');d.id='fakeAd';d.style.cssText='position:fixed;inset:0;z-index:99999;background:#fff;color:#222;display:flex;flex-direction:column;align-items:center;justify-content:center;font:bold 22px sans-serif;gap:18px';d.innerHTML='PRETEND AD<button style="font:bold 18px sans-serif;padding:12px 26px">X  CLOSE</button>';for(const e of['pointerdown','pointerup','pointermove'])d.addEventListener(e,ev=>ev.stopPropagation());d.querySelector('button').addEventListener('click',()=>{d.remove();ADS.done()});document.body.appendChild(d)}}
+
+/* TEST PAGE ONLY: ?unlock shows every costume and premium bar as owned */
+if(location.search.includes('unlock')){COS.owned=COS_SETS.map(P=>P.key+'all');BARS.owned=['all']}
 </script>
 </body>
 </html>
