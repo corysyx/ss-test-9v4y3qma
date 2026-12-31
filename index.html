@@ -4221,15 +4221,16 @@ function classify(pts,dur){
   if(Math.abs(dy)>Math.abs(dx)*1.1)return dy<0?'U':'D';
   return Math.sign(dx)===fac?'H':'P';
 }
-/* TAP A SUPER BAR: with a full bar, a quick tap on either bar at the bottom does YOUR super (the same move as two fingers, so nothing changes online).
+/* TAP A SUPER BAR: with a full bar, a quick tap on either bar at the bottom (in Brawl: on the bars along the top) does YOUR super (the same move as two fingers, so nothing changes online).
    Only a tap counts: moving, swiping or holding from there works as always. The bar must have been full for a moment, so the last punch of a combo
    that fills it is not taken for a super. */
-const SUPT={since:0,tx:0,last:0,ready(){const m=G.me||G.p1;return!!(inFightControls()&&!G.demo&&m&&m.moves&&m.moves.SU&&m.meter>=100&&!m.ko&&!(G.b4&&G.b4.spec)&&(G.mode==='bonus'||G.phase==='fight'))},
+const SUPT={since:0,bx:[],les(){return!!G.tut&&TUT[G.tut.i].g[0][0]==='two'},/* the SUPER lesson: the only place that says where to tap */
+  ready(){const m=G.me||G.p1;return!!(inFightControls()&&!G.demo&&m&&m.moves&&m.moves.SU&&m.meter>=100&&!m.ko&&!(G.b4&&G.b4.spec)&&(G.mode==='bonus'||G.phase==='fight'))},
   on(){return this.since>0&&performance.now()-this.since>250&&this.ready()},
-  at(p){if(p.y<H-26||p.y>H+14)return false;return p.x>=-14&&p.x<=112||(G.mode!=='bonus'&&p.x>=W-112&&p.x<=W+14)},
-  draw(g){const m=G.me||G.p1;if(!m||m.meter<100||G.demo)this.tx=0;if(!this.ready()){this.since=0;return}if(!this.since)this.since=this.last=performance.now();const t=performance.now(),k=.6+.4*Math.sin(t/110),br=!!G.brawl;this.tx+=Math.min(100,t-this.last);this.last=t;const w=this.tx<3000;/* the word TAP shows for 3 seconds each time the bar fills (pausing does not bring it back); the glow stays */
-    for(const x of G.mode==='bonus'?[10]:[10,W-106]){if(br&&w)sqBox(g,x-3,H-16,102,14,'rgba(20,10,30,0.8)');g.save();g.globalAlpha=k;sqBox(g,x-4,H-16,104,br?14:12,null,'#ffd23f',2);g.restore();
-      if(!w)continue;if(br)txt(g,'TAP: SUPER',x+48,H-13,8,'#fff6a0','center');else txt(g,'TAP',x+48,H-26,8,'#fff6a0','center')}}};
+  at(p){if(G.brawl)return p.y>=-14&&p.y<=(G.brawl.rule==='time'?43:33)&&this.bx.some(x=>p.x>=(x<9?-14:x)&&p.x<=(x>W-95?W+14:x+81));/* Brawl: the boxes along the top (81 wide), with a gap before the timer so a missed PAUSE is never a super, and not on an empty place */
+    if(p.y<H-26||p.y>H+14)return false;return p.x>=-14&&p.x<=112||(G.mode!=='bonus'&&p.x>=W-112&&p.x<=W+14)},
+  draw(g){if(!this.ready()){this.since=0;return}if(!this.since)this.since=performance.now();
+    if(this.les()&&!G.tut.done&&!G.banner&&!G.cine&&!G.superFlash){const b=Math.floor(G.tick/16)%2,tag=(cx2,t)=>{const w2=t.length*8+14;sqBox(g,cx2-w2/2,H-43,w2,15,'#120a16','#fff6a0',1);txt(g,t,cx2,H-39,8,'#fff6a0','center');g.fillStyle='#120a16';for(let i=0;i<7;i++)g.fillRect(cx2-7+i,H-28+b+i,14-i*2,1);g.fillStyle='#fff6a0';for(let i=0;i<5;i++)g.fillRect(cx2-5+i,H-28+b+i,10-i*2,1)};tag(58,'TAP HERE');tag(W-58,'OR HERE')}}};
 function inFightControls(){return(G.mode==='fight'&&!G.paused&&!G.result)||(G.mode==='bonus'&&G.bonus&&!G.bonus.res&&!G.paused)}
 function onDown(e){
   e.preventDefault();if(ADS.brk)return;initAudio();if(e.pointerType==='touch')IN.touch=true;
@@ -4535,7 +4536,7 @@ function nstRoll(){const now=performance.now();if(now-NST.t>=1000){NST.o={rb:NST
    Signal bars + round-trip time; underneath D = input delay in frames, RB = longest rollback in the last second (frames) */
 function netPing(){const B=G.b4;if(B&&B.L){if(B.host){const f=B.cfg?B.cfg.who:[],p=B.guests.filter(g=>g.id&&!g.dead&&(f.includes(g.id)||!f.length)).map(g=>g.ping|0);return p.length?Math.max(...p):B.guests.reduce((a,g)=>Math.max(a,g.ping|0),0)}return((rmMem(B.L,B.id)||{}).ping)|0}return G.net?G.net.ping|0:0}
 function renderNetBadge(g){if(!(G.net||(G.b4&&G.b4.cfg))||SET.netHud===false||G.mode!=='fight'||G.result||G.paused)return;nstRoll();
-  const B=G.b4,N=B?B.N:G.net,ms=netPing(),w=60,h=17,x=Math.round(W/2-w/2),y=H-19;/* fits between the two SUPER! labels */
+  const B=G.b4,N=B?B.N:G.net,ms=netPing(),w=54,h=17,x=Math.round(W/2-w/2),y=H-19;/* fits between the two SUPER! labels */
   sqBox(g,x,y,w,h,'rgba(10,6,24,0.45)','rgba(180,140,255,0.35)');g.save();g.translate(x+4,y+4);g.scale(0.65,0.9);sigBars(g,0,0,ms||1);g.restore();
   txt(g,ms?ms+'MS':'PING..',x+w-4,y+2,6,'#ffffff','right',false);
   txt(g,B&&B.S?'WATCH':'D'+(N&&N.delay|0)+' RB'+NST.o.rbF,x+w-4,y+9,6,'#9dffcf','right',false)}
@@ -4639,8 +4640,33 @@ function hudSuper(g,x,y,w,h,m,right,full){const S=supSel();if(S.p){premBar(g,S.p
       g.fillStyle='rgba(255,255,255,'+(0.18+0.18*Math.sin(G.tick*0.3))+')';g.fillRect(fx,y,ww,h)}}
   if(cel)hudCel(g,x,y,w,h,ww,right);hudSegs(g,x,y,w,h,4)}
 function hudLabel(full){const S=supSel();if(!S.f)return full?(G.tick%10<5?'#ffffff':S.p?premP(S.p).col:S.c.tc):'#c8c0e8';const P=S.f;if(P.id==='classic')return full?'#ffd23f':'#a8c4ff';return full?(G.tick%10<5?'#ffffff':P.su):P.sa}
-/* the full-bar glow around a full super meter (not on classic) */
-function hudGlow(g,x,y,w,h,full){const S=supSel();if(!full||S.p||S.f&&S.f.id==='classic')return;const P=S.c?{ub:S.c.tc}:S.f;g.save();g.globalAlpha=0.35+0.25*Math.sin(G.tick*0.3);sqBox(g,x-3,y-3,w+6,h+6,null,P.ub,2);g.restore()}
+/* THE SUPER GLOW: a crisp pixel outline round a full super bar, painted from the bar's own colours, so any style (new ones too) gets a matching one.
+   Each look is painted once and then only copied, so it costs one or two small picture copies a frame. */
+const SGL={C:new Map(),
+  /* the bar's colours along its length: top half and bottom half, w values each */
+  cols(S,w,h){const c=mkCanvas(w,h),q=c.getContext('2d',{willReadFrequently:true}),kt=G.tick;if(S.p){G.tick=137;try{premIn(q,S.p,0,0,w,h,1,false,false,'sup')}finally{G.tick=kt}}else if(S.c)q.drawImage(chBarPic(S.c,w,h),0,0);
+    else if(S.f.id==='classic'){q.fillStyle='#ffd23f';q.fillRect(0,0,w,h)}else{q.fillStyle=plin(q,0,w,false,[S.f.ua,S.f.ub]);q.fillRect(0,0,w,h)}
+    const d=q.getImageData(0,0,w,h).data,m=h>>1,o=[[],[]];for(let k=0;k<2;k++)for(let x=0;x<w;x+=2){let a=[0,0,0],n=0;for(let y=k?m:0;y<(k?h:m);y++)for(let u=x;u<Math.min(w,x+2);u++){const p=(y*w+u)*4;for(let z=0;z<3;z++)a[z]+=d[p+z];n++}a=this.lift(a.map(v=>v/n));o[k].push(a,a)}return o},
+  lum(c){const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2])},
+  mix(c,t,k){return c.map((v,i)=>v+(t[i]-v)*k)},
+  /* too dark to see? brighter bit by bit, just until it stands out; once a colour is at full strength it goes towards white */
+  lift(c,to=.27){for(let i=0;i<60&&this.lum(c)<to;i++){const m=Math.max(...c);c=m<250?c.map(v=>Math.min(255,(v+1)*1.06)):this.mix(c,[255,255,255],.05)}return c},
+  /* two pictures of the same outline: normal and bright. The shape grows out of the bar's frame one pixel at a time, so it keeps the frame's corners */
+  make(S,w,h,big){const P=big?5:2,cw=w+P*2+4,ch=h+P*2+4,f=big?2:1,c0=mkCanvas(cw,ch),q=c0.getContext('2d',{willReadFrequently:true});sqBox(q,P+2-f,P+2-f,w+f*2,h+f*2,'#fff');
+    const D=q.getImageData(0,0,cw,ch).data;let M=new Uint8Array(cw*ch);for(let i=0;i<M.length;i++)M[i]=D[i*4+3]>110?1:0;const st=HUDS.style,L=[0];const lay=new Uint8Array(cw*ch);
+    for(let k=1;k<=(big?3:2);k++){const N=M.slice();for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){const i=y*cw+x;if(M[i])continue;const at=(a,b)=>a>=0&&b>=0&&a<cw&&b<ch&&M[b*cw+a];if(at(x-1,y)||at(x+1,y)||at(x,y-1)||at(x,y+1)||k===2&&big&&(at(x-1,y-1)||at(x+1,y-1)||at(x-1,y+1)||at(x+1,y+1))){N[i]=1;lay[i]=k}}M=N}
+    const [T,B]=this.cols(S,w,Math.max(4,h)),out=[],ink=[18,10,22],W1=[255,255,255];for(let v=0;v<2;v++){const c=mkCanvas(cw,ch),g=c.getContext('2d'),im=g.createImageData(cw,ch);
+      for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){const i=y*cw+x,k=lay[i];if(!k)continue;const bx=clamp(x-P-2,0,w-1),top=y<ch/2;let col=(top?T:B)[bx],key=big?k===3:k===2;
+        const side=x<P+2-f||x>=P+2+w+f;if(st==='seg'&&!side&&!key){const s=w/4,e=(x-P-2)%s;if(x-P-2>2&&x-P-2<w-2&&(e<1||e>=s-1))key=true}
+        if(key)col=ink;else{if(st==='cel')col=y<P+2-f?this.mix(col,W1,.5):y>=P+2+h+f?this.lift(this.mix(col,ink,.18),.24):col;else col=k===1?this.mix(col,W1,.25):col;if(v)col=this.mix(col,W1,.3)}
+        const p=i*4;im.data[p]=col[0];im.data[p+1]=col[1];im.data[p+2]=col[2];im.data[p+3]=key?(st==='cel'?255:215):255}
+      g.putImageData(im,0,0);out.push(c)}return{a:out[0],b:out[1],o:P+2}},
+  /* gentle pulse in four pixel-art steps, a little slower than once a second; it never goes dim */
+  /* asked for on the first frame of a fight, so there is no hitch when a bar fills */
+  pic(w,h,big,S=supSel()){const k=(S.p||(S.c&&S.c.id)||S.f.id)+HUDS.style+w+'x'+h+(big?'b':'');let p=this.C.get(k);if(!p){p=this.make(S,w,h,big);this.C.set(k,p)}return p},
+  draw(g,x,y,w,h,right,big,S){const p=this.pic(w,h,big,S);
+    const t=G.tick%72,s=Math.floor((t<36?t:71-t)/9),sm=g.imageSmoothingEnabled,go=c=>{if(right){g.save();g.translate(x+w+p.o,y-p.o);g.scale(-1,1);g.drawImage(c,0,0);g.restore()}else g.drawImage(c,x-p.o,y-p.o)};g.imageSmoothingEnabled=false;go(p.a);if(s){const ga=g.globalAlpha;g.globalAlpha=ga*s/3;go(p.b);g.globalAlpha=ga}g.imageSmoothingEnabled=sm}};
+function hudGlow(g,x,y,w,h,full,right){if(full)SGL.draw(g,x,y,w,h,right,true);else SGL.pic(w,h,true)}
 
 /* ============================ PREMIUM BAR STYLES (DLC) ============================
    Six animated looks for the life bar, super bar and timer. One style covers all three. Looks only: nothing here is read
@@ -4720,7 +4746,7 @@ function premFlush(g){if(!PREMQ.length)return;for(const q of PREMQ)premOut(g,...
 /* a whole bar drawn on its own (shop previews): frame, empty part, red chip, fill, outside parts */
 function premLife(g,id,x,y,w,h,r,rr,right,ev){sqBox(g,x-2,y-2,w+4,h+4,'#120a16');g.save();sqPath(g,x,y,w,h);g.clip();hudSpan(g,x,y,w,h,Math.max(r,rr),1,right,'#4a1020');hudSpan(g,x,y,w,h,r,Math.max(r,rr),right,'#ff3030');premIn(g,id,x,y,w,h,r,right,r<0.25,'life');g.restore();
   if(!SET.lite)premOut(g,id,x,y,w,h,r,right,r<0.25,'life',ev)}
-function premSup(g,id,x,y,w,h,m,right,ev){const full=m>=1;sqBox(g,x-2,y-2,w+4,h+4,'#120a16');g.save();sqPath(g,x,y,w,h);g.clip();hudSpan(g,x,y,w,h,m,1,right,'#101a40');premIn(g,id,x,y,w,h,m,right,full,'sup');g.restore();if(!SET.lite)premOut(g,id,x,y,w,h,m,right,full,'sup',ev)}
+function premSup(g,id,x,y,w,h,m,right,ev){const full=m>=1;if(full)SGL.draw(g,x,y,w,h,right,true,{p:id});sqBox(g,x-2,y-2,w+4,h+4,'#120a16');g.save();sqPath(g,x,y,w,h);g.clip();hudSpan(g,x,y,w,h,m,1,right,'#101a40');premIn(g,id,x,y,w,h,m,right,full,'sup');g.restore();if(!SET.lite)premOut(g,id,x,y,w,h,m,right,full,'sup',ev)}
 const premDemo=(ph)=>{const t=G.tick,p=((t+ph)%640),k=Math.min(7,Math.floor(p/75)),r=p>600?1:1-0.12*k,cp=p-k*75,prev=k?1-0.12*(k-1):1;
   const q=(t+ph)%300;return{r,rr:p>600?1:(cp<20?prev:cp<36?prev-(prev-r)*(cp-20)/16:r),m:Math.min(1,q/190),hit:k>0&&p<=600?cp:1e9,full:q>=190?q-190:1e9}};
 const premPrice=id=>BARS.prices[id==='all'?BARS_ALL:BARS_PREFIX+id]||'';
@@ -4731,7 +4757,7 @@ function renderPremBars(g){
     const a=premDemo(0),b=premDemo(200);premLife(g,P.id,12,8,158,10,a.r,a.rr,false,a.hit);premLife(g,P.id,W-12-158,8,158,10,b.r,b.rr,true,b.hit);
     txt(g,'KAITO',12,22,8,'#fff');txt(g,'RIOT',W-12,22,8,'#fff','right');sqBox(g,W/2-20,2,40,26,'#120a16');sqBox(g,W/2-19,3,38,24,'#2a1440',P.col);txt(g,'99',W/2,8,16,P.col,'center');
     premSup(g,P.id,10,H-12,96,4,a.m,false,a.full);premSup(g,P.id,W-10-96,H-12,96,4,b.m,true,b.full);
-    txt(g,a.m>=1?'SUPER!':'',110,H-14,8,a.m>=1?P.col:'#c8c0e8');txt(g,b.m>=1?'SUPER!':'',W-110,H-14,8,b.m>=1?P.col:'#c8c0e8','right');
+    txt(g,a.m>=1?'SUPER!':'',114,H-14,8,a.m>=1?P.col:'#c8c0e8');txt(g,b.m>=1?'SUPER!':'',W-114,H-14,8,b.m>=1?P.col:'#c8c0e8','right');
     sqBox(g,W/2-110,60,220,96,'rgba(6,3,16,0.88)',P.col,2);bigTxt(g,P.name,W/2,76,14,'#ffffff',P.col);txt(g,P.note,W/2,90,8,'#c4b9ee','center');
     txt(g,own?(inUse?'IN USE ON YOUR BARS':'YOU OWN THIS STYLE'):'LIFE BAR, SUPER BAR AND TIMER',W/2,104,8,own?'#5aff8a':'#c4b9ee','center');
     button(g,W/2-102,124,84,22,'<',()=>{G.premView=null;SFX.sel()},{});
@@ -4743,7 +4769,7 @@ function renderPremBars(g){
     sqBox(g,cx,cy,cw,ch,'rgba(20,12,44,0.85)',inUse?'#5aff8a':P.col);txt(g,P.name,cx+8,cy+5,8,'#fff');
     const tag=inUse?'IN USE':own?'OWNED':(premPrice(P.id)||'LOCKED'),tw=tag.length*6+10;sqBox(g,cx+cw-tw-5,cy+3,tw,11,'#2a1440',own?'#5aff8a':'#ffd23f');txt(g,tag,cx+cw-5-tw/2,cy+5,6,own?'#5aff8a':'#ffd23f','center',false);
     const d=premDemo(i*70);premLife(g,P.id,cx+10,cy+20,cw-20,8,d.r,d.rr,false,d.hit);premSup(g,P.id,cx+10,cy+34,96,4,d.m,false,d.full);
-    txt(g,d.m>=1?'SUPER!':'',cx+112,cy+32,6,d.m>=1?P.col:'#c8c0e8','left',false);txt(g,P.note,cx+8,cy+42,6,'#c4b9ee','left',false);
+    txt(g,d.m>=1?'SUPER!':'',cx+114,cy+32,6,d.m>=1?P.col:'#c8c0e8','left',false);txt(g,P.note,cx+8,cy+42,6,'#c4b9ee','left',false);
     BTN.push({x:cx,y:cy,w:cw,h:ch,cb:()=>{G.premView=P.id;SFX.sel()}})});
   if(BARS.all())txt(g,'YOU OWN EVERY STYLE - TAP ONE TO USE IT',W/2,198,8,'#5aff8a','center');
   else button(g,W/2-110,193,220,20,'UNLOCK ALL 6'+(premPrice('all')?'  '+premPrice('all'):''),()=>ADS.buyBars('all'),{col:'#ffd23f',def:true});
@@ -4802,7 +4828,7 @@ function renderCusBar(g){menuBg(g);cusBack(g);head(g,'LIFE BARS');
   const bar=(x,right,d,name)=>{const w=158,h=10,y=31;sqBox(g,x-2,y-2,w+4,h+4,'#120a16');g.save();sqPath(g,x,y,w,h);g.clip();hudSpan(g,x,y,w,h,Math.max(d.r,d.rr),1,right,'#4a1020');hudSpan(g,x,y,w,h,d.r,Math.max(d.r,d.rr),right,'#ff3030');
     hudLife(g,x,y,w,h,d.r,right,d.r<0.25&&G.tick%20<10,d.rr);if(HUDS.style!=='cel'){g.fillStyle='rgba(255,255,255,0.5)';g.fillRect(x+3,y+1,w-6,1)}g.restore();txt(g,name,right?x+w:x,y+h+4,8,'#fff',right?'right':'left')};
   bar(12,false,demo(0),'KAITO');bar(W-12-158,true,demo(170),'RIOT');sqBox(g,W/2-20,28,40,26,'#120a16');sqBox(g,W/2-19,29,38,24,'#2a1440',hudTimer());txt(g,'99',W/2,34,16,hudTimer(),'center');
-  const sup=(x,right,ph)=>{const mw=96,my=74,p=(t+ph)%300,m=Math.min(1,p/190),full=m>=1;hudGlow(g,x,my,mw,4,full);sqBox(g,x-2,my-2,mw+4,8,'#120a16');g.save();sqPath(g,x,my,mw,4);g.clip();hudSpan(g,x,my,mw,4,m,1,right,'#101a40');hudSuper(g,x,my,mw,4,m,right,full);g.restore();txt(g,full?'SUPER!':'',right?x-4:x+mw+4,my-2,8,hudLabel(full),right?'right':'left')};
+  const sup=(x,right,ph)=>{const mw=96,my=74,p=(t+ph)%300,m=Math.min(1,p/190),full=m>=1;hudGlow(g,x,my,mw,4,full,right);sqBox(g,x-2,my-2,mw+4,8,'#120a16');g.save();sqPath(g,x,my,mw,4);g.clip();hudSpan(g,x,my,mw,4,m,1,right,'#101a40');hudSuper(g,x,my,mw,4,m,right,full);g.restore();txt(g,full?'SUPER!':'',right?x-8:x+mw+8,my-2,8,hudLabel(full),right?'right':'left')};
   sup(10,false,0);sup(W-10-96,true,120);premFlush(g);const tab=G.cbTab||0;txt(g,G.tick<(G.cbT||0)?G.cbM:tab===1?supName():barName(),W/2,60,G.tick<(G.cbT||0)?7:8,hudTimer(),'center');
   const keep=(o,f)=>{const s=Object.assign({},HUDS);Object.assign(HUDS,o);try{f()}finally{Object.assign(HUDS,s)}PREMQ.length=0},say=m=>{G.cbM=m;G.cbT=G.tick+150},set=o=>{Object.assign(HUDS,o);hudSave();G.cbT=0;SFX.sel()},pm=premId(),cb=chBar();
   /* three tabs: life bar, super bar, style. Life and super are picked separately, so they can match or mix */
@@ -4857,9 +4883,9 @@ function renderHUD(g){if(G.brawl)return brawlHUD(g);
     /* round-win markers sit by the timer (inner end of the bar), leaving the outer side free for names */
     const wi=G.wins[f.side],np=matchRules().need;for(let i=0;i<np;i++){const cx2=right?x+5+i*11:x+w-5-i*11;sqBox(g,cx2-4,y+h+4,9,9,'#120a16');sqBox(g,cx2-3,y+h+5,7,7,i<wi?'#ffd23f':'#3a2a40')}
     // meter
-    const mw=96,my=H-12,mx=right?W-10-mw:10;hudGlow(g,mx,my,mw,4,f.meter>=100);sqBox(g,mx-2,my-2,mw+4,8,'#120a16');g.save();sqPath(g,mx,my,mw,4);g.clip();
+    const mw=96,my=H-12,mx=right?W-10-mw:10;hudGlow(g,mx,my,mw,4,f.meter>=100,right);sqBox(g,mx-2,my-2,mw+4,8,'#120a16');g.save();sqPath(g,mx,my,mw,4);g.clip();
     const m=clamp(f.meter/100,0,1),full=m>=1;hudSpan(g,mx,my,mw,4,m,1,right,'#101a40');hudSuper(g,mx,my,mw,4,m,right,full);g.restore();
-    txt(g,full?'SUPER!':'',right?mx-4:mx+mw+4,my-2,8,hudLabel(full),right?'right':'left')};
+    txt(g,full?'SUPER!':'',right?mx-8:mx+mw+8,my-2,8,hudLabel(full),right?'right':'left')};
   bar(p1,12,false);bar(p2,W-12-158,true);
   sqBox(g,W/2-20,2,40,26,'#120a16');sqBox(g,W/2-19,3,38,24,'#2a1440',hudTimer());
   if(!G.training&&matchRules().time===0&&!(dbgLive()&&DBG.timer==='off'))drawInf(g,W/2,16,hudTimer());else txt(g,(G.training||(dbgLive()&&DBG.timer==='off'))?'--':String(G.timer).padStart(2,'0'),W/2,8,16,G.timer<=10&&G.tick%30<15?'#ff4040':hudTimer(),'center');
@@ -5107,8 +5133,8 @@ function renderHowBrawl(g){
     ['FREE-FOR-ALL: EVERY FIGHTER ALONE.','#7fd8ff'],['TEAM BRAWL: RED VS BLUE. SWAP','#7fd8ff'],['TEAMS WITH THE RULES SCREEN ARROWS.','#7fd8ff'],
     ['WIN RULES','#ffd23f'],
     ['LAST ONE STANDING: K.O. = OUT.','#fff'],['STOCKS: AFTER A K.O. YOU DROP BACK','#fff'],['IN (BLINKING = SAFE) UNTIL NO LIVES.','#fff'],['TIMED KOS: MOST K.O.S WINS.','#fff'],
-    ['TIP: YOU CAN ONLY BLOCK ONE WAY!','#9dffcf']];
-  let y=22;for(const [t,c] of L){if(t==='WIN RULES'||t.startsWith('TIP'))y+=3;txt(g,t,W/2,y,8,c,'center');y+=c==='#ff8aa8'?13:11.3}
+    ['FULL SUPER? TAP THE BARS AT THE TOP.','#9dffcf'],['TIP: YOU CAN ONLY BLOCK ONE WAY!','#9dffcf']];
+  let y=22;for(const [t,c] of L){if(t==='WIN RULES'||t.startsWith('FULL SUPER'))y+=3;txt(g,t,W/2,y,8,c,'center');y+=c==='#ff8aa8'?13:10.6}
 }
 /* one page control for every paged screen: arrows either side of PAGE x/n with dots above, centred on cx; the touch areas are bigger than the arrows */
 function pageArrows(g,cx,pg,n,set){const arrow=(x,dir,v)=>{sqButton(g,x,205,18,13,'#ffd23f','#2c2260');g.fillStyle='#ffd23f';
@@ -5686,16 +5712,16 @@ function brMarkers(g,camX,front){for(const f of G.brawl.F){if(f.hidden||f.ko)con
 function brawlHUD(g){const R=G.brawl,F=R.F,bw=81,L=[2,85],Rt=[W-2-bw,W-2-bw-83],np=R.rule==='stock'?R.stocks:R.rule==='time'?3:matchRules().need;
   const pos=new Map();if(R.teams){/* red takes the left boxes, blue the right ones; a team of 3 borrows the spare box */const pool=[...L,...Rt],take=x=>{pool.splice(pool.indexOf(x),1);return x};const red=F.filter(f=>f.team===0),blue=F.filter(f=>f.team===1),ov=[];red.forEach((f,i)=>i<2?pos.set(f,take(L[i])):ov.push(f));blue.forEach((f,i)=>i<2?pos.set(f,take(Rt[i])):ov.push(f));ov.forEach(f=>pos.set(f,pool.shift()))}
   else F.forEach((f,i)=>pos.set(f,F.length===3?[2,85,W-2-bw][i]:[2,85,W-2-bw-83,W-2-bw][i]));
-  const bh=R.rule==='time'?37:27;/* timed: a taller box, the KO count gets its own row under the meter */
+  SUPT.bx=[...pos.values()];const bh=R.rule==='time'?37:27;/* timed: a taller box, the KO count gets its own row under the meter */
   F.forEach((f,i)=>{const x=pos.get(f),c=brCol(f),dead=f.ko;
     g.save();sqPath(g,x,2,bw,bh);g.fillStyle='rgba(8,4,20,0.72)';g.fill();g.clip();g.fillStyle=c;g.fillRect(x,2,bw,2);g.restore();
     /* tags are 2 letters so a 7-letter name still fits beside them; yours is green and the YOU marker floats over your fighter */
     txt(g,f.ch.name,x+3,6,8,dead?'#6a5a8a':'#ffffff','left');txt(g,G.b4?(f.cpu||f.dropped?'C'+(f.slot+1):'P'+(f.slot+1)):f===G.me?'1P':'C'+f.slot,x+bw-2,6,8,dead?'#6a5a8a':(f===G.me?'#9dffcf':c),'right');
     const by=16,w2=bw-8,k=clamp(f.hp/f.ch.hp,0,1),rk=clamp(f.redHp/f.ch.hp,0,1);
     g.save();sqPath(g,x+4,by,w2,5);g.clip();hudSpan(g,x+4,by,w2,5,Math.max(k,rk),1,false,'#2a0a14');hudSpan(g,x+4,by,w2,5,k,Math.max(k,rk),false,'#c02a3a');if(HUDS.life==='classic'&&HUDS.style!=='cel'&&!premId()&&!chBar()){g.fillStyle=k>0.3?'#ffd23f':'#ff8a3a';g.fillRect(x+4,by,Math.round(w2*k),5)}else hudLife(g,x+4,by,w2,5,k,false,false,rk);g.restore();
-    const m=clamp(f.meter/100,0,1),kos=R.rule==='time'&&(!R.teams||F.filter(q=>q.team===f.team)[0]===f)?'KO '+R.score[f.team]:'',mw=R.rule==='time'?w2:w2-np*7-2;g.save();sqPath(g,x+4,by+8,mw,3);g.clip();hudSpan(g,x+4,by+8,mw,3,m,1,false,'#14143a');hudSuper(g,x+4,by+8,mw,3,m,false,m>=1);g.restore();
+    const m=clamp(f.meter/100,0,1);const kos=R.rule==='time'&&(!R.teams||F.filter(q=>q.team===f.team)[0]===f)?'KO '+R.score[f.team]:'',mw=R.rule==='time'?w2:w2-np*7-2;if(m>=1&&!dead)SGL.draw(g,x+4,by+8,mw,3,false,false);else SGL.pic(mw,3,false);g.save();sqPath(g,x+4,by+8,mw,3);g.clip();hudSpan(g,x+4,by+8,mw,3,m,1,false,'#14143a');hudSuper(g,x+4,by+8,mw,3,m,false,m>=1);g.restore();
     if(R.rule==='stock'){const lv=f.lives;for(let j=0;j<np;j++){sqBox(g,x+bw-8-j*7,by+7,5,5,j<lv?'#ff5a8a':'#3a2a40')}}
-    else if(R.rule==='time'){if(kos){txt(g,"KO'S",x+3,by+13,8,'#ffd23f','left');txt(g,String(R.score[f.team]),x+bw-3,by+13,8,'#ffd23f','right')}}
+    else if(R.rule==='time'){if(kos){txt(g,"KO'S",x+3,by+15,8,'#ffd23f','left');txt(g,String(R.score[f.team]),x+bw-3,by+15,8,'#ffd23f','right')}}
     else{const wn=R.wins[f.team]||0;for(let j=0;j<np;j++){sqBox(g,x+bw-8-j*7,by+7,5,5,j<wn?'#ffd23f':'#3a2a40')}}
     if(dead){sqBox(g,x,2,bw,bh,'rgba(0,0,0,0.5)');txt(g,f.respT>0?'BACK IN '+Math.ceil(f.respT/60):R.rule==='stock'?'OUT':'K.O.',x+bw/2,bh/2-1,8,'#ff5a6a','center')}});
   /* the same framed timer box as the other modes; stock/timed matches show minutes, so their box is a little wider */
@@ -5954,7 +5980,7 @@ function renderMoveList(g){const L=G.ml;
   ML_ROWS.filter(isSup).forEach(row);/* supers always last, after any combination moves */
   if(c.stances)txt(g,st?'CRANE STANCE: AERIAL KICKS':'MANTIS STANCE: FAST HANDS',W/2,y+1,8,st?'#a0e0ff':'#7dff5a','center');
   (ML_NOTE[c.id]||[]).forEach((n,i)=>txt(g,n,W/2,y+1+i*10,8,'#8fe0ff','center'));
-  txt(g,'SUPER BAR FULL? TAP IT OR USE 2 FINGERS',W/2,H-20,8,'#ffd23f','center');txt(g,'THROW, PARRY, DASH: SEE CONTROLS',W/2,H-10,8,'#c4b9ee','center')}
+  txt(g,G.brawl?'SUPER FULL? TAP THE TOP BARS OR 2 FINGERS':'SUPER BAR FULL? TAP IT OR USE 2 FINGERS',W/2,H-20,8,'#ffd23f','center');txt(g,'THROW, PARRY, DASH: SEE CONTROLS',W/2,H-10,8,'#c4b9ee','center')}
 function renderPause(g){
   if(G.net||G.b4){g.fillStyle='rgba(6,3,16,0.82)';/* darker: the match keeps running underneath, its flashes shouldn't fight the menu */g.fillRect(0,0,W,H);bigTxt(g,'MENU',W/2,40,16);txt(g,'THE MATCH KEEPS RUNNING!',W/2,58,8,'#ffd23f','center');
     let py=80;const pb=(l,cb,o)=>{button(g,W/2-70,py,140,17,l,cb,o);py+=21};
@@ -6378,7 +6404,7 @@ function renderOverlay(){
   if(!need){if(OV_ON){g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,ov.width,ov.height);ov.style.visibility='hidden';OV_ON=false}return}
   if(!OV_ON){ov.style.visibility='visible';OV_ON=true}
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,ov.width,ov.height);g.scale(DPR,DPR);
-  if(IN.touch&&G.hint<420){const a=Math.min(1,(420-G.hint)/60)*0.6;g.globalAlpha=a;g.font='11px '+FONT;g.textAlign='center';g.fillStyle='#fff';
+  if(IN.touch&&G.hint<420&&!SUPT.les()){const a=Math.min(1,(420-G.hint)/60)*0.6;g.globalAlpha=a;g.font='11px '+FONT;g.textAlign='center';g.fillStyle='#fff';
     g.fillText('◀ DRAG TO MOVE ▶',innerWidth*0.21,innerHeight-30);g.fillText('TAP / SWIPE / ARC TO ATTACK',innerWidth*0.71,innerHeight-30);
     g.fillStyle='rgba(255,255,255,0.15)';g.fillRect(innerWidth*0.42,innerHeight*0.25,2,innerHeight*0.6);g.globalAlpha=1}
   if(IN.left){const L=IN.left;g.strokeStyle='rgba(255,255,255,0.35)';g.lineWidth=2;g.fillStyle='rgba(255,255,255,0.08)';g.beginPath();g.arc(L.ox,L.oy,54,0,7);g.fill();g.stroke();
@@ -7000,7 +7026,7 @@ function renderBonusHUD(g){const B=G.bonus;if(!B)return;drawBanner(g);
   if(!B.res){BTN.push({x:W/2-20,y:0,w:40,h:34,cb:()=>{G.paused=true;SFX.sel()}});g.fillStyle='rgba(255,255,255,0.45)';g.fillRect(W/2-4,29,3,6);g.fillRect(W/2+1,29,3,6)}
   if(!B.res&&!G.paused)txt(g,'BONUS STAGE',W/2,by+bh+28,8,'#ffd23f','center');
   {const mw=96,my=H-12,mx=10,m=clamp(P.meter/100,0,1),full=m>=1;hudGlow(g,mx,my,mw,4,full);sqBox(g,mx-2,my-2,mw+4,8,'#120a16');g.save();sqPath(g,mx,my,mw,4);g.clip();hudSpan(g,mx,my,mw,4,m,1,false,'#101a40');
-    hudSuper(g,mx,my,mw,4,m,false,full);g.restore();txt(g,full?'SUPER!':'',mx+mw+4,my-2,8,hudLabel(full));premFlush(g);SUPT.draw(g)}
+    hudSuper(g,mx,my,mw,4,m,false,full);g.restore();txt(g,full?'SUPER!':'',mx+mw+8,my-2,8,hudLabel(full));premFlush(g);SUPT.draw(g)}
   if(B.res){sqBox(g,W/2-150,48,300,116,'rgba(8,4,20,0.86)','#ffd23f');txt(g,'BONUS STAGE',W/2,57,8,'#ffd23f','center');bigTxt(g,B.res.good?(B.type==='barrels'&&B.res.broken>=B.res.total?'PERFECT!':'EXCELLENT!'):'NICE TRY',W/2,80,16,B.res.good?'#fff6a0':'#fff',B.res.good?'#ff7a1a':'#5a5a7a');
     txt(g,B.type==='car'?(B.res.good?'CAR DESTROYED WITH '+B.res.time+'s LEFT':'THE CAR SURVIVED'):('BARRELS BROKEN: '+B.res.broken+'/'+B.res.total),W/2,98,8,'#fff','center');
     if(B.free){button(g,W/2-116,114,112,18,'AGAIN',()=>{startFreeBonus()},{def:true});button(g,W/2+4,114,112,18,B.type==='car'?'BARRELS':'CAR',()=>{G.bonusType=B.type==='car'?'barrels':'car';startFreeBonus()},{col:'#ffd23f'});
