@@ -4224,12 +4224,15 @@ function classify(pts,dur){
 /* TAP A SUPER BAR: with a full bar, a quick tap on either bar at the bottom (in Brawl: on the bars along the top) does YOUR super (the same move as two fingers, so nothing changes online).
    Only a tap counts: moving, swiping or holding from there works as always. The bar must have been full for a moment, so the last punch of a combo
    that fills it is not taken for a super. */
-const SUPT={since:0,bx:[],les(){return!!G.tut&&TUT[G.tut.i].g[0][0]==='two'},/* the SUPER lesson: the only place that says where to tap */
+const SUPT={since:0,bx:[],hs:-1,ht:0,les(){return!!G.tut&&TUT[G.tut.i].g[0][0]==='two'},/* the SUPER lesson: the only place that says where to tap */
   ready(){const m=G.me||G.p1;return!!(inFightControls()&&!G.demo&&m&&m.moves&&m.moves.SU&&m.meter>=100&&!m.ko&&!(G.b4&&G.b4.spec)&&(G.mode==='bonus'||G.phase==='fight'))},
   on(){return this.since>0&&performance.now()-this.since>250&&this.ready()},
   at(p){if(G.brawl)return p.y>=-14&&p.y<=(G.brawl.rule==='time'?43:33)&&this.bx.some(x=>p.x>=(x<9?-14:x)&&p.x<=(x>W-95?W+14:x+81));/* Brawl: the boxes along the top (81 wide), with a gap before the timer so a missed PAUSE is never a super, and not on an empty place */
     if(p.y<H-26||p.y>H+14)return false;return p.x>=-14&&p.x<=112||(G.mode!=='bonus'&&p.x>=W-112&&p.x<=W+14)},
-  draw(g){if(!this.ready()){this.since=0;return}if(!this.since)this.since=performance.now();
+  /* the very first time your super fills in a Brawl: TAP HERE under your own box for 3 seconds, then never again on this phone */
+  hint(g){if(this.hs<0)this.hs=LS.get('brTap',0)?1:0;if(this.hs||this.my==null)return;const t=performance.now();this.ht+=Math.min(100,t-this.hl||0);this.hl=t;if(this.ht>=3000){this.hs=1;LS.set('brTap',1);return}
+    const x=Math.round(this.my+41),y=this.bh+6+Math.floor(G.tick/16)%2;g.fillStyle='#120a16';for(let i=0;i<7;i++)g.fillRect(x-1-i,y+i,2+i*2,1);sqBox(g,x-39,y+7,78,15,'#120a16','#fff6a0',1);g.fillStyle='#fff6a0';for(let i=0;i<5;i++)g.fillRect(x-1-i,y+2+i,2+i*2,1);txt(g,'TAP HERE',x,y+11,8,'#fff6a0','center')},
+  draw(g){if(!this.ready()){this.since=0;if(this.ht>800&&!this.hs&&(G.me||G.p1)&&(G.me||G.p1).meter<100){this.hs=1;LS.set('brTap',1)}/* super used: they know. Pausing does not count */return}if(!this.since)this.since=this.hl=performance.now();if(G.brawl)this.hint(g);
     if(this.les()&&!G.tut.done&&!G.banner&&!G.cine&&!G.superFlash){const b=Math.floor(G.tick/16)%2,tag=(cx2,t)=>{const w2=t.length*8+14;sqBox(g,cx2-w2/2,H-43,w2,15,'#120a16','#fff6a0',1);txt(g,t,cx2,H-39,8,'#fff6a0','center');g.fillStyle='#120a16';for(let i=0;i<7;i++)g.fillRect(cx2-7+i,H-28+b+i,14-i*2,1);g.fillStyle='#fff6a0';for(let i=0;i<5;i++)g.fillRect(cx2-5+i,H-28+b+i,10-i*2,1)};tag(58,'TAP HERE');tag(W-58,'OR HERE')}}};
 function inFightControls(){return(G.mode==='fight'&&!G.paused&&!G.result)||(G.mode==='bonus'&&G.bonus&&!G.bonus.res&&!G.paused)}
 function onDown(e){
@@ -5146,7 +5149,7 @@ const HOW_PAGES=[
   ['LEFT THUMB: MOVE','#7fd8ff',[['st:b+f','WALK','SLIDE LEFT OR RIGHT'],['st:u','JUMP','SLIDE UP'],['st:d','CROUCH','SLIDE DOWN'],['st:f>f','DASH','FLICK TWICE THE SAME WAY'],['st:d>u','SUPER JUMP','DOWN, THEN QUICKLY UP'],['st:f','THROW','HOLD RIGHT THUMB STILL + WALK IN']]],
   ['DEFENCE','#9dffcf',[['st:b','BLOCK','HOLD BACK'],['hold','BLOCK','OR HOLD RIGHT THUMB STILL'],['st:db','LOW BLOCK','HOLD DOWN + BACK'],['back','PARRY','SWIPE BACK AS THE HIT LANDS','#8fe0ff'],['st:b>f','PUSHBLOCK','WHILE BLOCKING, PUSH FORWARD']]],
   ['RIGHT THUMB: ATTACKS','#ff4fa3',[['tap','TAP','LIGHT'],['fwd','SWIPE FWD','HEAVY'],['up','SWIPE UP','LAUNCHER'],['down','SWIPE DOWN','SWEEP'],['cmb:d|tap','DOWN + TAP','MEDIUM'],['cmb:d|fwd','DOWN + SWIPE FWD','ANTI-AIR'],['up','IN THE AIR: TAP / SWIPE','AIR ATTACKS']]],
-  ['SPECIALS, SUPER AND COMBOS','#ffd23f',[['arcF','ARC > FWD','SPECIAL 1'],['arcU','ARC > UP','SPECIAL 2'],['arcB','ARC > BACK','SPECIAL 3'],['arcD','ARC > DOWN','SPECIAL 4'],['arcF','AIR ARC FWD / BACK','AIR SPECIAL'],['two','2 FINGERS / TAP BAR','SUPER','#ffd23f']],['COMBO: TAP x5 > SWIPE FWD OR ARC','AIR: SWIPE UP x2 > TAP x5 > SWIPE DOWN']]];
+  ['SPECIALS, SUPER AND COMBOS','#ffd23f',[['arcF','ARC > FWD','SPECIAL 1'],['arcU','ARC > UP','SPECIAL 2'],['arcB','ARC > BACK','SPECIAL 3'],['arcD','ARC > DOWN','SPECIAL 4'],['arcF','AIR ARC FWD / BACK','AIR SPECIAL'],['tap','TAP YOUR FULL SUPER BAR','SUPER','#ffd23f'],['two','OR 2 FINGERS (BAR FULL)','SUPER','#ffd23f']],['COMBO: TAP x5 > SWIPE FWD OR ARC','AIR: SWIPE UP x2 > TAP x5 > SWIPE DOWN']]];
 function renderHowto(g){
   menuBg(g);const n=HOW_PAGES.length+(brawlOn()?1:0),pg=clamp(G.howPage|0,0,n-1);
   if(pg>=HOW_PAGES.length)renderHowBrawl(g);
@@ -5712,7 +5715,7 @@ function brMarkers(g,camX,front){for(const f of G.brawl.F){if(f.hidden||f.ko)con
 function brawlHUD(g){const R=G.brawl,F=R.F,bw=81,L=[2,85],Rt=[W-2-bw,W-2-bw-83],np=R.rule==='stock'?R.stocks:R.rule==='time'?3:matchRules().need;
   const pos=new Map();if(R.teams){/* red takes the left boxes, blue the right ones; a team of 3 borrows the spare box */const pool=[...L,...Rt],take=x=>{pool.splice(pool.indexOf(x),1);return x};const red=F.filter(f=>f.team===0),blue=F.filter(f=>f.team===1),ov=[];red.forEach((f,i)=>i<2?pos.set(f,take(L[i])):ov.push(f));blue.forEach((f,i)=>i<2?pos.set(f,take(Rt[i])):ov.push(f));ov.forEach(f=>pos.set(f,pool.shift()))}
   else F.forEach((f,i)=>pos.set(f,F.length===3?[2,85,W-2-bw][i]:[2,85,W-2-bw-83,W-2-bw][i]));
-  SUPT.bx=[...pos.values()];const bh=R.rule==='time'?37:27;/* timed: a taller box, the KO count gets its own row under the meter */
+  SUPT.bx=[...pos.values()];const bh=R.rule==='time'?37:27;SUPT.my=pos.get(G.me);SUPT.bh=bh;/* timed: a taller box, the KO count gets its own row under the meter */
   F.forEach((f,i)=>{const x=pos.get(f),c=brCol(f),dead=f.ko;
     g.save();sqPath(g,x,2,bw,bh);g.fillStyle='rgba(8,4,20,0.72)';g.fill();g.clip();g.fillStyle=c;g.fillRect(x,2,bw,2);g.restore();
     /* tags are 2 letters so a 7-letter name still fits beside them; yours is green and the YOU marker floats over your fighter */
