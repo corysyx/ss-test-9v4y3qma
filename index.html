@@ -6405,7 +6405,7 @@ function renderOverlay(){
   if(!OV_ON){ov.style.visibility='visible';OV_ON=true}
   g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,ov.width,ov.height);g.scale(DPR,DPR);
   if(IN.touch&&G.hint<420&&!SUPT.les()){const a=Math.min(1,(420-G.hint)/60)*0.6;g.globalAlpha=a;g.font='11px '+FONT;g.textAlign='center';g.fillStyle='#fff';
-    g.fillText('◀ DRAG TO MOVE ▶',innerWidth*0.21,innerHeight-30);g.fillText('TAP / SWIPE / ARC TO ATTACK',innerWidth*0.71,innerHeight-30);
+    const hy=Math.min(innerHeight-30,view.y+(H-21)*view.sy);/* always clear of the glow round a full super bar */g.fillText('◀ DRAG TO MOVE ▶',innerWidth*0.21,hy);g.fillText('TAP / SWIPE / ARC TO ATTACK',innerWidth*0.71,hy);
     g.fillStyle='rgba(255,255,255,0.15)';g.fillRect(innerWidth*0.42,innerHeight*0.25,2,innerHeight*0.6);g.globalAlpha=1}
   if(IN.left){const L=IN.left;g.strokeStyle='rgba(255,255,255,0.35)';g.lineWidth=2;g.fillStyle='rgba(255,255,255,0.08)';g.beginPath();g.arc(L.ox,L.oy,54,0,7);g.fill();g.stroke();
     g.fillStyle='rgba(255,210,63,0.45)';g.beginPath();g.arc(L.x,L.y,24,0,7);g.fill()}
